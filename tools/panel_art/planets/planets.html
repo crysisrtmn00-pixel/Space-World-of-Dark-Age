@@ -1,0 +1,21 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>planets and window icon render</title></head>
+<body style="background:#0b1622;margin:0;color:#cfe;font:13px Verdana">
+<div id="out" style="display:flex;flex-wrap:wrap;gap:14px;padding:14px;align-items:flex-end"></div>
+<script src="render.js"></script>
+<script>
+// preview: every picture on the panel's dark blue, at its size and at 4x (pixelated) to judge the small ones
+window.__show = async (kind, sizes, ss) => {
+  const box = document.getElementById('out');
+  for (const s of sizes) {
+    const u = await window.__planet(kind, s, ss);
+    const d = document.createElement('div');
+    d.style.cssText = 'display:flex;flex-direction:column;align-items:center;gap:4px';
+    const a = new Image(); a.src = u; a.width = s; a.height = s;
+    const b = new Image(); b.src = u; b.width = s * (s <= 48 ? 4 : 1); b.height = b.width; b.style.imageRendering = s <= 48 ? 'pixelated' : 'auto';
+    const t = document.createElement('span'); t.textContent = kind + ' ' + s;
+    d.append(a, b, t); box.append(d);
+  }
+};
+</script>
+</body></html>

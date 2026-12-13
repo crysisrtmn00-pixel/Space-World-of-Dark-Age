@@ -1,0 +1,47 @@
+/* Space World of Dark Age look (2026-12-09, backdrop 2026-12-12), part of theme.css: the scenery: header fleet, page badge, the rendered backdrop. Loaded after theme.css (index.html). */
+
+/* ------------------------------------------------------------------ the layer behind the header band and the page (scene.js #sw-sky) */
+/* it lives in .main (not in .content), so it stays still while the page scrolls; theme.css makes .main a stacking context and puts
+   the header band (z 2) and the page (z 1) over it */
+#sw-sky { position: absolute; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; contain: strict; }
+/* back to front: the backdrop, the low formation (only where the page leaves room for all of it), the header band */
+#sw-sky > .sw-back, #sw-sky > .sw-low, #sw-sky > .sw-band { position: absolute; inset: 0; }
+/* the backdrop: a picture rendered for this panel (2026-12-12; scene.js knows where its planet is): covering the main area, anchored
+   to the top right so the artificial moon rises behind the header band and the planet's limb shows low on the right */
+#sw-sky > .sw-back { background: #05090f url(images/scene/backdrop.webp) 100% 0% / cover no-repeat; }
+#sw-sky svg.sw-back-plot, #sw-sky svg.sw-low-plot, #sw-sky svg.sw-band-plot { position: absolute; left: 0; top: 0; display: block; overflow: hidden; }
+
+/* ships: the game's sprites (scene.js never draws them above their native size) or vector hulls */
+.sw-hull { position: absolute; }
+.sw-rot { width: 100%; height: 100%; }
+.sw-rot > .sprite, .sw-rot > svg { display: flex; width: 100%; height: 100%; }
+/* the distant contact: the hologram tint (colour matrices only, no blur) */
+.sw-hull.far { filter: grayscale(1) sepia(1) hue-rotate(166deg) saturate(2.3) brightness(1.18); opacity: .62; }
+
+/* labels: the pilot beside the lead's brackets, the save's map beside the waypoint; opaque plates, so text never sits on the drawing */
+.sw-tag, .sw-wp { position: absolute; left: 0; top: 0; display: flex; align-items: center; gap: 6px; box-sizing: border-box; height: 18px; padding: 0 6px;
+  white-space: nowrap; background: #08121d; border: 1px solid #22405e; color: #d4e5f7; font: 600 11px/16px var(--mono, Consolas, monospace); letter-spacing: .02em; }
+.sw-tag { border-left: 2px solid #5a9bef; max-width: 220px; }
+.sw-tag > span { overflow: hidden; text-overflow: ellipsis; }
+.sw-tag > i { flex: none; width: 3px; height: 3px; background: #5a9bef; }
+.sw-tag > b { flex: none; font-weight: 600; color: #8cc6ff; }
+.sw-wp { color: #a9d4ff; border-color: #2a4d72; }
+.sw-measure { visibility: hidden; }
+
+/* ------------------------------------------------------------------ the page badge: an octagonal plate, the first item of the title block
+   (theme.css puts it in the title block's first column, both rows) */
+.topbar > div > .sw-pagebadge { position: relative; flex: none; width: 48px; height: 48px; align-self: center; }
+.sw-pagebadge > .sw-pb-plate { position: absolute; left: 0; top: 0; display: block; width: 48px; height: 48px; }
+.sw-pagebadge > .sw-pb-icon { position: absolute; display: block; color: #8fc8ff; }
+.sw-pagebadge > .sw-pb-icon > svg { display: block; width: 100%; height: 100%; }
+/* its status light (scene.js data-live, from the status poll): a dark socket; green while the game runs, a green ring while only
+   the game server runs, blue while the game starts, red when a process crashed */
+.sw-pagebadge .sw-pb-led { fill: #10202f; }
+.sw-pagebadge .sw-pb-core { fill: #1d3a55; }
+.sw-pagebadge[data-live="on"] .sw-pb-led, .sw-pagebadge[data-live="srv"] .sw-pb-led { fill: #2d8e67; }
+.sw-pagebadge[data-live="on"] .sw-pb-core { fill: #dafff0; }
+.sw-pagebadge[data-live="srv"] .sw-pb-core { fill: #06160f; }
+.sw-pagebadge[data-live="busy"] .sw-pb-led { fill: #2f6cc0; }
+.sw-pagebadge[data-live="busy"] .sw-pb-core { fill: #e6f2ff; }
+.sw-pagebadge[data-live="err"] .sw-pb-led { fill: #c2403e; }
+.sw-pagebadge[data-live="err"] .sw-pb-core { fill: #ffe2e1; }

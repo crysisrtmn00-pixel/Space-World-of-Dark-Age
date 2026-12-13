@@ -1,0 +1,34 @@
+/* Space World of Dark Age look, part of theme.css: the hangar bay around the ship. Loaded after theme.css (index.html). */
+/* hangar.js (swHangar) turns any ship box into a bay: .se-scene-ship on the Saves page, .se-ship-scene on the character editor's Hangar
+   tab and .hg-bay on the in-game Hangar page. The bay is a picture rendered for this panel (images/scene/hangar_bay.webp, 2026-12-12)
+   covering the box; the ship (the game's own top view at 1:1 device pixels) lies on its landing circle, tilted to the deck, over a soft
+   contact shadow and a pool of light in the company's colour; the ship's name (if the box has one) is the bay's plaque. Nothing moves.
+   The boxes' sizes come from their own area files (theme_saves.css, theme_game.css). */
+.sw-bay { position: relative; overflow: hidden; background: #070c12; isolation: isolate; }
+.sw-bay > img.sw-bay-bg { position: absolute; inset: 0; z-index: 0; display: block; width: 100%; height: 100%; max-width: none; object-fit: cover;
+  pointer-events: none; user-select: none; }
+.sw-bay > .sw-bay-pool { position: absolute; z-index: 1; border-radius: 50%; pointer-events: none; mix-blend-mode: screen;
+  background: radial-gradient(closest-side, rgba(var(--bay-tone, 79, 156, 242), .30), rgba(var(--bay-tone, 79, 156, 242), .10) 58%, transparent 100%); }
+.sw-bay > .sw-bay-ship,
+.sw-bay > .sw-bay-shade { position: absolute; left: 0; top: 0; display: block; margin: 0; padding: 0; border: 0; animation: none; transform-origin: 50% 50%; }
+.sw-bay > .sw-bay-ship { z-index: 2; filter: none; }
+.sw-bay > .sw-bay-shade { z-index: 1; filter: brightness(0) blur(3px); opacity: .62; pointer-events: none; }
+.sw-bay-ship > .sw-bay-img,
+.sw-bay-shade > .sw-bay-img { position: absolute; display: block; }
+
+/* no picture of the ship: the vacant box stays (item tooltip) over the empty landing circle */
+.sw-bay > .sw-bay-ghost { position: absolute; left: 0; top: 0; z-index: 2; opacity: 0; animation: none; filter: none; }
+.sw-bay > .sw-bay-ghost > svg { display: none; }
+
+/* the name plaque at the front of the deck */
+.sw-bay > .se-scene-ship-name { position: absolute; z-index: 3; left: 0; right: 0; bottom: 15px; width: max-content; max-width: calc(100% - 64px);
+  margin: 0 auto; box-sizing: border-box; padding: 5px 13px 5px 24px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  background: rgba(6, 12, 19, .86); border: 1px solid #27455f; border-top-color: #4b7fb4;
+  font: 600 11.5px/16px var(--num, "Bahnschrift", "Segoe UI", sans-serif); letter-spacing: .1em; text-transform: uppercase; color: #d6e5f3; }
+.sw-bay > .se-scene-ship-name::before { content: ""; position: absolute; left: 9px; top: calc(50% - 3px); width: 6px; height: 6px;
+  background: #3fd197; box-shadow: inset 0 0 0 1px #1b6a4c; }
+
+/* one column (narrow window): the bay keeps room for the circle */
+@media (max-width: 1100px) {
+  .se-scene-ship.sw-bay { min-height: 380px; }
+}

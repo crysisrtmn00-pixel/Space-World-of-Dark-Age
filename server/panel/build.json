@@ -1,0 +1,15 @@
+{
+  "_about": "This copy's name and support buttons (panel.py BUILD; user request 2026-12-06). name: the panel window's title, the sidebar brand, the desktop shortcut and the welcome page. donate_author: the original author's Buy Me a Coffee card (buymeacoffee.com/kaanumay) with the strip of recent supporters. crysis: the second card at the bottom of the sidebar; a click opens 'url' (http/https) in the default browser and shows the USDT TRC-20 address 'usdt_trc20' to copy; with neither filled in the card says the link comes soon. repo: this copy's GitHub repository ('owner/name'): the panel's updates and its links (2026-12-13; brand.py). discord_app_id / discord_app_name: this copy's Discord application for Rich Presence (its name is the card's title); without them the original application. source_copy: true only in the user's own folders where the GitHub version is made: the panel installs no updates there (the published build.json has no such key).",
+  "name": "Space World of Dark Age",
+  "repo": "crysisrtmn00-pixel/Space-World-of-Dark-Age",
+  "discord_app_id": "1581756828814155878",
+  "discord_app_name": "Space World of Dark Age",
+  "default_world": "dark_age",
+  "donate_author": false,
+  "crysis": {
+    "show": true,
+    "label": "COFFEE FOR CRYSIS♥️",
+    "url": "https://www.donationalerts.com/r/crysis24",
+    "usdt_trc20": "TWNsYsMA5coLrk688Di4YWGretTC1mGbvH"
+  }
+}

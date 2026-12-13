@@ -1,0 +1,285 @@
+/* Space World of Dark Age look (2026-12-09), part of theme.css: Game Settings, Client, Server and Panel pages. Loaded after theme.css (index.html).
+   Long forms on the command deck: calm rows on one grid, every value control on one right-hand edge, quiet recessed bays for the
+   sub-settings, numbered sections that match the index keys at the top, system plates that take the colour of their state.
+   Every rule is scoped to one of the four pages' content (body[data-page=…] #content), so the same building blocks elsewhere (the
+   wizard's presets and download box, the Bots page's rows) keep the core look. Lines are one device pixel (--hair) where they are drawn
+   with gradients or shadows; nothing blurs, glows or moves. */
+
+/* ================================================================== Game Settings: the rows
+   Row: name, apply tag, help text on the left; on the right a control column (--st-ctl) that ends in the reset key's column
+   (--st-key): sliders, the multiplier readout and the number box line up from row to row; switches, mode selectors and number boxes
+   with a unit end on the number boxes' edge. The row bleeds --st-bleed into the plate's padding, so its hover band and its "changed"
+   gutter mark have room. */
+body[data-page="settings"] #content { --st-ctl: clamp(344px, 28vw, 420px); --st-key: 28px; --st-gap: 10px; --st-bleed: 12px; }
+body[data-page="settings"] #content .set-row { position: relative; grid-template-columns: minmax(0, 1fr) var(--st-ctl); column-gap: 24px;
+  margin: 0 calc(-1 * var(--st-bleed)); padding: 13px var(--st-bleed) 14px; border-top: 1px solid #14273a; }
+body[data-page="settings"] #content .set-row:first-of-type { border-top: 0; }
+body[data-page="settings"] #content .set-row:hover,
+body[data-page="settings"] #content .set-row:focus-within { background: linear-gradient(90deg, rgba(90, 155, 239, .055), rgba(90, 155, 239, .02) 60%, rgba(90, 155, 239, .045)); }
+/* changed: a muted amber mark in the gutter and a small square beside the name */
+body[data-page="settings"] #content .set-row.changed::before { content: ""; position: absolute; left: 0; top: 14px; bottom: 15px; width: calc(var(--hair) * 2);
+  background: #b8914f; pointer-events: none; }
+body[data-page="settings"] #content .set-row.changed .name::before { content: ""; flex: none; width: calc(var(--hair) * 7); height: calc(var(--hair) * 7);
+  margin-right: 1px; transform: none; background: #d1a85e; box-shadow: 0 0 0 var(--hair) #3d2f14; }
+body[data-page="settings"] #content .set-row .name { gap: 9px; font: 600 14px/1.45 var(--font); color: #e9f0f7; }
+body[data-page="settings"] #content .set-row .help { margin-top: 3px; color: #91a6bc; font-size: 12.5px; line-height: 1.55; max-width: 82ch; }
+body[data-page="settings"] #content .set-row .ctl { gap: var(--st-gap); justify-content: flex-end; }
+
+/* apply tags: "instant" is the common case and stays quiet; the ones that wait (map change, next login, restart) read a little brighter */
+body[data-page="settings"] #content .tag { padding: 0 5px; font: 600 9.5px/15px var(--sw-head); letter-spacing: .085em; background: #09141f; }
+body[data-page="settings"] #content .tag.instant { color: #62b791; border-color: #1d4c3a; background: #08171a; }
+body[data-page="settings"] #content .tag.map { color: #95c6ff; border-color: #2e5c8f; background: #0b1a2c; }
+body[data-page="settings"] #content .tag.entry { color: #bfc6f7; border-color: #4a5394; background: #11142a; }
+body[data-page="settings"] #content .tag.restart { color: #c2d0de; border-color: #48627e; background: #0e1824; }
+body[data-page="settings"] #content .tag.manual { color: #ecc97f; border-color: #7a6230; background: #231c0f; }
+
+/* the readout (×2), the number box and the reset key */
+body[data-page="settings"] #content .set-row .ctl > .mult { min-width: 50px; font: 600 15px/1 var(--num); letter-spacing: .01em; color: #9dccff; }
+body[data-page="settings"] #content .set-row .ctl > .num { width: 92px; height: 32px; padding: 0 9px; font: 500 14px/1 var(--num); letter-spacing: .02em;
+  font-variant-numeric: tabular-nums; }
+body[data-page="settings"] #content .set-row .ctl > .btn.icon { width: var(--st-key); height: var(--st-key); padding: 0; flex: none; color: #8296ab; }
+body[data-page="settings"] #content .set-row .ctl > .btn.icon svg { width: 15px; height: 15px; }
+body[data-page="settings"] #content .set-row.changed > .ctl > .btn.icon { color: #d7e5f3; border-color: #24405d; background: #0d1b2b; }
+body[data-page="settings"] #content .set-row .ctl > .btn.icon:hover:not(:disabled) { color: #fff; }
+/* "manual" (a value typed past the slider's range) takes its room from the slider, which is pegged at its end then, so the slider keeps its
+   left edge (panel.js gives it a 140 px minimum inline) */
+body[data-page="settings"] #content .set-row .ctl:has(> .tag.manual:not([hidden])) > div:first-child { min-width: 0 !important; }
+/* a number with a unit: the unit is a plate joined to the box, so the pair ends where the plain number boxes end */
+body[data-page="settings"] #content .set-row .ctl > .num:has(+ .mult) { border-right-color: #1a2c40; }
+body[data-page="settings"] #content .set-row .ctl > .num + .mult { display: inline-flex; align-items: center; flex: none; min-width: 0; height: 32px;
+  margin-left: calc(-1 * var(--st-gap)); padding: 0 10px; box-sizing: border-box; border: 1px solid #23394f; border-left: 0;
+  background: linear-gradient(180deg, #0e1b2a, #0a1521); box-shadow: inset 0 var(--hair) 0 rgba(150, 200, 255, .05);
+  font: 600 12px/1 var(--sw-head); letter-spacing: .03em; color: #93abc3; text-align: left; white-space: nowrap; }
+/* switches and mode selectors have no reset key: they end on the number boxes' edge */
+body[data-page="settings"] #content .set-row > .ctl > .switch:only-child { margin-right: calc(var(--st-key) + var(--st-gap)); }
+body[data-page="settings"] #content .set-row:has(> .ctl > .seg) { grid-template-columns: minmax(280px, 1fr) auto; }
+body[data-page="settings"] #content .set-row > .ctl > .seg { margin-right: calc(var(--st-key) + var(--st-gap)); max-width: 620px; justify-content: flex-end; }
+body[data-page="settings"] #content .set-row > .ctl > .seg button { padding: 6px 12px; }
+/* the chosen option explained under the help text, tied to the selector by a blue rail */
+body[data-page="settings"] #content .level-desc { margin-top: 7px; padding: 1px 0 1px 9px; border-left: calc(var(--hair) * 2) solid #3a76c4; color: #b6cbe0;
+  font-size: 12.5px; line-height: 1.5; }
+body[data-page="settings"] #content .level-desc:empty { display: none; }
+/* the distance rows: the units under the slider */
+body[data-page="settings"] #content .set-row .ctl > div > div.mult { color: #8cc0f7; letter-spacing: .02em; }
+/* a setting shown only while the switch above it is on: hung under that switch on a rail */
+body[data-page="settings"] #content .set-row[data-condition] { margin-left: var(--st-bleed); padding-left: 14px; border-left: calc(var(--hair) * 2) solid #26405b; }
+
+/* ================================================================== Game Settings: fine-tuning
+   The key under the help text opens a recessed bay right under its row; the bay's rows keep the same control column, so their controls
+   stay on the edges of the rows above. */
+body[data-page="settings"] #content .set-toggle { margin-top: 9px; height: 26px; padding: 0 9px 0 6px; gap: 6px; font: 600 12px/1 var(--font); color: #a9bdd2;
+  border: 1px solid #26405b; background: linear-gradient(180deg, #0f1e2f, #0b1726); box-shadow: inset 0 var(--hair) 0 rgba(150, 200, 255, .07); transition: none; }
+body[data-page="settings"] #content .set-toggle:hover { border-color: #3e6996; color: #fff; background: linear-gradient(180deg, #13263b, #0e1d2f); }
+body[data-page="settings"] #content .set-toggle svg { width: 13px; height: 13px; color: #7fb4ee; transition: none; }
+body[data-page="settings"] #content .set-toggle .cnt { min-width: 18px; padding: 0 5px; border-left: 1px solid #22394f; font: 600 11.5px/14px var(--num); color: #8ea6bf;
+  text-align: center; }
+body[data-page="settings"] #content .set-toggle .n:not(:empty) { color: #d8b26c; font-weight: 600; }
+body[data-page="settings"] #content .set-toggle .n:not(:empty)::before { content: none; }
+body[data-page="settings"] #content .set-toggle.open { border-color: #3a6fae; color: #eef5fc; background: linear-gradient(180deg, #13294a, #0e2038);
+  box-shadow: inset 0 calc(var(--hair) * -2) 0 #5a9bef; }
+body[data-page="settings"] #content .set-toggle.open svg { color: #a9d2ff; }
+body[data-page="settings"] #content .set-toggle:focus-visible { outline: 2px solid var(--sw-focus); outline-offset: 2px; }
+/* the bay: recessed, a blue rail on its left, its frame drawn inside (no border: the rows inside keep the parent rows' right edge) */
+body[data-page="settings"] #content .set-sub { --sub-pl: 14px; --sub-pr: var(--st-bleed); position: relative; margin: 0 calc(-1 * var(--sub-pr)) 14px 14px;
+  padding: 2px var(--sub-pr) 6px var(--sub-pl); border: 0; background: linear-gradient(180deg, #07101a, #08121c 40px);
+  box-shadow: inset calc(var(--hair) * 2) 0 0 #2f6cc0, inset 0 0 0 var(--hair) #172a3e; }
+body[data-page="settings"] #content .set-sub .sub-note { display: flex; align-items: center; gap: 8px; margin: 9px 0 3px; color: #8399b0; font-size: 12px; line-height: 1.45; }
+body[data-page="settings"] #content .set-sub .sub-note::before { content: "\00d7"; flex: none; display: inline-grid; place-items: center; width: 18px; height: 18px;
+  box-sizing: border-box; border: 1px solid #2c4c70; background: #0b1a2c; color: #9dccff; font: 600 13px/1 var(--num); }
+/* its rows bleed from the rail to the frame (so their bands never cover either); their content stays on the bay's content edges */
+body[data-page="settings"] #content .set-sub .set-row { margin: 0 calc(var(--hair) - var(--sub-pr)) 0 calc(var(--hair) * 2 - var(--sub-pl));
+  padding: 10px calc(var(--sub-pr) - var(--hair)) 11px calc(var(--sub-pl) - var(--hair) * 2); border-top-color: #13243a; }
+body[data-page="settings"] #content .set-sub .set-row:hover,
+body[data-page="settings"] #content .set-sub .set-row:focus-within { background: rgba(90, 155, 239, .05); }
+body[data-page="settings"] #content .set-sub .set-row.changed::before { left: 4px; }
+body[data-page="settings"] #content .set-row.sub .name { font-size: 13.5px; font-weight: 600; color: #dfe8f2; }
+body[data-page="settings"] #content .set-row.sub .help { font-size: 12px; }
+body[data-page="settings"] #content .eff { margin-left: 2px; font: 600 11.5px/16px var(--num); letter-spacing: .03em; color: #8cc6ff; }
+
+/* ================================================================== Game Settings: the sections
+   Each group is a plate with its heading on a bar that stays at the top while its rows scroll by; the heading carries the group's
+   number (01, 02 …), the same number as its key in the index at the top (the numbers are written for 16 groups; a 17th would go
+   without one, on both sides alike). */
+body[data-page="settings"] #content .set-group > h2 { position: sticky; top: -22px; z-index: 3; margin: -4px -20px 2px; padding: 4px 20px 10px;
+  background: #0f1c2b; box-shadow: 0 var(--hair) 0 #1a2f45; }     /* top: the page's own top padding (theme.css .content), so it sticks right under the band */
+/* a group with changes: its heading's indicator lit muted amber */
+body[data-page="settings"] #content .set-group:has(.set-row.changed) > h2::after { --led-core: #fff0cf; --led-c: #d1a85e; --led-halo: rgba(209, 168, 94, .22); }
+body[data-page="settings"] #content .set-group > h2::before { flex: none; display: inline-grid; place-items: center; min-width: 28px; height: 24px;
+  padding: 0 4px; box-sizing: border-box; border: 1px solid #23405f; background: linear-gradient(180deg, #0a1622, #0c1a29);
+  box-shadow: inset 0 var(--hair) 0 rgba(0, 0, 0, .45); font: 600 12px/1 var(--num); letter-spacing: .04em; color: #8cc6ff; }
+body[data-page="settings"] #content .set-group > h2 .grp-count { flex: none; color: #c9a465; font: 500 12.5px/1 var(--font); letter-spacing: 0; white-space: nowrap; }
+body[data-page="settings"] #content .set-group:nth-child(1 of .set-group) > h2::before, body[data-page="settings"] #content .set-tools .chip:nth-child(1)::before { content: "01"; }
+body[data-page="settings"] #content .set-group:nth-child(2 of .set-group) > h2::before, body[data-page="settings"] #content .set-tools .chip:nth-child(2)::before { content: "02"; }
+body[data-page="settings"] #content .set-group:nth-child(3 of .set-group) > h2::before, body[data-page="settings"] #content .set-tools .chip:nth-child(3)::before { content: "03"; }
+body[data-page="settings"] #content .set-group:nth-child(4 of .set-group) > h2::before, body[data-page="settings"] #content .set-tools .chip:nth-child(4)::before { content: "04"; }
+body[data-page="settings"] #content .set-group:nth-child(5 of .set-group) > h2::before, body[data-page="settings"] #content .set-tools .chip:nth-child(5)::before { content: "05"; }
+body[data-page="settings"] #content .set-group:nth-child(6 of .set-group) > h2::before, body[data-page="settings"] #content .set-tools .chip:nth-child(6)::before { content: "06"; }
+body[data-page="settings"] #content .set-group:nth-child(7 of .set-group) > h2::before, body[data-page="settings"] #content .set-tools .chip:nth-child(7)::before { content: "07"; }
+body[data-page="settings"] #content .set-group:nth-child(8 of .set-group) > h2::before, body[data-page="settings"] #content .set-tools .chip:nth-child(8)::before { content: "08"; }
+body[data-page="settings"] #content .set-group:nth-child(9 of .set-group) > h2::before, body[data-page="settings"] #content .set-tools .chip:nth-child(9)::before { content: "09"; }
+body[data-page="settings"] #content .set-group:nth-child(10 of .set-group) > h2::before, body[data-page="settings"] #content .set-tools .chip:nth-child(10)::before { content: "10"; }
+body[data-page="settings"] #content .set-group:nth-child(11 of .set-group) > h2::before, body[data-page="settings"] #content .set-tools .chip:nth-child(11)::before { content: "11"; }
+body[data-page="settings"] #content .set-group:nth-child(12 of .set-group) > h2::before, body[data-page="settings"] #content .set-tools .chip:nth-child(12)::before { content: "12"; }
+body[data-page="settings"] #content .set-group:nth-child(13 of .set-group) > h2::before, body[data-page="settings"] #content .set-tools .chip:nth-child(13)::before { content: "13"; }
+body[data-page="settings"] #content .set-group:nth-child(14 of .set-group) > h2::before, body[data-page="settings"] #content .set-tools .chip:nth-child(14)::before { content: "14"; }
+body[data-page="settings"] #content .set-group:nth-child(15 of .set-group) > h2::before, body[data-page="settings"] #content .set-tools .chip:nth-child(15)::before { content: "15"; }
+body[data-page="settings"] #content .set-group:nth-child(16 of .set-group) > h2::before, body[data-page="settings"] #content .set-tools .chip:nth-child(16)::before { content: "16"; }
+
+/* ================================================================== Game Settings: the top of the page */
+/* presets: program keys, a grip of ticks in the corner of the built-in ones; templates of your own carry ★ and their delete key */
+body[data-page="settings"] #content .preset-bar { grid-template-columns: repeat(auto-fill, minmax(196px, 1fr)); gap: 10px; }
+body[data-page="settings"] #content .preset { gap: 5px; min-height: 92px; padding: 12px 14px 13px; }
+body[data-page="settings"] #content .preset b { padding-right: 30px; color: #eef4fa; }
+body[data-page="settings"] #content .preset span { color: #8fa4ba; font-size: 12px; line-height: 1.5; }
+body[data-page="settings"] #content button.preset::after { content: ""; position: absolute; right: 11px; top: 14px; width: 21px; height: 5px; pointer-events: none;
+  background: repeating-linear-gradient(90deg, #2d4b6c 0 var(--hair), transparent var(--hair) 4px); }
+body[data-page="settings"] #content button.preset:hover::after { background: repeating-linear-gradient(90deg, #5d93d2 0 var(--hair), transparent var(--hair) 4px); }
+body[data-page="settings"] #content .preset:hover { box-shadow: inset 0 var(--hair) 0 #6cb4ff, inset 0 calc(var(--hair) * -2) 0 rgba(0, 0, 0, .28); }
+/* the search: the magnifier inside the box; the section index keys with their numbers */
+body[data-page="settings"] #content .set-tools .search-box { position: relative; min-width: 260px; }
+body[data-page="settings"] #content .set-tools .search-box > svg { position: absolute; left: 12px; top: 50%; z-index: 1; width: 16px; height: 16px; margin-top: -8px;
+  color: #7fbaff; pointer-events: none; }
+body[data-page="settings"] #content .set-tools .search-box > .input { height: 38px; padding-left: 38px; }
+body[data-page="settings"] #content .set-tools .chips { gap: 6px; }
+body[data-page="settings"] #content .set-tools .chip { gap: 8px; padding: 4px 11px 4px 5px; font-size: 12.5px; }
+body[data-page="settings"] #content .set-tools .chip::before { flex: none; min-width: 22px; padding: 0 3px; box-sizing: border-box; border: 1px solid #1f3650;
+  background: #07111b; color: #7aa7d6; font: 600 11px/16px var(--num); letter-spacing: .04em; text-align: center; }
+body[data-page="settings"] #content .set-tools .chip:hover::before { border-color: #335a84; color: #a9d2ff; }
+/* the strip that explains the tags */
+body[data-page="settings"] #content .alert.info .tag { vertical-align: 1px; }
+
+/* ================================================================== the other forms (Client, Server, Panel): rows, captions, wells */
+:is(body[data-page="client"], body[data-page="server"], body[data-page="panel"]) #content .set-row { border-top-color: #14273a; }
+:is(body[data-page="client"], body[data-page="server"], body[data-page="panel"]) #content .set-row .name { font: 600 14px/1.45 var(--font); color: #e9f0f7; }
+:is(body[data-page="client"], body[data-page="server"], body[data-page="panel"]) #content .set-row .help { color: #91a6bc; line-height: 1.55; }
+:is(body[data-page="client"], body[data-page="server"], body[data-page="panel"]) #content hr.sep { margin: 16px 0 14px; border-top-color: #172b40; }
+:is(body[data-page="client"], body[data-page="server"], body[data-page="panel"]) #content .lbl { display: flex; align-items: center; gap: 8px; color: #a9bdd2; }
+:is(body[data-page="client"], body[data-page="server"], body[data-page="panel"]) #content .lbl::before { content: ""; flex: none; width: calc(var(--hair) * 6);
+  height: calc(var(--hair) * 6); background: #2d8e67; }
+/* readouts: a folder path, the launch command */
+:is(body[data-page="client"], body[data-page="panel"]) #content .path,
+body[data-page="client"] #content .cmd { padding: 9px 12px 9px 13px; border: 1px solid #1b2f44; background: #050c14; color: #a9c6ea;
+  box-shadow: inset calc(var(--hair) * 2) 0 0 #2f5f93, inset 0 var(--hair) 0 rgba(0, 0, 0, .5); }
+body[data-page="client"] #content .cmd { color: #b5d0ef; line-height: 1.65; }
+
+/* a status box (download, BepInEx, Wine): a well with a rail in the colour of its state and an LED by its heading */
+:is(body[data-page="client"], body[data-page="panel"]) #content .dl-box { position: relative; gap: 7px; padding: 12px 14px 12px 16px; border: 1px solid #1d3249;
+  background: #08121c; box-shadow: inset calc(var(--hair) * 3) 0 0 #2f5f93; }
+:is(body[data-page="client"], body[data-page="panel"]) #content .dl-box > b { display: flex; align-items: center; gap: 9px; font: 600 14px/1.35 var(--font); color: #eef4fa; }
+:is(body[data-page="client"], body[data-page="panel"]) #content .dl-box > b::before { content: ""; flex: none; width: 7px; height: 7px; border-radius: 50%;
+  background: radial-gradient(circle, #e6f2ff 0 1px, #61aaff 1.6px); box-shadow: 0 0 0 2px rgba(97, 170, 255, .16); }
+:is(body[data-page="client"], body[data-page="panel"]) #content .dl-box.ok { border-color: #1d4a39; background: linear-gradient(90deg, rgba(77, 187, 138, .07), transparent 60%), #08141a;
+  box-shadow: inset calc(var(--hair) * 3) 0 0 #2d8e67; }
+:is(body[data-page="client"], body[data-page="panel"]) #content .dl-box.ok > b::before { background: radial-gradient(circle, #e2fff2 0 1px, #38d996 1.6px);
+  box-shadow: 0 0 0 2px rgba(56, 217, 150, .16); }
+:is(body[data-page="client"], body[data-page="panel"]) #content .dl-box.err { border-color: #5a2a2d; background: #170e12; box-shadow: inset calc(var(--hair) * 3) 0 0 #c54d4b; }
+:is(body[data-page="client"], body[data-page="panel"]) #content .dl-box.err > b::before { background: radial-gradient(circle, #ffe2e1 0 1px, #e5615f 1.6px);
+  box-shadow: 0 0 0 2px rgba(229, 97, 95, .18); }
+:is(body[data-page="client"], body[data-page="panel"]) #content .dl-box .dl-info { color: #93a9bf; line-height: 1.55; }
+:is(body[data-page="client"], body[data-page="panel"]) #content .dl-box .meter-bar { height: 10px; }
+
+/* ================================================================== Client */
+body[data-page="client"] #content > .stack > .grid.g2 { align-items: start; }
+/* the checks of the folder: each mark in a small socket in the colour of its result */
+body[data-page="client"] #content .check-list { gap: 6px; margin: 12px 0 14px; }
+body[data-page="client"] #content .check-list > div { gap: 10px; font-size: 13px; color: #d3dfeb; }
+body[data-page="client"] #content .check-list svg { width: 18px; height: 18px; padding: 2px; box-sizing: border-box; flex: none; border: 1px solid #23394f; background: #07111b; }
+body[data-page="client"] #content .check-list .ok svg { color: #5fd3a1; border-color: #22644a; background: #091b15; }
+body[data-page="client"] #content .check-list .no svg { color: #f07b78; border-color: #6a2c2e; background: #1b0f13; }
+body[data-page="client"] #content .check-list .wr svg { color: #e9c071; border-color: #6a5628; background: #19150c; }
+/* the display fields */
+body[data-page="client"] #content .field { gap: 7px; }
+body[data-page="client"] #content .field > .seg { justify-self: start; }
+/* the folder's keys: Choose, Find, Open fit one line in a half-width plate */
+body[data-page="client"] #content .card > .row.wrap { gap: 6px; }
+body[data-page="client"] #content .card > .row.wrap > .btn { padding-left: 9px; padding-right: 9px; }
+body[data-page="client"] #content .card > .row.wrap > .btn.primary { padding-right: 13px; }
+/* clients found: one row per folder, its version as a badge */
+body[data-page="client"] #content .stack > .row:has(> .badge + .mono) { min-height: 36px; padding: 4px 6px 4px 8px; border: 1px solid #1a2d42; background: #08121c; }
+body[data-page="client"] #content .stack > .row:has(> .badge + .mono) > .mono { color: #a9c6ea; }
+
+/* ================================================================== Server */
+body[data-page="server"] #content > .stack > .grid.g2 { align-items: start; }
+/* the three system plates: the plate's edge takes the colour of the state (on: green, crashed: red, off: the plain steel) */
+body[data-page="server"] #content .status-card { --sw-hi: #3b5a7c; padding: 16px 18px 14px; }
+body[data-page="server"] #content .status-card:has(> .row > .dot.ok) { --sw-e: #1f4d3b; --sw-hi: #4ed49a; }
+body[data-page="server"] #content .status-card:has(> .row > .dot.err) { --sw-e: #5a2a2d; --sw-hi: #f0716e; }
+body[data-page="server"] #content .status-card .big { gap: 10px; font: 600 16.5px/1.2 var(--sw-head); font-stretch: semi-condensed; color: #f0f5fb; }
+body[data-page="server"] #content .status-card .big > svg { width: 26px; height: 26px; padding: 4px; box-sizing: border-box; flex: none; color: #7fbaff;
+  border: 1px solid #23405f; background: linear-gradient(180deg, #0a1622, #0c1a29); box-shadow: inset 0 var(--hair) 0 rgba(0, 0, 0, .45); }
+body[data-page="server"] #content .status-card > .row { gap: 9px; margin-top: 12px !important; padding: 6px 10px; border: 1px solid #1a2d42; background: #07111b; }
+body[data-page="server"] #content .status-card > .row > b { font: 600 12px/1.2 var(--sw-head); letter-spacing: .1em; text-transform: uppercase; color: #9fb3c8; }
+body[data-page="server"] #content .status-card > .row:has(> .dot.ok) > b { color: #7fe0b4; }
+body[data-page="server"] #content .status-card > .row:has(> .dot.err) > b { color: #f3a4a0; }
+body[data-page="server"] #content .status-card > .row > .muted { margin-left: auto; font: 500 12px/1.2 var(--num); letter-spacing: .02em; color: #8ea4bb; }
+/* ports: a socket per port with its own LED */
+body[data-page="server"] #content .status-card .ports { gap: 6px; margin: 10px 0 12px; }
+body[data-page="server"] #content .status-card .ports .badge { display: inline-flex; align-items: center; gap: 6px; padding: 1px 7px 1px 6px; font: 600 11.5px/1.5 var(--num);
+  letter-spacing: .02em; color: #9db1c6; background: #08121c; border-color: #22394f; }
+body[data-page="server"] #content .status-card .ports .badge::before { content: ""; flex: none; width: calc(var(--hair) * 6); height: calc(var(--hair) * 6); background: #2c3d4f; }
+body[data-page="server"] #content .status-card .ports .badge.ok { color: #86e0b8; background: #0a1d16; border-color: #24694d; }
+body[data-page="server"] #content .status-card .ports .badge.ok::before { background: #4be0a0; box-shadow: 0 0 0 var(--hair) #0c3a28; }
+body[data-page="server"] #content .status-card > .small.muted { color: #8ea4bb; }
+body[data-page="server"] #content .status-card .actions { padding-top: 14px; gap: 6px; }
+/* the port check's answer "nothing holds the ports": its check mark had no size and filled the plate */
+body[data-page="server"] #content #port-list > .row > svg { width: 16px; height: 16px; flex: none; }
+/* the log's tools: compact, the height of the keys beside them */
+body[data-page="server"] #content .card > .row.between .input { height: 32px; padding-top: 0; padding-bottom: 0; }
+/* the log: tabs on a strip joined to the terminal under them; the open one is cut into the terminal's top edge */
+body[data-page="server"] #content #log-tabs { gap: 2px; margin: 14px 0 0 !important; padding: 0 0 0 1px; }
+body[data-page="server"] #content #log-tabs > .btn { align-items: baseline; gap: 7px; padding: 6px 11px 7px; border: 1px solid #1a2d42; border-bottom-color: transparent; background: #0a1520;
+  color: #9fb3c8; font: 600 12.5px/1.2 var(--font); box-shadow: none; }
+body[data-page="server"] #content #log-tabs > .btn:hover:not(:disabled) { border-color: #2c4c70; border-bottom-color: transparent; background: #0e1c2c; color: #e9f0f7; }
+body[data-page="server"] #content #log-tabs > .btn.primary { position: relative; z-index: 1; margin-bottom: -1px; padding-bottom: 8px; border-color: #2c4c70;
+  border-bottom-color: #050c14; background: #050c14; color: #f2f8ff; box-shadow: inset 0 calc(var(--hair) * 2) 0 #5a9bef; }
+/* folder tabs, not hexagons: the buttons' hexagon layers are off here */
+body[data-page="server"] #content #log-tabs > .btn::before, body[data-page="server"] #content #log-tabs > .btn::after { content: none; }
+body[data-page="server"] #content #log-tabs > .btn .dim { color: #6f879f; font: 500 11px/1 var(--num); letter-spacing: .02em; }
+body[data-page="server"] #content #log-tabs > .btn.primary .dim { color: #8fb0d2; }
+body[data-page="server"] #content .log-view { padding: 10px 0; border-color: #2c4c70; background: #050c14; color: #b8c7d7;
+  box-shadow: inset 0 var(--hair) 0 rgba(0, 0, 0, .5); }
+body[data-page="server"] #content .log-view > div { padding: 0 14px; }
+body[data-page="server"] #content .log-view > div:nth-child(even) { background: rgba(120, 160, 210, .025); }
+body[data-page="server"] #content .log-view > div:hover { background: rgba(90, 155, 239, .07); }
+body[data-page="server"] #content .log-view .e { color: #f29a96; box-shadow: inset calc(var(--hair) * 2) 0 0 #c54d4b; }
+body[data-page="server"] #content .log-view .w { color: #ecd08e; box-shadow: inset calc(var(--hair) * 2) 0 0 #9c7d3a; }
+body[data-page="server"] #content .log-view .i { color: #8cc6ff; }
+body[data-page="server"] #content .log-view .t { color: var(--dim); }
+
+/* ================================================================== Panel */
+/* the languages: one key per language, the chosen one lit */
+body[data-page="panel"] #content .seg.diller { grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 3px; gap: 3px; }     /* 8 languages: 4 × 2 */
+body[data-page="panel"] #content .seg.diller button { min-height: 36px; padding: 6px 7px; border: 1px solid transparent; white-space: normal; line-height: 1.2; }
+body[data-page="panel"] #content .seg.diller button:hover { border-color: #22394f; }
+/* the updates: one line per fact (the version and its date are long) */
+body[data-page="panel"] #content .upd-body .kv { grid-template-columns: minmax(0, 1fr); }
+body[data-page="panel"] #content .kv > div { padding: 3px 0 6px; border-bottom-color: #16293c; }
+body[data-page="panel"] #content .kv b { color: #e6eef7; }
+/* Discord Rich Presence: the fields as a quiet two-column list, the preview in a viewer frame */
+body[data-page="panel"] #content .rp-setting > .set-row:first-child { padding-top: 6px; }
+body[data-page="panel"] #content .rp-fields { column-gap: 26px; }
+body[data-page="panel"] #content .rp-fields .set-row .name { font-size: 13px; }
+body[data-page="panel"] #content .rp-fields .set-row .help { font-size: 12px; }
+body[data-page="panel"] #content .rp-card { border-radius: 2px; border: 1px solid #2a3a4c;
+  box-shadow: 0 0 0 calc(var(--hair) * 5) #07111b, 0 0 0 calc(var(--hair) * 6) #1d3249; }
+/* the folders: each path in a mono readout under its name */
+body[data-page="panel"] #content .set-row .help.mono { margin-top: 4px; color: #a3bedc; font-size: 12.5px; }
+
+/* ================================================================== narrower windows */
+@media (max-width: 1100px) {
+  body[data-page="panel"] #content .seg.diller { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  /* two status plates a row: the third takes the whole row */
+  body[data-page="server"] #content #srv-cards > .status-card:last-child:nth-child(odd) { grid-column: 1 / -1; }
+}
+@media (max-width: 980px) {     /* one column: the controls under the text, from its left edge, the slider at a readable length */
+  body[data-page="settings"] #content .set-row,
+  body[data-page="settings"] #content .set-row:has(> .ctl > .seg) { grid-template-columns: minmax(0, 1fr); row-gap: 10px; }
+  body[data-page="settings"] #content .set-row .ctl { justify-content: flex-start; max-width: 470px; }
+  body[data-page="settings"] #content .set-row > .ctl:has(> .seg) { align-items: flex-start !important; max-width: none; }   /* panel.js sets flex-end inline */
+  body[data-page="settings"] #content .set-row > .ctl > .switch:only-child,
+  body[data-page="settings"] #content .set-row > .ctl > .seg { margin-right: 0; }
+  body[data-page="settings"] #content .set-row > .ctl > .seg { justify-content: flex-start; }
+}
+@media (max-width: 820px) {
+  body[data-page="settings"] #content .set-group > h2 { top: -18px; }      /* the page's top padding here (theme.css) */
+}

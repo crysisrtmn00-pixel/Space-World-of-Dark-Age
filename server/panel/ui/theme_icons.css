@@ -1,0 +1,87 @@
+/* Space World of Dark Age look (2026-12-09), part of theme.css: the detailed icons of icons.js. Loaded after theme.css (index.html).
+   - svg.sw-g: inline glyphs (the sidebar's page icons, the page badge of scene.js): 24 grid, parts coloured by class; bodies are top-lit
+     plates (gradients of the one shared hidden <defs> of icons.js, #sw-icon-defs), lines, LEDs and glass take the --g-* colours below;
+     the standalone pictures of icons.js (section icons, map markers) carry the same structure with their colours written in
+   - the sidebar: every page icon sits in a dark green socket; hover lights the drawing, the active page gets a blue-lit socket
+   - img.sw-art: the pictures of art() (data: SVG, sized by the caller's classes as the old painted pictures were); no soft glows on them
+   - svg.sw-d (2026-12-10): the panel's icons (panel.js icon() -> icons.js detailIcon()), two-tone in the context's colour */
+
+/* ------------------------------------------------------------------ glyph parts */
+svg.sw-g { overflow: visible; fill: none; stroke: none;
+  --g-line: #a9cbef; --g-glass: #63b1ff; --g-led: #45d39a; --g-hl: #f2f8ff; --g-dark: #081420; --g-red: #ef6a62; }
+svg.sw-g * { stroke-linecap: round; stroke-linejoin: round; }
+/* body: a top-lit plate + outline; mid tone: a lighter plate. Gradients swi-b-* / swi-m-* (sets i idle, h hover, a active / blue);
+   the colour after url() stands in if they are missing */
+.sw-g .b { fill: url(#swi-b-a) #1f4572; stroke: var(--g-line); stroke-width: 1.2px; }
+.sw-g .m { fill: url(#swi-m-a) #3a6aa6; }
+.sw-g .d { fill: var(--g-dark); }                                                                      /* dark well, screen */
+.sw-g .l { fill: none; stroke: var(--g-line); stroke-width: 1.2px; }                                   /* line */
+.sw-g .w { fill: none; stroke: var(--g-line); stroke-width: 1.8px; }                                   /* wide line */
+.sw-g .f { fill: none; stroke: var(--g-line); stroke-width: .75px; opacity: .78; }                     /* fine line */
+.sw-g .s { fill: var(--g-line); }                                                                      /* solid */
+.sw-g .k { fill: none; stroke: var(--g-dark); stroke-width: .8px; }                                    /* dark seam */
+.sw-g .h { fill: none; stroke: var(--g-hl); stroke-width: .75px; opacity: .9; }                       /* highlight */
+.sw-g .hs { fill: var(--g-hl); }
+.sw-g .g { fill: var(--g-led); }                                                                       /* green light */
+.sw-g .gl { fill: none; stroke: var(--g-led); stroke-width: 1.1px; }
+.sw-g .c { fill: var(--g-glass); }                                                                     /* blue glass */
+.sw-g .cl { fill: none; stroke: var(--g-glass); stroke-width: 1.1px; }
+.sw-g .r { fill: var(--g-red); }
+
+/* ------------------------------------------------------------------ the sidebar: sockets (the key itself is theme.css .nav button) */
+/* idle: green steel in a dark green hexagon socket (user 2026-12-12: "в гексагонах"); the socket is the icon's own background, a 30 x 30
+   picture per state (rim + face), so its edges are sharp; the drawing sits 4 px inside it */
+#nav button svg.sw-ni { width: 30px; height: 30px; padding: 4px; box-sizing: border-box; flex: none; opacity: 1; filter: none;
+  border: 0; border-radius: 0; box-shadow: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3E%3ClinearGradient id='a' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%2304100c'/%3E%3Cstop offset='1' stop-color='%230b2219'/%3E%3C/linearGradient%3E%3Cpath d='M7.75 1h14.5l7.25 14-7.25 14H7.75L.5 15z' fill='url(%23a)' stroke='%231f4a39'/%3E%3C/svg%3E") 0 0 / 30px 30px no-repeat;
+  --g-line: #bfe0d2; --g-glass: #8cc4f2; --g-led: #44d394; --g-hl: #eefff7; --g-dark: #030b08; }
+#nav button svg.sw-ni .b { fill: url(#swi-b-i) #1f4a3a; }
+#nav button svg.sw-ni .m { fill: url(#swi-m-i) #3b725d; }
+/* hover: the drawing lights up, the socket's rim too */
+#nav button:hover svg.sw-ni {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3E%3ClinearGradient id='a' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%2306170f'/%3E%3Cstop offset='1' stop-color='%23102d22'/%3E%3C/linearGradient%3E%3Cpath d='M7.75 1h14.5l7.25 14-7.25 14H7.75L.5 15z' fill='url(%23a)' stroke='%23347a60'/%3E%3C/svg%3E");
+  --g-line: #e6f6ee; --g-glass: #a6d3fb; --g-led: #63e8ac; }
+#nav button:hover svg.sw-ni .b { fill: url(#swi-b-h) #275a47; }
+#nav button:hover svg.sw-ni .m { fill: url(#swi-m-h) #4a8a70; }
+/* the active page: blue steel in a blue-lit hexagon (after the hover rules: the same weight, so it stays blue under the pointer) */
+#nav button.active svg.sw-ni {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3E%3ClinearGradient id='a' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%230a2036'/%3E%3Cstop offset='1' stop-color='%23113055'/%3E%3C/linearGradient%3E%3Cpath d='M7.75 1h14.5l7.25 14-7.25 14H7.75L.5 15z' fill='url(%23a)' stroke='%235596e2'/%3E%3Cpath d='M8.3 2.1h13.4' stroke='%23b4d6ff' stroke-opacity='.55'/%3E%3C/svg%3E");
+  --g-line: #c4e1ff; --g-glass: #a9d6ff; --g-led: #8ff0c6; --g-hl: #ffffff; --g-dark: #050e1c; }
+#nav button.active svg.sw-ni .b { fill: url(#swi-b-a) #1f4572; }
+#nav button.active svg.sw-ni .m { fill: url(#swi-m-a) #3a6aa6; }
+/* keyboard focus: the key's own ring (theme.css) and a lit socket rim */
+#nav button:focus-visible svg.sw-ni {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3E%3Cpath d='M7.75 1h14.5l7.25 14-7.25 14H7.75L.5 15z' fill='%230b2219' stroke='%239cc9fb' stroke-width='1.4'/%3E%3C/svg%3E"); }
+@media (prefers-reduced-motion: reduce) { #nav button svg.sw-ni { transition: none; } }
+
+/* ------------------------------------------------------------------ the panel's icons: detailIcon() for panel.js icon() (svg.sw-d) */
+/* 24 grid, sized by the context as the line icons were; the body takes the context's colour (currentColor): an outline over a tone,
+   top-lit by #swd-lit; the lights are fixed colours seated in a dark ring, so they still read on the blue, green and red keys.
+   Every part sets its own fill and stroke: the context's rules on the svg (colour, size) reach it, its fill only through .fi */
+svg.sw-d * { stroke-linecap: round; stroke-linejoin: round; }
+svg.sw-d, .card h2 svg.sw-d, .de-menu button.on svg.sw-d, .nav button.active svg.sw-d, .pil-star.on svg.sw-d { filter: none; }   /* no old glows */
+.sw-d .o { fill: none; stroke: currentColor; stroke-width: 1.6px; }                                   /* outline */
+.sw-d .w { fill: none; stroke: currentColor; stroke-width: 2.2px; }                                   /* wide line: simple glyphs, handles */
+.sw-d .n { fill: none; stroke: currentColor; stroke-width: 1.15px; }                                  /* thin line */
+.sw-d .t { fill: currentColor; fill-opacity: .2; stroke: none; }                                      /* tone */
+.sw-d .u { fill: currentColor; fill-opacity: .42; stroke: none; }                                     /* strong tone: a lit facet, a band */
+.sw-d .lt { fill: url(#swd-lit); stroke: none; }                                                      /* the top light over a tone */
+.sw-d .s { fill: currentColor; stroke: none; }                                                        /* solid */
+.sw-d .sh { fill: #000; fill-opacity: .2; stroke: none; }                                             /* shade: the lower facet of a solid */
+.sw-d .e { fill: none; stroke: #fff; stroke-opacity: .72; stroke-width: 1px; }                        /* lit edge */
+.sw-d .hl { fill: none; stroke: #f4faff; stroke-width: 2.2px; }                                       /* a lit tip */
+.sw-d .k { fill: none; stroke: #02080f; stroke-opacity: .5; stroke-width: 1px; }                      /* dark seam */
+.sw-d .d { fill: #02080f; fill-opacity: .5; stroke: none; }                                           /* dark well: screens, openings */
+.sw-d .hs { fill: #fff; fill-opacity: .85; stroke: none; }                                            /* white point */
+.sw-d .g, .sw-d .bl, .sw-d .bls, .sw-d .rl, .sw-d .rf { stroke: #02080f; stroke-opacity: .75; stroke-width: .8px; }   /* lights in a dark seat */
+.sw-d .g { fill: #57eaa8; }                                                                            /* green light */
+.sw-d .bl, .sw-d .bls { fill: #93d2ff; }                                                               /* blue light */
+.sw-d .rl, .sw-d .rf { fill: #ff776d; }                                                                /* red light */
+.sw-d .gl { fill: none; stroke: #57eaa8; stroke-width: 1.2px; }                                       /* green line */
+.sw-d .bv { fill: none; stroke: #93d2ff; stroke-width: 1.4px; }                                       /* blue line: visors */
+.sw-d .fi { fill: inherit; stroke: none; }                                     /* filled when the context fills the icon (stars "on") */
+
+/* ------------------------------------------------------------------ pictures of art() */
+img.sw-art { filter: none; animation: none; object-fit: contain; }
+.de-menu button.on img.sw-art, .de-menu button:hover img.sw-art { filter: none; }
+.we-legend img.sw-art { width: 16px; height: 16px; vertical-align: middle; }

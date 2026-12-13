@@ -1,0 +1,2 @@
+# GitHub's archive (Code > Download ZIP) writes the commit and date into this file; the panel's update check reads it
+server/surum.txt export-subst

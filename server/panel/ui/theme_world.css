@@ -1,0 +1,510 @@
+/* Space World of Dark Age look (2026-12-09), part of theme.css: World Editor (world_editor.js). Loaded after theme.css (index.html).
+   The worlds list, the world covers and the editor (world bar, draft banner, section menu, every section's lists, detail panes,
+   tables and forms, the tactical map of the Maps section). It overrides what is left of the old world_editor.css: rounded corners,
+   see-through gradients, glows, drop shadows, amber that is not a "changed" marker, wide-tracked uppercase headings.
+   - Covers (.we-cover k-<cover>) are drawn in CSS: a planet (.gz) with a sharp terminator and a lit limb, a ring whose far side
+     (.we-cover::before) passes behind the planet and whose near side (.hl, its lower half) in front of it, a dashed orbit with a
+     beacon (::after), a few stars; one tint per cover (--p1 lit, --p2 mid, --p3 dark, --rg ring, --sky the cover's sky).
+     On a world card the cover is a faint chart in the card's empty middle; on the Overview a full picture with a HUD frame.
+   - Lines are one device pixel (--hair); the map's grid and obstacles are drawn crisp (shape-rendering: crispEdges).
+   - Amber (--accent-2) only marks what was changed; green = on / OK; blue = active, focus, data. */
+
+/* ================================================================== covers */
+.we-cover {
+  --cx: 64%; --cy: 52%; --d: 64%;          /* planet centre (share of width / height) and diameter (share of the cover's height) */
+  --p1: #c4e2ff; --p2: #4a8fdc; --p3: #0b2546; --rg: #9fc8f6; --sky: #0b1d33;
+  --we-stars:
+    radial-gradient(circle, #e8f2ff 0 .55px, transparent .95px) 9% 24% / 3px 3px no-repeat,
+    radial-gradient(circle, #cfe2ff 0 .5px, transparent .9px) 27% 74% / 3px 3px no-repeat,
+    radial-gradient(circle, #ffffff 0 .6px, transparent 1px) 41% 13% / 3px 3px no-repeat,
+    radial-gradient(circle, #bcd4f2 0 .5px, transparent .9px) 17% 52% / 3px 3px no-repeat,
+    radial-gradient(circle, #e8f2ff 0 .5px, transparent .9px) 93% 86% / 3px 3px no-repeat,
+    radial-gradient(circle, #cfe2ff 0 .5px, transparent .9px) 86% 9% / 3px 3px no-repeat,
+    radial-gradient(circle, #ffffff 0 .55px, transparent .95px) 4% 88% / 3px 3px no-repeat;
+  --we-sky: var(--we-stars), linear-gradient(160deg, var(--sky) 0, #070f1a 58%, #050a12 100%);
+  position: relative; isolation: isolate; overflow: hidden; border-radius: 0; flex: none; box-sizing: border-box; }
+.we-cover:not([style*=background-image]) { background: var(--we-sky); }
+/* the planet: lit from the upper left; the night side is a darker disc laid over it (a sharp, smooth terminator), the limb a lit line */
+.we-cover .gz { position: absolute; z-index: 1; left: var(--cx); top: var(--cy); right: auto; bottom: auto; width: auto; height: var(--d); aspect-ratio: 1;
+  transform: translate(-50%, -50%); border-radius: 50%; overflow: hidden; box-shadow: none;
+  background:
+    repeating-linear-gradient(161deg, transparent 0 15%, color-mix(in srgb, var(--p1) 10%, transparent) 15% 17.5%, transparent 17.5% 24%),
+    radial-gradient(circle at 34% 30%, var(--p1) 0, var(--p2) 44%, var(--p3) 84%); }
+.we-cover .gz::before { content: ""; position: absolute; left: 31%; top: 25%; width: 118%; height: 118%; border-radius: 50%;
+  background: radial-gradient(circle closest-side, rgba(3, 8, 15, .9) 0 80%, rgba(3, 8, 15, .78) 93%, rgba(3, 8, 15, .58) 100%); }
+.we-cover .gz::after { content: ""; position: absolute; inset: 0; border-radius: 50%; border: var(--hair) solid;
+  border-color: color-mix(in srgb, var(--p1) 80%, #fff) color-mix(in srgb, var(--p2) 45%, transparent) color-mix(in srgb, var(--p2) 45%, transparent)
+    color-mix(in srgb, var(--p1) 80%, #fff); opacity: .75; }
+/* the ring: the far side behind the planet (the cover's ::before), the near side in front of it (.hl, the ellipse's lower half) */
+.we-cover::before { content: ""; position: absolute; z-index: 0; left: var(--cx); top: var(--cy); right: auto; bottom: auto; width: auto;
+  height: calc(var(--d) * .42); aspect-ratio: 4.9; border-radius: 50%; transform: translate(-50%, -50%) rotate(-14deg); pointer-events: none;
+  border: var(--hair) solid color-mix(in srgb, var(--rg) 62%, transparent); }
+.we-cover .hl { position: absolute; z-index: 2; left: var(--cx); top: var(--cy); right: auto; bottom: auto; width: auto;
+  height: calc(var(--d) * .42); aspect-ratio: 4.9; border-radius: 50%; transform: translate(-50%, -50%) rotate(-14deg); pointer-events: none;
+  opacity: 1; border: calc(var(--hair) * 2) solid var(--rg); clip-path: polygon(-6% 50%, 106% 50%, 106% 112%, -6% 112%); }
+.we-cover .hl::before { content: ""; position: absolute; inset: calc(var(--hair) * 3); border-radius: 50%;
+  border: var(--hair) solid color-mix(in srgb, var(--rg) 45%, transparent); }
+/* a dashed orbit with a beacon on it */
+.we-cover::after { content: ""; position: absolute; z-index: 0; inset: auto; left: var(--cx); top: var(--cy); width: auto;
+  height: calc(var(--d) * .96); aspect-ratio: 3.6; border-radius: 50%; transform: translate(-50%, -50%) rotate(-14deg);
+  border: var(--hair) dashed color-mix(in srgb, var(--rg) 36%, transparent); pointer-events: none;
+  background: radial-gradient(circle at 14.6% 85.4%, var(--rg) 0 1.5px, color-mix(in srgb, var(--rg) 30%, transparent) 2px 2.6px, transparent 3px); }
+/* one tint per cover */
+.we-cover.k-standard { --p1: #c4e2ff; --p2: #4a8fdc; --p3: #0b2546; --rg: #9fc8f6; --sky: #0b1d33; }
+.we-cover.k-nebula   { --p1: #d3d7ff; --p2: #6f78dc; --p3: #17194a; --rg: #b0b8f6; --sky: #11163a; }
+.we-cover.k-crimson  { --p1: #ffc2b4; --p2: #d0574f; --p3: #3a0d14; --rg: #f2a596; --sky: #24101a; }
+.we-cover.k-ice      { --p1: #f4faff; --p2: #a3c8ee; --p3: #1f3d5d; --rg: #dcefff; --sky: #0e2236; }
+.we-cover.k-mining   { --p1: #f3cda8; --p2: #ad6c45; --p3: #2b1509; --rg: #d9a983; --sky: #1d1612; }
+.we-cover.k-crystal  { --p1: #f2dcff; --p2: #a271e0; --p3: #261143; --rg: #d6b8f6; --sky: #1a1236; }
+.we-cover.k-toxic    { --p1: #cff7e2; --p2: #3fae7c; --p3: #0a2c1f; --rg: #86dfb6; --sky: #0b2219; }
+.we-cover.k-void     { --p1: #545b78; --p2: #181b29; --p3: #030407; --rg: #c9cff5; --sky: #0d0f1c; }
+.we-cover.k-void .gz { box-shadow: none; }
+.we-cover.k-void .gz::after { border-color: #c9cff5 transparent transparent #c9cff5; opacity: .9; }
+/* sizes: the world bar and the share summary (64 x 40), the Play page's world chip (44 x 28): a framed thumbnail, no orbit */
+.we-cover.lowercase, .we-cover.mini { border: 1px solid #26405b; border-radius: 0; }
+.we-cover.lowercase { width: 64px; height: 40px; }
+.we-cover.mini { width: 44px; height: 28px; --d: 70%; }
+.we-cover.lowercase::after, .we-cover.mini::after { content: none; }
+/* the cover picker (new world, Overview): a row of framed covers; the chosen one framed blue with an LED */
+.we-covers { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; }
+.we-cover-pick { position: relative; padding: 0; border: 1px solid #23394f; border-radius: 0; background: #050a12; overflow: hidden; cursor: pointer; }
+.we-cover-pick .we-cover { width: 100%; height: 56px; border-radius: 0; }
+.we-cover-pick:hover:not(:disabled) { border-color: #3e6996; }
+.we-cover-pick.on { border-color: #5a9bef; box-shadow: none; }
+.we-cover-pick.on::after { content: ""; position: absolute; inset: 0; z-index: 3; pointer-events: none; border: 1px solid #5a9bef;
+  background: linear-gradient(#e2f0ff, #e2f0ff) right 4px top 4px / 7px 3px no-repeat, linear-gradient(#1b4a85, #1b4a85) right 3px top 3px / 9px 5px no-repeat; }
+.we-cover-pick:focus-visible { outline: 2px solid var(--sw-focus); outline-offset: 2px; }
+.we-cover-pick:disabled { cursor: default; opacity: .55; }
+.we-cover-pick.on:disabled { opacity: 1; }
+
+/* ================================================================== the worlds list */
+.we-intro { gap: 22px; }
+.we-intro-art { filter: none; }
+.we-grid { gap: 16px; }
+/* a world card: the cover becomes a faint orbit chart in the card's empty middle (behind the text, under the keys); every card is as
+   tall as the "new world" bay, so the chart has its room in any column count */
+.we-card { padding: 0; }
+.we-card:not(.new) { min-height: 280px; }
+.we-card > .we-card-body { position: relative; z-index: 1; padding: 13px 15px 14px; gap: 8px; }
+.we-card > .we-cover { position: absolute; z-index: 0; left: 14px; right: 14px; top: 112px; bottom: 50px; width: auto; height: auto;
+  --cx: 69%; --cy: 50%; --d: 60%; opacity: .56; pointer-events: none; background:
+    linear-gradient(color-mix(in srgb, var(--rg) 45%, transparent), color-mix(in srgb, var(--rg) 45%, transparent)) left 0 bottom 0 / 49px var(--hair) no-repeat,
+    repeating-linear-gradient(90deg, color-mix(in srgb, var(--rg) 45%, transparent) 0 var(--hair), transparent var(--hair) 8px) left 0 bottom var(--hair) / 49px 3px no-repeat,
+    repeating-linear-gradient(90deg, color-mix(in srgb, var(--rg) 45%, transparent) 0 var(--hair), transparent var(--hair) 24px) left 0 bottom var(--hair) / 49px 6px no-repeat,
+    linear-gradient(#3fd69a, #3fd69a) right 3px top 3px / 3px 3px no-repeat,
+    linear-gradient(rgba(63, 214, 154, .6), rgba(63, 214, 154, .6)) right 0 top 0 / 9px var(--hair) no-repeat,
+    linear-gradient(rgba(63, 214, 154, .6), rgba(63, 214, 154, .6)) right 0 top 8px / 9px var(--hair) no-repeat,
+    linear-gradient(rgba(63, 214, 154, .6), rgba(63, 214, 154, .6)) right 0 top 0 / var(--hair) 9px no-repeat,
+    linear-gradient(rgba(63, 214, 154, .6), rgba(63, 214, 154, .6)) right 8px top 0 / var(--hair) 9px no-repeat; }
+.we-card:hover > .we-cover { opacity: .8; }
+.we-card-name { gap: 8px; }
+.we-card-name > svg, .we-card-name > img { width: 15px; height: 15px; color: #8cc6ff; flex: none; }
+.we-card-desc { color: #9fb2c6; }
+.we-card-pilot { gap: 7px; color: #b9c8d8; font-size: 12.5px; }
+.we-card-pilot > svg, .we-card-pilot > img { width: 14px; height: 14px; color: #7fbaff; flex: none; }
+.we-card.new { gap: 8px; padding: 20px; }
+.we-card.new b { font: 600 17px/1.2 var(--sw-head); font-stretch: semi-condensed; letter-spacing: .005em; color: #eef4fa; }
+/* the octagonal "+" socket (theme.css cuts its corners): the cut edges get their outline too */
+.we-new-icon { --o: #3a6fae; --ob: #0d2034; color: #8cc6ff; margin-bottom: 6px; border-color: var(--o);
+  background:
+    linear-gradient(to bottom right, transparent 50%, var(--o) 50% calc(50% + 1.1px), transparent calc(50% + 1.1px)) left top / 30% 30% no-repeat border-box,
+    linear-gradient(to bottom left, transparent 50%, var(--o) 50% calc(50% + 1.1px), transparent calc(50% + 1.1px)) right top / 30% 30% no-repeat border-box,
+    linear-gradient(to top right, transparent 50%, var(--o) 50% calc(50% + 1.1px), transparent calc(50% + 1.1px)) left bottom / 30% 30% no-repeat border-box,
+    linear-gradient(to top left, transparent 50%, var(--o) 50% calc(50% + 1.1px), transparent calc(50% + 1.1px)) right bottom / 30% 30% no-repeat border-box,
+    var(--ob) border-box; }
+.we-new-icon > svg, .we-new-icon > img { width: 24px; height: 24px; }
+.we-card.new:hover .we-new-icon { --o: #5a9bef; --ob: #10294a; color: #cfe4ff; }
+/* the "new world" bay: docking brackets in its corners */
+.we-card.new::after { content: ""; position: absolute; inset: 9px; z-index: 0; pointer-events: none; --bk: #2c5076;
+  background:
+    linear-gradient(var(--bk), var(--bk)) left top / 13px calc(var(--hair) * 2) no-repeat, linear-gradient(var(--bk), var(--bk)) left top / calc(var(--hair) * 2) 13px no-repeat,
+    linear-gradient(var(--bk), var(--bk)) right top / 13px calc(var(--hair) * 2) no-repeat, linear-gradient(var(--bk), var(--bk)) right top / calc(var(--hair) * 2) 13px no-repeat,
+    linear-gradient(var(--bk), var(--bk)) left bottom / 13px calc(var(--hair) * 2) no-repeat, linear-gradient(var(--bk), var(--bk)) left bottom / calc(var(--hair) * 2) 13px no-repeat,
+    linear-gradient(var(--bk), var(--bk)) right bottom / 13px calc(var(--hair) * 2) no-repeat, linear-gradient(var(--bk), var(--bk)) right bottom / calc(var(--hair) * 2) 13px no-repeat; }
+.we-card.new:hover::after { --bk: #5a9bef; }
+/* the "you have no world of your own yet" note */
+.we-empty { gap: 18px; color: var(--muted); }
+.we-empty-art, .we-save-art, .we-report-art, .we-draft-art { filter: none; }
+
+/* ================================================================== the editor frame */
+/* the world bar: back key, the cover's thumbnail, name and badges, save status, switch world */
+.we-bar { gap: 12px; padding: 10px 14px; }
+.we-bar-name b { font: 600 18px/1.2 var(--sw-head); font-stretch: semi-condensed; letter-spacing: .005em; color: #f2f7fc;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.we-bar-name > .row { flex-wrap: wrap; row-gap: 3px; min-width: 0; }     /* in a narrow bar the badge goes under the name, the name stays whole */
+.we-bar .badge > svg, .we-bar .badge > img { width: 11px; height: 11px; margin-right: 4px; vertical-align: -1px; }
+.we-save-status { color: var(--muted); font-size: 12px; }
+.we-save-status.saved { color: #7fdcb2; animation: none; }
+.we-save-status > svg { width: 14px; height: 14px; }
+/* the draft banner (standard world): a well with a blue edge; with unsaved changes the edge is amber (changed) */
+#we-warning { gap: 10px; }
+.we-draft { position: relative; gap: 14px; padding: 10px 16px 10px 14px; border: 1px solid #23405f; border-radius: 0;
+  background: linear-gradient(90deg, rgba(90, 155, 239, .09), rgba(90, 155, 239, .02) 45%, rgba(90, 155, 239, 0) 70%), #0a1626;
+  box-shadow: inset 3px 0 0 #5a9bef, inset 0 1px 0 rgba(150, 200, 255, .06); }
+.we-draft.filled, .we-draft.full { border-color: #2b4664; box-shadow: inset 3px 0 0 var(--accent-2), inset 0 1px 0 rgba(150, 200, 255, .06); }
+.we-draft > b, .we-draft > div > b { font: 600 15px/1.3 var(--sw-head); font-stretch: semi-condensed; letter-spacing: .005em; color: #eef4fa; }
+.we-draft > svg { width: 22px; height: 22px; color: #8cc6ff; }
+.we-draft.full > svg, .we-draft.full b { color: #eef4fa; }
+
+/* the section menu: a rack of keys; each section's picture sits in a socket (game sprites or drawn pictures alike) */
+.we-layout { grid-template-columns: 220px minmax(0, 1fr); gap: 16px; }
+.de-menu { gap: 2px; padding: 6px; border: 1px solid #1d3249; border-radius: 0;
+  background: linear-gradient(90deg, var(--sw-hi), rgba(108, 180, 255, .35) 22%, rgba(30, 54, 80, 0) 58%) left top / 100% var(--hair) no-repeat,
+    linear-gradient(180deg, #0d1928, #09131e); }
+.de-menu::-webkit-scrollbar { width: 7px; }
+.de-menu::-webkit-scrollbar-thumb, .de-menu::-webkit-scrollbar-thumb:hover { border: 0; border-radius: 0; background: #1f3449; background-clip: border-box; }
+.de-menu::-webkit-scrollbar-thumb:hover { background: #2d4c6b; }
+.de-menu button { position: relative; min-height: 38px; gap: 12px; padding: 5px 10px 5px 9px; border: 1px solid transparent; border-radius: 0;
+  background: none; color: #a3b7cc; font: 600 13px/1.2 var(--sw-head); letter-spacing: .01em; transition: background .12s, color .12s; }
+/* the label takes the free room (not the picture: a game sprite is a span too) */
+.de-menu button > span:first-of-type { flex: none; }
+.de-menu button > span:not(.sprite):not(.we-count):not(.we-soon) { flex: 1 1 auto; min-width: 0; }
+.de-menu button .sprite span { flex: none; }
+.de-menu button > .we-icon { width: 24px; height: 24px; flex: none; margin: 0 2px 0 3px; opacity: .92; filter: none; transition: none;
+  background: #06101a; box-shadow: 0 0 0 3px #06101a, 0 0 0 4px #1c3249, 0 1px 0 4px rgba(150, 200, 255, .05); }
+.de-menu button:hover:not(:disabled) { color: #eef4fa; background: linear-gradient(90deg, rgba(90, 155, 239, .1), rgba(90, 155, 239, .02)); }
+.de-menu button:hover:not(:disabled) > .we-icon { opacity: 1; box-shadow: 0 0 0 3px #06101a, 0 0 0 4px #2f5579, 0 1px 0 4px rgba(150, 200, 255, .06); }
+.de-menu button.on { color: #fff; border-color: #24476f; box-shadow: none;
+  background: linear-gradient(90deg, rgba(90, 155, 239, .22), rgba(90, 155, 239, .07) 55%, rgba(90, 155, 239, .02)), #0c1c2f; }
+.de-menu button.on::before { content: ""; position: absolute; left: -1px; top: -1px; bottom: -1px; width: 3px;
+  background: linear-gradient(180deg, #3d86e0, #d6ebff 50%, #3d86e0); }
+.de-menu button.on > .we-icon { opacity: 1; filter: none; background: #081a2f; box-shadow: 0 0 0 3px #081a2f, 0 0 0 4px #4b8fde, 0 1px 0 4px rgba(150, 200, 255, .1); }
+.de-menu button.on svg { filter: none; }
+.de-menu button:focus-visible { outline: 2px solid var(--sw-focus); outline-offset: -2px; }
+.de-menu button.soon { opacity: .45; }
+.we-count { min-width: 20px; padding: 0 5px; border: 1px solid #6a5630; border-radius: 0; background: #241d10; color: #e6c47c;
+  font: 600 11px/15px var(--num); letter-spacing: .02em; text-align: center; }
+.we-count.blue { border-color: #2f5f93; background: #0d2036; color: #a2cbff; margin-left: 5px; }
+.we-soon { font: 600 9.5px/1.2 var(--sw-head); letter-spacing: .08em; color: var(--dim); }
+/* the Maps section narrows the menu to a strip of sockets */
+.we-layout.narrow { grid-template-columns: 58px minmax(0, 1fr); }
+.we-layout.narrow .de-menu { padding: 6px 4px; }
+.we-layout.narrow .de-menu button { justify-content: center; min-height: 40px; padding: 7px 0; }
+.we-layout.narrow .de-menu button > span.sprite.we-icon { display: inline-flex; }
+.we-layout.narrow .de-menu button > span.sprite.we-icon span { display: block; }
+.we-layout.narrow .de-menu .we-icon { width: 24px; height: 24px; margin: 0; }
+.we-layout.narrow .de-menu button .we-count { display: block; position: absolute; top: 1px; right: 1px; z-index: 1; min-width: 0; padding: 0 3px;
+  font-size: 9.5px; line-height: 12px; }
+
+/* ================================================================== shared parts of the sections */
+/* the section's head: its picture in a socket, the name, a hairline under it */
+.we-section-head { gap: 12px; padding-bottom: 11px; margin-bottom: 2px;
+  background: linear-gradient(90deg, #284563, rgba(40, 69, 99, .35) 60%, rgba(40, 69, 99, .1)) left bottom / 100% var(--hair) no-repeat; }
+.we-section-head h2 { margin-bottom: 3px; font-size: 17px; }
+.card .we-section-head h2 > .we-icon, .card .we-section-head h2 > img.we-icon { width: 26px; height: 26px; padding: 0; margin: 2px 6px 2px 3px; border: 0;
+  box-sizing: content-box; flex: none; filter: none; background: #07111b;
+  box-shadow: 0 0 0 3px #07111b, 0 0 0 4px #24405f, 0 1px 0 4px rgba(150, 200, 255, .06); }
+/* sub-headings in a section or a detail pane: mixed case, a blue tab before, a tick ruler after */
+.we-subtitle { gap: 9px; margin-top: 8px; font: 600 13px/1.3 var(--sw-head); font-stretch: semi-condensed; letter-spacing: .015em; text-transform: none;
+  color: #b9cde2; }
+.we-subtitle::before { content: ""; flex: none; width: 3px; height: 11px; background: #5a9bef; box-shadow: 4px 0 0 rgba(90, 155, 239, .3); margin-right: 3px; }
+.we-subtitle::after { height: 5px;
+  background: repeating-linear-gradient(90deg, var(--sw-tick) 0 var(--hair), transparent var(--hair) 4px) left bottom / min(100%, 120px) 3px no-repeat,
+    linear-gradient(90deg, var(--sw-tick), rgba(40, 69, 99, .2)) left bottom / 100% var(--hair) no-repeat; }
+.de-h3 { font: 600 17px/1.25 var(--sw-head); font-stretch: semi-condensed; letter-spacing: .005em; color: #eef4fa; gap: 8px; }
+.we-detail-head .de-h3 { font-size: 19px; }
+.de-h3 > svg, .de-h3 > img { width: 17px; height: 17px; color: #8cc6ff; flex: none; }
+/* the detail pane beside a list: an inner plate, opaque, lit along its top */
+.we-detail { padding: 16px 18px; border: 1px solid #1d3249; border-radius: 0; min-height: 300px;
+  background: linear-gradient(90deg, #4a86c8, rgba(74, 134, 200, .3) 22%, rgba(29, 50, 73, 0) 55%) left top / 100% var(--hair) no-repeat,
+    linear-gradient(180deg, #0d1a29, #0a1521 60%); }
+.we-detail-head { gap: 14px; }
+.we-detail-head > .sprite { background: #07111b; box-shadow: 0 0 0 1px #1d3249; }
+.we-detail-head .small > svg, .we-detail-head .small > img { width: 14px; height: 14px; vertical-align: -2px; color: #8cc6ff; }
+.we-name-input { font: 600 18px var(--sw-head); font-stretch: semi-condensed; letter-spacing: .005em; }
+.we-dot { width: 6px; height: 6px; border-radius: 0; background: var(--accent-2); box-shadow: none; margin-left: 7px; vertical-align: 1px; }
+/* rows of a list (aliens, quests, recipes, designs, gates, events ...): keys of the same plate; the chosen one lit blue on its left;
+   a changed row carries an amber corner */
+.de-npc, .we-quest { gap: 10px; border: 1px solid #142538; border-radius: 0; background: #0a1520; transition: none; }
+.de-npc:hover, .we-quest:hover { border-color: #2b4a6b; background: #0c1a29; }
+.de-npc.on, .we-quest.on { border-color: #3a6fae; box-shadow: inset 3px 0 0 #5a9bef;
+  background: linear-gradient(90deg, rgba(90, 155, 239, .18), rgba(90, 155, 239, .05) 60%, rgba(90, 155, 239, .02)), #0b1828; }
+.de-npc:focus-visible, .we-quest:focus-visible { outline: 2px solid var(--sw-focus); outline-offset: -2px; }
+.de-npc.changed::before, .we-quest.changed::before { left: auto; right: -1px; top: -1px; bottom: auto; width: 0; height: 0; background: none; box-shadow: none;
+  border-style: solid; border-width: 0 9px 9px 0; border-color: transparent var(--accent-2) transparent transparent; }
+.we-npc-list, .we-quest-list { gap: 3px; grid-template-columns: minmax(0, 1fr); }     /* a long name ends in "…", not past the list */
+.we-npc-name b, .we-quest-name b { font: 600 13px/1.3 var(--sw-head); letter-spacing: .01em; color: #e6edf6; }
+/* hull and shield bars of an alien: flat, cut into 8 px cells */
+.we-bars { gap: 2px; margin-top: 5px; }
+.we-bars i { height: 3px; border-radius: 0; }
+.we-bars .hp, .we-bars .sh { background-image: repeating-linear-gradient(90deg, transparent 0 calc(8px - var(--hair)), rgba(7, 17, 27, .8) calc(8px - var(--hair)) 8px); }
+.we-bars .hp { background-color: #3fae80; }
+.we-bars .sh { background-color: #4f8fe6; }
+.we-aggressive { color: #ef7a76; }
+/* number field: a well with − and + keys */
+.we-number { border: 1px solid #23394f; border-radius: 0; background: #07111b; box-shadow: inset 0 1px 0 rgba(0, 0, 0, .45); }
+.we-number:hover { border-color: #33526f; }
+.we-number:focus-within { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.we-number .input.num { font-family: var(--num); font-weight: 500; letter-spacing: .01em; }
+.we-number button { color: #7f96ad; }
+.we-number > button:first-child { border-right: 1px solid #142538; }
+.we-number > button:last-child { border-left: 1px solid #142538; }
+.we-number button:hover { color: #d8e9ff; background: #10203a; }
+.we-number button:focus-visible { outline: 2px solid var(--sw-focus); outline-offset: -2px; }
+/* the standard value beside a changed field (click: back to standard) */
+.we-standard { gap: 5px; padding: 2px 8px; border: 1px dashed #6a5630; border-radius: 0; background: #17140c; color: #e6c47c; }
+.we-standard:hover { border-style: solid; background: #241d10; }
+.we-standard:focus-visible { outline: 2px solid var(--sw-focus); outline-offset: 2px; }
+.we-field-row > label:first-child { color: #9db1c6; }
+.we-field-row.changed, .we-reward.changed { border-left-color: var(--accent-2); }
+.we-more { margin: 10px auto; }
+
+/* ================================================================== Overview */
+.we-overview-card { grid-template-columns: minmax(240px, 380px) minmax(0, 1fr); gap: 22px; padding: 0; }
+.we-overview-card > .we-cover { --cx: 58%; --cy: 53%; --d: 58%; height: auto; min-height: 240px; aspect-ratio: auto; align-self: stretch;
+  --sk: color-mix(in srgb, var(--rg) 60%, transparent); --st: color-mix(in srgb, var(--rg) 30%, transparent);
+  border-right: 1px solid #1d3249; border-radius: 0;
+  background:
+    linear-gradient(var(--sk), var(--sk)) left 10px top 10px / 14px calc(var(--hair) * 2) no-repeat,
+    linear-gradient(var(--sk), var(--sk)) left 10px top 10px / calc(var(--hair) * 2) 14px no-repeat,
+    linear-gradient(var(--sk), var(--sk)) right 10px top 10px / 14px calc(var(--hair) * 2) no-repeat,
+    linear-gradient(var(--sk), var(--sk)) right 10px top 10px / calc(var(--hair) * 2) 14px no-repeat,
+    linear-gradient(var(--sk), var(--sk)) left 10px bottom 10px / 14px calc(var(--hair) * 2) no-repeat,
+    linear-gradient(var(--sk), var(--sk)) left 10px bottom 10px / calc(var(--hair) * 2) 14px no-repeat,
+    linear-gradient(var(--sk), var(--sk)) right 10px bottom 10px / 14px calc(var(--hair) * 2) no-repeat,
+    linear-gradient(var(--sk), var(--sk)) right 10px bottom 10px / calc(var(--hair) * 2) 14px no-repeat,
+    repeating-linear-gradient(90deg, var(--st) 0 var(--hair), transparent var(--hair) 8px) left 34px bottom 13px / calc(100% - 68px) 3px no-repeat,
+    repeating-linear-gradient(90deg, var(--st) 0 var(--hair), transparent var(--hair) 48px) left 34px bottom 13px / calc(100% - 68px) 6px no-repeat,
+    linear-gradient(var(--st), var(--st)) left 34px bottom 12px / calc(100% - 68px) var(--hair) no-repeat,
+    var(--we-sky); }
+.we-overview-card > .stack { padding: 20px 22px 20px 0; }
+.we-summary-grid { gap: 10px; }
+.we-summary-box { gap: 8px; padding: 12px 12px 11px; border: 1px solid #16293c; border-radius: 0;
+  background: linear-gradient(180deg, #0c1826, #09141f); box-shadow: inset 0 1px 0 rgba(150, 200, 255, .05); }
+.we-summary-box > .row > b { font: 600 14px/1.25 var(--sw-head); letter-spacing: .005em; color: #e6edf6; }
+.we-summary-box.filled, .we-summary-box.full { border-color: #2b4664; box-shadow: inset 3px 0 0 var(--accent-2), inset 0 1px 0 rgba(150, 200, 255, .05);
+  background: linear-gradient(90deg, rgba(199, 159, 90, .07), rgba(199, 159, 90, 0) 50%), linear-gradient(180deg, #0c1826, #09141f); }
+.we-summary-box.soon { opacity: .5; }
+.we-summary-box.soon .we-icon { filter: grayscale(.8); }
+.we-summary-count { font: 600 12px/1.3 var(--num); letter-spacing: .02em; color: #8ea4bb; }
+.we-summary-box.filled .we-summary-count, .we-summary-box.full .we-summary-count { color: #e6c47c; }
+.we-summary-box.full > div:first-child svg { color: #8cc6ff; }
+.we-icon { filter: none; }
+.we-icon.medium { width: 30px; height: 30px; }
+
+/* ================================================================== Maps: the map list, the tactical map, the spawn panel */
+.we-map-list { gap: 8px 16px; padding: 10px 12px; border: 1px solid #1d3249; border-radius: 0; background: #08121c; box-shadow: inset 0 1px 0 rgba(0, 0, 0, .4); }
+.we-map-group-name { font: 600 10.5px/1 var(--sw-head); letter-spacing: .1em; }
+.we-map-chip { border-radius: 0; padding: 4px 9px; font: 600 12.5px/1.2 var(--sw-head); letter-spacing: .02em;
+  border: 1px solid color-mix(in srgb, var(--c) 30%, #15273a); background: color-mix(in srgb, var(--c) 7%, #08121c);
+  color: color-mix(in srgb, var(--c) 58%, #e6edf6); }
+.we-map-group-chips .we-map-chip { padding: 3px 7px; font-size: 12px; }
+.we-map-chip:hover { border-color: color-mix(in srgb, var(--c) 75%, #15273a); color: #fff; }
+.we-map-chip.on { border-color: var(--c); color: #fff; background: color-mix(in srgb, var(--c) 24%, #08121c); box-shadow: inset 0 -2px 0 var(--c); }
+.we-map-chip:focus-visible { outline: 2px solid var(--sw-focus); outline-offset: 2px; }
+.we-map-chip.changed::after { top: 2px; right: 2px; width: 4px; height: 4px; border-radius: 0; background: var(--accent-2); box-shadow: none; }
+.f-combat { --c: #c48ad8; }      /* battle maps: rose violet (amber marks changes only) */
+.f-pirate { --c: #9da8ee; }
+.f-bl { --c: #8e9eb1; }
+.f-other { --c: #b4c3d4; }
+.we-map { gap: 14px; }
+/* the canvas column never grows past its track (the tool hint is one line with an ellipsis) */
+.we-canvas-card { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.we-tools { gap: 10px; }
+.we-tool-icon { width: 20px; height: 20px; filter: none; }
+.we-tool-tip { color: #8ea4bb; }
+/* the map: a dark plot with a crisp grid, framed by corner brackets and a tick ruler along its top */
+.we-svg-wrap { border: 1px solid #26405b; border-radius: 0; background: #050b12; box-shadow: none; }
+.we-svg-wrap::after { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+  background:
+    linear-gradient(#5a9bef, #5a9bef) left 4px top 4px / 14px calc(var(--hair) * 2) no-repeat,
+    linear-gradient(#5a9bef, #5a9bef) left 4px top 4px / calc(var(--hair) * 2) 14px no-repeat,
+    linear-gradient(#5a9bef, #5a9bef) right 4px top 4px / 14px calc(var(--hair) * 2) no-repeat,
+    linear-gradient(#5a9bef, #5a9bef) right 4px top 4px / calc(var(--hair) * 2) 14px no-repeat,
+    linear-gradient(#5a9bef, #5a9bef) left 4px bottom 4px / 14px calc(var(--hair) * 2) no-repeat,
+    linear-gradient(#5a9bef, #5a9bef) left 4px bottom 4px / calc(var(--hair) * 2) 14px no-repeat,
+    linear-gradient(#5a9bef, #5a9bef) right 4px bottom 4px / 14px calc(var(--hair) * 2) no-repeat,
+    linear-gradient(#5a9bef, #5a9bef) right 4px bottom 4px / calc(var(--hair) * 2) 14px no-repeat,
+    repeating-linear-gradient(90deg, #2c4f74 0 var(--hair), transparent var(--hair) 8px) left 26px top 0 / calc(100% - 52px) 3px no-repeat,
+    repeating-linear-gradient(90deg, #3a6690 0 var(--hair), transparent var(--hair) 48px) left 26px top 0 / calc(100% - 52px) 6px no-repeat; }
+.de-svg .we-ground { fill: #060d16; }
+.de-svg .iz { stroke: #12233a; stroke-width: var(--hair); shape-rendering: crispEdges; }
+.de-svg .iz.thick { stroke: #1d3753; }
+.de-svg .block { fill: rgba(120, 140, 165, .1); stroke: #3a4f68; stroke-width: var(--hair); shape-rendering: crispEdges; }
+.de-svg .safe { fill: rgba(90, 155, 239, .06); stroke: #4f8fe6; stroke-width: 1.2; }
+.de-svg .safe.on { fill: rgba(90, 155, 239, .14); stroke: #9cc9fb; stroke-width: 2; }
+.de-svg .station-area { fill: rgba(180, 195, 212, .035); stroke: #4d6680; }
+.de-svg .portal .portal-area { fill: rgba(90, 155, 239, .03); stroke: rgba(90, 155, 239, .32); }
+.de-svg .portal .portal-halo { stroke: #5a9bef; }
+.de-svg .portal.on .portal-halo { stroke: #eaf4ff; stroke-width: 2.2; }
+.de-svg .portal.moved .portal-halo { stroke: var(--accent-2); }
+.de-svg .region circle { fill: rgba(135, 150, 238, .07); stroke: #8796ee; stroke-width: 1.3; }
+.de-svg .region.aggressive circle { fill: rgba(229, 97, 95, .07); stroke: #e5615f; }
+.de-svg .region.on circle { stroke-width: 2.2; fill-opacity: 1; }
+.de-svg .in-halo { fill: rgba(229, 97, 95, .1); stroke: rgba(229, 97, 95, .55); }
+.de-svg .in.on .in-halo { fill: rgba(229, 97, 95, .22); stroke: #ef7a76; stroke-width: 2; }
+.de-svg .handle { fill: #eaf4ff; stroke: #5a9bef; }
+.de-svg .label { fill: #dce7f2; font-family: var(--sw-head); letter-spacing: .01em; stroke: #050b12; }
+.de-svg .label.lowercase { fill: #c5cdf7; }
+/* the station's and the portals' names (their font-size is in map units, like the labels) */
+.de-svg text.tag { padding: 0; border: 0; background: none; border-radius: 0; text-transform: none; white-space: normal; pointer-events: none;
+  font: 600 calc(var(--s) * 300px) var(--sw-head); letter-spacing: .02em; text-anchor: middle; fill: #9fc3ea;
+  paint-order: stroke; stroke: #050b12; stroke-width: calc(var(--s) * 70px); stroke-linejoin: round; }
+.we-canvas-bottom { min-width: 0; color: #8ea4bb; }
+.we-legend { min-width: 0; row-gap: 4px; }
+.we-legend i { border-radius: 0; }
+.we-legend .l-zone { border-radius: 50%; border: 1px dashed #8796ee; background: rgba(135, 150, 238, .15); }
+.we-legend .l-obstacle { border: 1px solid #3a4f68; background: rgba(120, 140, 165, .22); }
+/* the right panel: the spawn list (or the chosen object) */
+.we-map-panel { padding: 12px; border: 1px solid #1d3249; border-radius: 0;
+  background: linear-gradient(90deg, #4a86c8, rgba(74, 134, 200, .3) 22%, rgba(29, 50, 73, 0) 55%) left top / 100% var(--hair) no-repeat,
+    linear-gradient(180deg, #0d1a29, #0a1521 60%); }
+.we-spawn { gap: 8px; padding: 6px 6px 6px 8px; border: 1px solid #16293c; border-radius: 0; background: #08121c; }
+.we-spawn-name b { font: 600 12.5px/1.3 var(--sw-head); letter-spacing: .01em; color: #e6edf6; }
+.we-spawn-action .btn.on { color: #aab3f5; }     /* the alien has a spawn zone: the zone's violet */
+
+/* ================================================================== Aliens */
+.we-reward-grid { gap: 8px; }
+.we-reward { gap: 10px; padding: 7px 10px; border: 1px solid #16293c; border-left: 2px solid #16293c; border-radius: 0; background: #08121c; }
+.we-reward.changed { border-left-color: var(--accent-2); }
+.we-reward-icon { filter: none; }
+.we-cargo { gap: 6px; }
+.we-cargo-item { gap: 8px; padding: 5px 8px; border: 1px solid #16293c; border-radius: 0; background: #08121c; opacity: .75; }
+.we-cargo-item.var, .we-cargo-item.exists { opacity: 1; border-color: #26405b; background: #0b1726; }
+
+/* ================================================================== Quests */
+.we-lv { border: 1px solid #26405b; border-radius: 0; background: #07111b; color: #8cc6ff; font: 600 12px/1 var(--num); box-shadow: inset 0 1px 0 rgba(0, 0, 0, .45); }
+.we-quest-reward { gap: 3px; }
+/* the quest's badge: an octagonal socket, blue (not the old glowing amber disc) */
+.we-quest-badge { --o: #3a6fae; border: 0; border-radius: 0; color: #8cc6ff; box-shadow: none;
+  background:
+    linear-gradient(to bottom right, transparent 50%, var(--o) 50% calc(50% + 1.1px), transparent calc(50% + 1.1px)) left top / 30% 30% no-repeat,
+    linear-gradient(to bottom left, transparent 50%, var(--o) 50% calc(50% + 1.1px), transparent calc(50% + 1.1px)) right top / 30% 30% no-repeat,
+    linear-gradient(to top right, transparent 50%, var(--o) 50% calc(50% + 1.1px), transparent calc(50% + 1.1px)) left bottom / 30% 30% no-repeat,
+    linear-gradient(to top left, transparent 50%, var(--o) 50% calc(50% + 1.1px), transparent calc(50% + 1.1px)) right bottom / 30% 30% no-repeat,
+    linear-gradient(var(--o), var(--o)) center top / 41% 1px no-repeat,
+    linear-gradient(var(--o), var(--o)) center bottom / 41% 1px no-repeat,
+    linear-gradient(var(--o), var(--o)) left center / 1px 41% no-repeat,
+    linear-gradient(var(--o), var(--o)) right center / 1px 41% no-repeat,
+    linear-gradient(180deg, #12273f, #0a1828);
+  clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%); }
+.we-quest-badge > svg, .we-quest-badge > img { width: 26px; height: 26px; }
+.we-condition { gap: 12px; padding: 10px 12px; border: 1px solid #16293c; border-radius: 0; background: #08121c; }
+.we-condition-icon { border: 1px solid #2f5884; border-radius: 0; color: #8cc6ff; background: linear-gradient(180deg, #10233a, #0a1828);
+  box-shadow: inset 0 1px 0 rgba(150, 200, 255, .12); }
+.we-condition-icon > svg, .we-condition-icon > img { width: 18px; height: 18px; }
+.we-condition-text { font: 600 14px/1.3 var(--sw-head); letter-spacing: .005em; }
+.chip.link > svg, .chip.link > img { width: 13px; height: 13px; }
+.chip.link.vacant { border-color: #6e5a26; color: #ecc879; }
+.we-chip-x { color: var(--dim); }
+.we-chip-x:hover { color: var(--err); }
+.we-chip-x:focus-visible { outline: 2px solid var(--sw-focus); outline-offset: 1px; }
+.we-rewards { gap: 8px; }
+.we-reward-chip { gap: 10px; padding: 8px; border: 1px solid #16293c; border-radius: 0; background: #08121c; }
+/* "+ add": an empty dashed bay */
+.we-reward-add { gap: 8px; border: 1px dashed #2a4562; border-radius: 0; color: #9db1c6; font: 600 12.5px/1.2 var(--sw-head); letter-spacing: .02em;
+  background: repeating-linear-gradient(135deg, rgba(90, 155, 239, .035) 0 1px, transparent 1px 9px), #08121c; }
+.we-reward-add:hover { border-color: #4f86c6; color: #d8e9ff; background: repeating-linear-gradient(135deg, rgba(90, 155, 239, .06) 0 1px, transparent 1px 9px), #0b1828; }
+.we-reward-add:focus-visible { outline: 2px solid var(--sw-focus); outline-offset: 2px; }
+.we-reward-add > svg, .we-reward-add > img { width: 16px; height: 16px; }
+/* the new quest's steps and templates */
+.we-steps { gap: 6px; }
+.we-step { gap: 8px; padding: 7px 10px; border: 1px solid #1d3249; border-radius: 0; background: #08121c; color: #8ea4bb;
+  font: 600 12.5px/1.2 var(--sw-head); letter-spacing: .02em; }
+.we-step b { border-radius: 0; border: 1px solid #26405b; background: #07111b; font: 600 11px/1 var(--num); }
+.we-step.on { border-color: #3a6fae; color: #fff; background: #0f2238; box-shadow: inset 0 -2px 0 #5a9bef; }
+.we-step.on b { border-color: #4f8fe6; background: #2a64b5; color: #fff; }
+.we-step.finished { color: #7fdcb2; }
+.we-step.finished b { border-color: #2d8e67; background: #0c2a1f; color: #7fdcb2; }
+.we-templates { gap: 8px; }
+.we-template { gap: 5px; padding: 14px 8px 12px; border: 1px solid #23394f; border-radius: 0; color: var(--text);
+  background: linear-gradient(180deg, #0d1a29, #08121c); box-shadow: inset 0 1px 0 rgba(150, 200, 255, .07), inset 0 -2px 0 rgba(0, 0, 0, .28); }
+.we-template:hover { border-color: #3b6fa8; box-shadow: inset 0 1px 0 rgba(150, 200, 255, .1), inset 0 -2px 0 rgba(0, 0, 0, .28); }
+.we-template:focus-visible { outline: 2px solid var(--sw-focus); outline-offset: 2px; }
+.we-template > svg, .we-template > img { width: 26px; height: 26px; color: #8cc6ff; }
+.we-template b { font: 600 14px/1.2 var(--sw-head); letter-spacing: .01em; }
+
+/* ================================================================== Shop and Auction */
+/* the World Editor's shop grid: opaque plates (the in-game shop's .shop-card was see-through) */
+.we-shop > .shop-card { border: 1px solid #1d3249; border-radius: 0;
+  background: linear-gradient(90deg, #4a86c8, rgba(74, 134, 200, .25) 25%, rgba(29, 50, 73, 0) 55%) left top / 100% var(--hair) no-repeat,
+    linear-gradient(180deg, #102034, #0a1521); }
+.we-shop > .shop-card:hover { border-color: #3b6fa8; }
+.we-shop > .shop-card:focus-visible { outline: 2px solid var(--sw-focus); outline-offset: 2px; }
+.we-shop > .we-shop-card.changed { border-color: #6a5630; }
+.we-shop-card.changed::after { top: 6px; right: 6px; width: 6px; height: 6px; border-radius: 0; background: var(--accent-2); box-shadow: 0 0 0 1px rgba(5, 10, 16, .8); }
+.we-shop-card.off { opacity: .5; filter: grayscale(.7); }
+.we-lot-head { font: 600 10.5px/1.2 var(--sw-head); letter-spacing: .1em; color: #8ea4bb; }
+/* the price field (110 px + its keys) gets a column it fits in */
+.we-lot-head, .we-lot { grid-template-columns: 34px minmax(0, 1fr) 132px 52px 166px 32px; }
+.we-lots { gap: 3px; }
+.we-lot { border: 1px solid #16293c; border-radius: 0; background: #0a1520; }
+.we-lot:hover { border-color: #2b4a6b; }
+.we-lot-name { font: 600 13.5px/1.3 var(--sw-head); letter-spacing: .005em; }
+
+/* ================================================================== Boxes and loot, Galaxy Gates */
+.we-box-row { gap: 10px; border: 1px solid #16293c; border-radius: 0; background: #0a1520; }
+.we-box-row.changed { box-shadow: inset 2px 0 0 var(--accent-2); }
+.we-box-name { font: 600 13px/1.3 var(--sw-head); letter-spacing: .005em; }
+.we-percent { font: 600 12px/1 var(--num); color: #8cc6ff; }
+.we-class.on { border-color: #3a6fae; color: #a2cbff; background: #0f2238; }
+.we-gate-icon { filter: none; }
+.we-wave { border: 1px solid #16293c; border-radius: 0; background: #0a1520; }
+.we-wave.on, .we-wave.open { border-color: #26405b; box-shadow: inset 0 1px 0 rgba(150, 200, 255, .06); }
+.we-wave-title { font: 600 13px/1.25 var(--sw-head); letter-spacing: .02em; }
+.we-wave-title:hover { background: rgba(90, 155, 239, .05); }
+.we-wave-title:focus-visible { outline: 2px solid var(--sw-focus); outline-offset: -2px; }
+.we-wave.on .we-wave-title > svg, .we-wave.open .we-wave-title > svg { color: #8cc6ff; transform: rotate(90deg); }
+.we-wave.open .we-wave-title { background: linear-gradient(90deg, rgba(90, 155, 239, .1), rgba(90, 155, 239, 0) 60%); box-shadow: inset 0 -1px 0 #16293c; }
+.we-wave-row { border-top-color: #16293c; }
+.we-wave-value { color: #8ea4bb; }
+
+/* ================================================================== Events, Reactors, Upgrades, economy tables */
+.we-period { gap: 8px; padding: 5px 8px; border: 1px solid #16293c; border-radius: 0; background: #0a1520; }
+.we-period.now { border-color: #2d8e67; box-shadow: inset 3px 0 0 #2d8e67; }
+.we-period.past, .we-period.history { opacity: .5; }
+.we-level-grid .we-wave-value { border-left: 2px solid transparent; }
+.we-level-grid .we-wave-value.changed { border-left-color: var(--accent-2); }
+.we-dd-ticket { filter: none; }
+.we-rx-cards, .we-rx-rules { gap: 12px; }
+.we-rx-card { gap: 8px; padding: 14px; border: 1px solid #1d3249; border-left: 3px solid #1d3249; border-radius: 0;
+  background: linear-gradient(90deg, #4a86c8, rgba(74, 134, 200, .3) 22%, rgba(29, 50, 73, 0) 55%) left top / 100% var(--hair) no-repeat,
+    linear-gradient(180deg, #0d1a29, #0a1521 60%); }
+.we-rx-card.changed { border-left-color: var(--accent-2); }
+.we-rx-icon { filter: none; }
+/* a price row (icon, resource, amount, ×) keeps its × on the row: the resource's name gives way first */
+.we-rx-price-name { flex: 1 1 60px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.we-upg .we-field-row > select.input { width: auto; flex: 0 1 260px; min-width: 160px; }
+.we-rx-table th { background: #0a1622; }
+.we-rx-num.changed { border-color: var(--accent-2); box-shadow: inset 2px 0 0 var(--accent-2); }
+.we-upg-head:focus-visible { outline: 2px solid var(--sw-focus); outline-offset: 2px; }
+.we-upg-head > svg { color: #8cc6ff; opacity: .85; }
+
+/* ================================================================== pickers (item, alien, map) and sharing */
+.we-picker-grid { gap: 8px; }
+.we-picker-item { gap: 6px; border: 1px solid #16293c; border-radius: 0; background: #0a1520; }
+.we-picker-item:hover { border-color: #3b6fa8; background: #0e1c2c; }
+.we-picker-item:focus-visible { outline: 2px solid var(--sw-focus); outline-offset: 2px; }
+.we-share-path { gap: 6px; border: 1px solid #16293c; border-radius: 0; background: #0a1520; }
+.we-share-path > svg, .we-share-path > img { width: 20px; height: 20px; color: #8cc6ff; }
+.we-code { font-family: var(--mono); }
+
+/* ================================================================== narrower windows: the menu becomes a grid of keys above the section */
+@media (max-width: 1180px) {
+  .we-layout, .we-layout.narrow { grid-template-columns: minmax(0, 1fr); }
+  .de-menu { grid-template-columns: repeat(auto-fill, minmax(172px, 1fr)); }
+  .we-layout.narrow .de-menu { padding: 6px; }
+  .we-layout.narrow .de-menu button { justify-content: flex-start; padding: 5px 10px 5px 9px; min-height: 38px; }
+  .we-layout.narrow .de-menu button > span:not(.sprite):not(.we-count) { display: inline; }
+  .we-layout.narrow .de-menu button .we-count { position: static; padding: 0 5px; font-size: 11px; line-height: 15px; }
+}
+@media (max-width: 960px) {
+  .we-overview-card > .we-cover { --cx: 62%; --d: 62%; min-height: 170px; border-right: 0; border-bottom: 1px solid #1d3249; }
+  .we-overview-card > .stack { padding: 0 18px 18px; }
+}
+
+/* ------------------------------------------------------------------ realistic covers (2026-12-12, user: "футуризм и реальность ... а не
+   мультяшная графика"): every cover shows the panel's own rendered backdrop (images/scene/backdrop.webp: a planet's lit limb over its
+   night side) instead of the drawn planet and ring; each cover kind gets its own colour grade */
+.we-cover, .we-cover:not([style*=background-image]) { background: #05090f url(images/scene/backdrop.webp) 80% 52% / auto 240% no-repeat; }
+.we-cover .gz, .we-cover .hl { display: none; }
+.we-cover::before, .we-cover::after { content: none; }
+.we-card > .we-cover { background-size: auto 300%; background-position: 80% 53%; }
+.we-cover.k-standard { filter: none; }
+.we-cover.k-nebula { filter: hue-rotate(32deg) saturate(1.25); }
+.we-cover.k-crimson { filter: hue-rotate(158deg) saturate(1.35) brightness(1.05); }
+.we-cover.k-ice { filter: saturate(.55) brightness(1.25); }
+.we-cover.k-mining { filter: hue-rotate(190deg) saturate(1.2); }
+.we-cover.k-crystal { filter: hue-rotate(70deg) saturate(1.3); }
+.we-cover.k-toxic { filter: hue-rotate(-52deg) saturate(1.4); }
+.we-cover.k-void { filter: grayscale(1) brightness(.75) contrast(1.15); }
