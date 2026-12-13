@@ -181,6 +181,7 @@
   - Their conditions use the client's own types: kill, damage, travel in radiation, collect, salvage, sell ore, visit a spot, use ammo, complete gates, no death, time limits.
   - Adapted to the Dark Age world: an alien or map the world does not have is replaced by the nearest one or dropped, and a reward item the server does not have is replaced.
   - Since 6 December a client in another language gets them in its own: the panel translates their Russian lines (the level line, kill / collect / sell / damage / visit / time conditions, maps, ores) into the other seven languages when you start the game with PLAY. The same goes for the Dark Age world's clean-up quests.
+  - Since 13 December the 11 level-27 quests that had another name are called **Dark-Age** ("Dark-Age Far Lands", "Start Dark-Age Run", "Dark-Age D-Day" and so on).
 
 ### Languages
 
@@ -465,6 +466,7 @@
   - A Spaceball tab: the company bonus and its hours, prize boxes and the number of goal boxes.
 - **Rewards and Economy** (extended): log disk cost per skill point and the maximum skill points.
 - **Section list**: it has its own scrollbar, so the last section is always reachable.
+- **Quest texts in the panel's language** (13 December): a quest's title and description are shown in the panel's language: an automatic translation of the Russian text the build wrote. If you edit it, your own text is saved.
 
 ### Settings
 

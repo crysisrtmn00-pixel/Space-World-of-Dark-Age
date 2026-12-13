@@ -1396,7 +1396,9 @@ def quest(did, qid):
     w = read(did)
     patch_count = set(w['patches'].get(file) or {})
     o = _quest_summary(qid, q, file, patch_count)
+    import quest_i18n as QI
     o.update(previous=q.get('previous', []), conditions=conditions(q['root']), duration_sec=q.get('duration_sec'), title=q.get('title', ''), description=q.get('description', ''),
+             i18n=QI.i18n(q.get('title'), q.get('description')),     # the Russian texts in the panel's other languages (World Editor, 2026-12-13)
              standard={'level': base['level'], 'rewards': base.get('rewards', []), 'previous': base.get('previous', []),
                        'conditions': conditions(base['root'])} if base else None,
              names={str(x): all_[str(x)][1].get('name', str(x)) for x in q.get('previous', []) if str(x) in all_})

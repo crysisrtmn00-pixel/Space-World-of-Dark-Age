@@ -43072,7 +43072,7 @@
    "description": "Задание для пилотов от 26 уровня.\n• Уничтожить Saimon: 400\n• Уничтожить UberMordon: 400\n• Уничтожить Boss Streuner }::..: 300\n• Уничтожить Icy: 200\n• Уничтожить Super Ice Meteoroid: 100\n• Уничтожить Boss Kucurbium }::..: 100"
   },
   "402700": {
-   "name": "Start Dark Age Run",
+   "name": "Start Dark-Age Run",
    "level": 27,
    "priority": 0,
    "kinds": [
@@ -43359,11 +43359,11 @@
      200000
     ]
    ],
-   "title": "Start Dark Age Run",
+   "title": "Start Dark-Age Run",
    "description": "Задание для пилотов от 27 уровня.\n• Уничтожить Boss Streuner }::..: 600 (карта 2-1)\n• Собрать грузовые ящики: 600 (карта 2-1)\n• Посетить карту 7-3 в точке 189/64\n• Посетить карту M-BL в точке 64/64\n• Посетить карту 4-5 в точке 209/130"
   },
   "402701": {
-   "name": "Dark Age Big Bounce",
+   "name": "Dark-Age Big Bounce",
    "level": 27,
    "priority": 0,
    "kinds": [
@@ -43437,11 +43437,11 @@
      100000
     ]
    ],
-   "title": "Dark Age Big Bounce",
+   "title": "Dark-Age Big Bounce",
    "description": "Задание для пилотов от 27 уровня.\n• Уничтожить Kristallon: 10 000"
   },
   "402702": {
-   "name": "Dark Age Crazy Wolf",
+   "name": "Dark-Age Crazy Wolf",
    "level": 27,
    "priority": 0,
    "kinds": [
@@ -43607,11 +43607,11 @@
      10000
     ]
    ],
-   "title": "Dark Age Crazy Wolf",
+   "title": "Dark-Age Crazy Wolf",
    "description": "Задание для пилотов от 27 уровня.\n• Собрать Прометий: 5 000\n• Собрать Эндуриум: 5 000\n• Собрать Тербий: 5 000\n• Собрать бонусные ящики: 10 000"
   },
   "402703": {
-   "name": "Dark Age D-Day",
+   "name": "Dark-Age D-Day",
    "level": 27,
    "priority": 0,
    "kinds": [
@@ -43779,11 +43779,11 @@
      100
     ]
    ],
-   "title": "Dark Age D-Day",
+   "title": "Dark-Age D-Day",
    "description": "Задание для пилотов от 27 уровня.\n• Нанести урон пришельцам: 250 000 000\n• Нанести урон пришельцам: 100 000 000\n• Уничтожить Boss Kucurbium }::..: 100\n• Уничтожить Chaos Protegit: 5 000"
   },
   "402704": {
-   "name": "Dark Age Sunday Morning",
+   "name": "Dark-Age Sunday Morning",
    "level": 27,
    "priority": 0,
    "kinds": [
@@ -44053,11 +44053,11 @@
      1
     ]
    ],
-   "title": "Dark Age Sunday Morning",
+   "title": "Dark-Age Sunday Morning",
    "description": "Задание для пилотов от 27 уровня.\n• Уничтожить UberSaimon: 4 000\n• Уничтожить Boss Kristallin }::..: 6 000\n• Уничтожить Boss Curcubitor: 1 000\n• Уничтожить Interceptor: 8 000\n• Уничтожить Annihilator: 2 000\n• Уничтожить Hooligan: 3 000\n• Собрать Ксеномит из грузовых ящиков: 100 000"
   },
   "402705": {
-   "name": "Dark Age Ultra Marathon",
+   "name": "Dark-Age Ultra Marathon",
    "level": 27,
    "priority": 0,
    "kinds": [
@@ -44303,11 +44303,11 @@
      1
     ]
    ],
-   "title": "Dark Age Ultra Marathon",
+   "title": "Dark-Age Ultra Marathon",
    "description": "Задание для пилотов от 27 уровня.\n• Пройти Kronos Gate: 1\n• Пролететь в зоне радиации: 50 000\n• Уничтожить Impulse II: 4 000\n• Уничтожить Attend IX: 2 000\n• Продать Сепром: 10 000 000\n• Выстрелить LCB-10: 100 000"
   },
   "402706": {
-   "name": "Dark Age God's Task",
+   "name": "Dark-Age God's Task",
    "level": 27,
    "priority": 0,
    "kinds": [
@@ -44590,11 +44590,11 @@
      100000
     ]
    ],
-   "title": "Dark Age God's Task",
+   "title": "Dark-Age God's Task",
    "description": "Задание для пилотов от 27 уровня.\n• Собрать Палладий: 15 000\n• Пройти Hermes Gate: 1\n• Собрать грузовые ящики: 3 500\n• Уничтожить Mindfire Behemoth: 150\n• Уничтожить Melter: 3 000\n• Уничтожить Convict: 1 000\n• Уничтожить UberKristallin: 800\n• Уничтожить UberKristallon: 800"
   },
   "402707": {
-   "name": "Dark Age Black Light",
+   "name": "Dark-Age Black Light",
    "level": 27,
    "priority": 0,
    "kinds": [
@@ -44760,11 +44760,11 @@
      1000000
     ]
    ],
-   "title": "Dark Age Black Light",
+   "title": "Dark-Age Black Light",
    "description": "Задание для пилотов от 27 уровня.\n• Уничтожить Impulse II: 1 000\n• Уничтожить Attend IX: 2 000\n• Уничтожить Invoke XVI: 3 000\n• Нанести урон Mindfire Behemoth: 500 000 000"
   },
   "402708": {
-   "name": "Dark Age Far Lands",
+   "name": "Dark-Age Far Lands",
    "level": 27,
    "priority": 0,
    "kinds": [
@@ -44896,7 +44896,7 @@
      10000
     ]
    ],
-   "title": "Dark Age Far Lands",
+   "title": "Dark-Age Far Lands",
    "description": "Задание для пилотов от 27 уровня.\n• Собрать бонусные ящики: 4 444\n• Уничтожить Natal Nap: 400\n• Уничтожить Lac Lion: 400\n• Не погибнуть",
    "failed": [
     {
@@ -44905,7 +44905,7 @@
    ]
   },
   "402709": {
-   "name": "Dark Age Frostblood Temple",
+   "name": "Dark-Age Frostblood Temple",
    "level": 27,
    "priority": 0,
    "kinds": [
@@ -45085,11 +45085,11 @@
      1
     ]
    ],
-   "title": "Dark Age Frostblood Temple",
+   "title": "Dark-Age Frostblood Temple",
    "description": "Задание для пилотов от 27 уровня.\n• Уничтожить Boss Kristallon }::..: 5 000\n• Уничтожить Ice Meteoroid: 1 000\n• Уничтожить Emperor Kristallon: 400\n• Уничтожить Kristallin: 20 000"
   },
   "402710": {
-   "name": "Dark Age *",
+   "name": "Dark-Age *",
    "level": 27,
    "priority": 0,
    "kinds": [
@@ -45171,7 +45171,7 @@
      999999
     ]
    ],
-   "title": "Dark Age *",
+   "title": "Dark-Age *",
    "description": "Задание для пилотов от 27 уровня.\n• Уничтожить Streuner: 1 000 000"
   },
   "402800": {

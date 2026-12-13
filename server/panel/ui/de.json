@@ -4021,5 +4021,6 @@
 "The best subscription offer in the shop (the real weekly rotation, Thursday to Monday).": "Das beste Abo-Angebot im Shop (die echte Wochenrotation, Donnerstag bis Montag).",
 "Puts a {0} shortcut on the desktop; double-click it to open this panel (without a console window).": "Legt eine {0}-Verknüpfung auf dem Desktop an; ein Doppelklick öffnet dieses Panel (ohne Konsolenfenster).",
 "Discord server link (visible to others).": "Link zum Discord-Server (für andere sichtbar).",
-"This copy is the source of the GitHub version: it does not install updates.": "Diese Kopie ist die Quelle der GitHub-Version: Sie installiert keine Updates."
+"This copy is the source of the GitHub version: it does not install updates.": "Diese Kopie ist die Quelle der GitHub-Version: Sie installiert keine Updates.",
+"Shown in the panel's language: an automatic translation of the quest's Russian text. If you edit it, your text is saved instead.": "In der Sprache des Panels angezeigt: eine automatische Übersetzung des russischen Aufgabentexts. Wenn Sie ihn ändern, wird Ihr Text gespeichert."
 }

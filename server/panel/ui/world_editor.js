@@ -841,6 +841,9 @@ async function questDetail(qid, box, updated) {
   box.dataset.q = qid;
   const g = await act(() => api('/api/world/quest?world=' + encodeURIComponent(DE.did) + '&id=' + qid)); if (!g || box.dataset.q !== String(qid)) return;
   const std = g.standard, did = DE.did;
+  // the title and description in the panel's language: the translation of the Russian text the build wrote (quest_i18n.py); editing saves
+  // the user's own text (user request 2026-12-13)
+  const tr = (g.i18n || {})[I18N.lang] || {}, shownTitle = tr.title ?? g.title, shownDesc = tr.description ?? g.description;
   const save = async (changes, regenerate = true) => {
     weSaveStatus('saving');
     const x = await act(() => api('/api/world/quest', { world: did, id: qid, changes }));
@@ -884,9 +887,10 @@ async function questDetail(qid, box, updated) {
       g.new ? h('input', { class: 'input we-name-input', value: g.name, maxlength: 60, onchange: e => save({ name: e.target.value }) }) : h('div', { class: 'de-h3' }, g.name),
       h('div', { class: 'small muted' }, T('Quest {0}', g.id), g.new ? ' · ' + T('Belongs to this world') : '', g.changed && !g.new ? ' · ' + T('modified') : ''))),
     h('div', { class: 'we-subtitle' }, T('In-game text')),
-    field(T('Title'), h('input', { class: 'input', value: g.title, maxlength: 80, placeholder: g.new ? T('No title') : T("The game's own title"),
+    field(T('Title'), h('input', { class: 'input', value: shownTitle, maxlength: 80, placeholder: g.new ? T('No title') : T("The game's own title"),
       onchange: e => save({ title: e.target.value }) })),
-    field(T('Description'), h('textarea', { class: 'input', rows: 3, maxlength: 600, placeholder: T("The game's own description"), onchange: e => save({ description: e.target.value }) }, g.description)),
+    field(T('Description'), h('textarea', { class: 'input', rows: 3, maxlength: 600, placeholder: T("The game's own description"), onchange: e => save({ description: e.target.value }) }, shownDesc)),
+    tr.title || tr.description ? h('div', { class: 'small dim' }, T("Shown in the panel's language: an automatic translation of the quest's Russian text. If you edit it, your text is saved instead.")) : null,
     h('div', { class: 'small dim' }, BRAND(T("If you leave it empty, the game's own text is shown. The title and description are shown in the game by the OpenOrbit plugin (BepInEx)."))),
     h('div', { class: 'we-field-row' }, h('label', null, T('Required level')), weNumber(g.level, v => delay(() => save({ level: v }, false)), { min: 0, max: 40, width: 56 }),
       std ? weStd(std.level, g.level, () => save({ level: std.level })) : null),

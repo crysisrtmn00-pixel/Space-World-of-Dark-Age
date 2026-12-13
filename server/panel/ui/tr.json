@@ -4021,5 +4021,6 @@
 "units": "birim",
 "Puts a {0} shortcut on the desktop; double-click it to open this panel (without a console window).": "Masaüstüne {0} kısayolu koyar; çift tıklayınca bu panel açılır (konsol penceresi olmadan).",
 "Discord server link (visible to others).": "Discord sunucusu bağlantısı (başkaları görür).",
-"This copy is the source of the GitHub version: it does not install updates.": "Bu kopya GitHub sürümünün kaynağıdır: güncelleme kurmaz."
+"This copy is the source of the GitHub version: it does not install updates.": "Bu kopya GitHub sürümünün kaynağıdır: güncelleme kurmaz.",
+"Shown in the panel's language: an automatic translation of the quest's Russian text. If you edit it, your text is saved instead.": "Panelin dilinde gösteriliyor: görevin Rusça metninin otomatik çevirisi. Değiştirirseniz sizin metniniz kaydedilir."
 }

@@ -4033,5 +4033,6 @@
 "units": "ед.",
 "Puts a {0} shortcut on the desktop; double-click it to open this panel (without a console window).": "Помещает ярлык {0} на рабочий стол; дважды щёлкните его, чтобы открыть эту панель (без окна консоли).",
 "Discord server link (visible to others).": "Ссылка на сервер Discord (видна другим).",
-"This copy is the source of the GitHub version: it does not install updates.": "Эта копия — источник версии на GitHub: она не устанавливает обновления."
+"This copy is the source of the GitHub version: it does not install updates.": "Эта копия — источник версии на GitHub: она не устанавливает обновления.",
+"Shown in the panel's language: an automatic translation of the quest's Russian text. If you edit it, your text is saved instead.": "Показано на языке панели: автоматический перевод русского текста задания. Если изменить его, сохранится ваш текст."
 }
