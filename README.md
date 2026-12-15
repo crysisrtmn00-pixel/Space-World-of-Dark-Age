@@ -53,9 +53,9 @@
 - **Target window** (12 December): a window with the selected alien's, ship's or station's picture and name, and its hit points, shield and nano hull as bars with the numbers ("2.000 / 2.000", grouped with dots; a shield above 2,147,483,647 shows its real number).
   - The picture is the target's own 2D ship picture, turning about once every 4 s; an alien's name is red, any other target's name is light.
   - With nothing selected it says "Select a target" (since 13 December on two lines, in the middle of the empty picture square).
-  - Drag it by its title. Its × hides it until the next login (a jump to another map does not bring it back; switching it off and on in the panel does).
+  - Drag it by its title. Since 15 December its × folds it into its own crosshair icon at the bottom of the icon column at the left edge, like the game's windows: a click on the icon opens it again and another closes it. A closed window stays closed after a jump, a new login or a restart until its icon opens it.
   - The message line on **I** stays as it is.
-  - Panel: Interface > Target window.
+  - Panel: Interface > Target window (off: no window and no icon).
 - **Log tab and gains bar** (12 December): a tab at the top centre, under the menu icons.
   - The credits, uridium, experience, honor, ores and items you gain add up in it as chips with the game's own icons, counting up, with a small falling "+N" for every further gain; 4 s after the last gain the bar fades and starts again.
   - "Log N" counts the lines you have not seen. A click opens the log (up to 200 lines, each with its time; gains of the same moment in one row with their icons; the mouse wheel scrolls it), another click closes it.
@@ -238,6 +238,7 @@
   - An outbid bid loses 50% at once, for players and bots alike.
   - Bots bid more aggressively and may raise a bid up to 10,000% (×100) of the lot's price.
   - Bots bid only in the last 10 minutes of a lot's hour, day or week (9 December); before, they bid from its first minute.
+  - **End times in the panel** (15 December): the end times of the hourly, daily and weekly lots are set in Game settings > Auction, shown in your computer's time (the game's own: minute 30, 22:30 UTC, Sunday 22:30 UTC). A change applies at once: bids already placed stay in the running period, which ends at the new time, and nothing is refunded or lost.
   - Auto-bid has an "Off" button.
 - **Premium**:
   - The panel's premium switch is respected.
@@ -418,6 +419,7 @@
   - The status card on your chat profile keeps one button, to this build's community server; a click on the card opens this build's repository page.
 - **Full reset on the save card** (13 December): a red **Full reset** button next to **Backups** (and in every save's ⋯ menu) starts the pilot over in one step, like the character editor's reset: level 1, starting money, ship and equipment. The name, ID, company, premium and key bindings stay, and the current state goes to the backups first.
   - Fix: a clan the pilot leads is dissolved, and the pilot leaves any other clan at the next game start. Before, the clan's own member list still had them and the next login took them back in. This is fixed for the character editor's reset too.
+- **Auction page** (15 December): hovering over a period's counter shows when it ends in your computer's time, and a key next to the counters opens Game settings at the Auction group, where the end times are set.
 
 ### World Editor
 
@@ -484,12 +486,13 @@
 | `mode_pass_duration` | Game settings > Progression | **Voyagers' and Trinity pass duration** in days (0 = calendar month) |
 | `clan_max_members` | Game settings > World | **Clan members**: most players in one clan, 5–300 (the game's standard: 50) |
 | `group_max_members` | Game settings > World | **Group members**: most players in one group, 2–32 (the game's standard: 8) |
+| `auction_hour_end`, `auction_day_end`, `auction_week_end` | Game settings > Auction | **Hourly / Daily / Weekly lots end**: the minute of every hour, the time of day and the day and time of the week when auction lots end, shown in your computer's time (the game's: :30, 22:30 UTC, Sunday 22:30 UTC) |
 | `buff_timers` | Game settings > Interface | **Buff timers**: a buff timers panel in the game (on by default) |
 | `pet_kamikaze_key` | Game settings > Interface | **P.E.T. kamikaze key**: off, K, G, B, N, V, M, T or F (default) |
 | `fx_emp`, `fx_smart_bomb`, `fx_insta_shield` | Game settings > Interface | **EMP effect**, **Smart Bomb effect**, **Insta-Shield effect**: as the graphics mode, old (2D) or new (3D); the old Smart Bomb comes with the game's old blast wave |
 | `group_columns` | Game settings > Interface | **Group window**: one, two (default) or three columns |
 | `target_info` | Game settings > Interface | **Target HP and shield in numbers**: the selected target's HP / shield line on or off (on by default); also the I key in the game |
-| `target_window` | Game settings > Interface | **Target window**: a window in the game with the selected target's picture, name, hit points, shield and nano hull (on by default) |
+| `target_window` | Game settings > Interface | **Target window**: a window in the game with the selected target's picture, name, hit points, shield and nano hull (on by default); its × folds it into an icon at the bottom of the left icon column, off: no window and no icon |
 | `log_window` | Game settings > Interface | **Log and gains bar**: the Log tab at the top centre, where your gains add up (on by default) |
 | `gain_lines` | Game settings > Interface | **Gain lines on screen**: the game's own line at the top centre for each gain, also while the gains bar shows (off by default: gains show only in the bar and the log; with the bar off, the lines always show) |
 | `bg_ships`, `bg_battles` | Game settings > Interface | **Background ships** / **Background battles**: ships and battles in the map's background in the 2D view, only a picture (on by default) |
@@ -561,6 +564,8 @@
 - **Error with ships of more than 6 modules** (13 December): every redraw of such a ship raised an error in the client, whose module marks have only 6 places. The server now sends at most 6.
 - **Client crash at a map change** (13 December): the plugin's writes into the client's objects were not reported to the client's memory manager, which could leave a freed object in a client list and crash the game. They now are, and the new windows check their objects before using them.
 - **Text on the black start screen** (13 December): the page the client opens first (it sets the login and moves on to the game) showed a server label in its corner; it is now a black page without text.
+- **Target window gone after its ×** (15 December): the × made the window vanish until the next login, with nothing in the game to bring it back. It now folds into its own crosshair icon at the bottom of the icon column at the left edge, and the icon opens and closes it.
+- **Auction pictures and names** (15 December): the Shop Discount for 1 week, Voyagers VIP Badge, VoG Vanguard, Return VIP Badge, Ice Portal, Cubi Portal and Bonus Box Doppler lots showed a white square, and the two VIP badges and the New Hope Key had no name. They now show the game's own picture and texts of the matching shop deal or item in the auction list, the lot's info box, the history and the inventory; the Solar Clash and High Score Gate Keys got pictures drawn for this build. The info box of the Apis and Zeus blueprint part lots shows their picture too.
 
 ### Server
 
@@ -618,6 +623,9 @@
   - A living summoner keeps its helpers. Galaxy Gate and mode waves keep theirs, since a wave ends only when they die.
 - **Code audit**: bugs found by a full audit of the code were fixed across 102 files, with no content, balance, data or performance changes. Unused code was then removed from 55 files.
 - **Xeno Resonator and Erebus kept**: the Xeno Resonator stays as this build made it, and Erebus keeps its ×3.5 damage against Black Light aliens, which matches the client's text.
+- **Astral Ascension: empty REWARDS tab** (15 December): outside a run the tab only said "No rewards are available at the moment." It now shows what a run pays from its first rift (250 Astralite guaranteed, 25 Salvage Cores by chance), and during a run the payout of the rift reached with the panel's reward multipliers (it used to show the unmultiplied amounts).
+- **Astral Ascension: MANAGE tab at the reward gates** (15 December): after an ammo, resource or HP rift the tab said "Equipment management is not available at the moment." The server now sends the run's equipment with the gate info, so it can be managed there.
+- **Empty Type column at the auction** (15 December): Dark Age world lots grouped as "other", "equipment" or "drone" showed no type in the game's auction window and its history. The game now gets one of its own groups (special items, weapons, generators, extras, modules …), and lots added in the World Editor are stored with them.
 
 ### Panel
 
@@ -637,3 +645,4 @@
 - **New panel script with an old panel process**: the pages no longer break; new fields are optional until the panel restarts.
 - **Console window over the panel** (9 December): depending on the computer's file settings, the panel opened with a console window on top of it. The launcher now hides that window at once and carries on without it, as the desktop shortcut starts it; started from a terminal, the terminal stays.
 - **World Editor cover** (13 December): picking a cover changed the small pictures but not the big one on the left until you opened another page. It now changes at once (and goes back if the save fails).
+- **Auction lots without a picture or name on the panel** (15 December): the World Editor's Auction section and the in-game Auction page showed no picture for the Voyagers VIP Badge, VoG Vanguard, Return VIP Badge, Cubi Portal, Bonus Box Doppler, Solar Clash and High Score Gate Key and Extra Gold Pass lots, and no name for the two badges and the New Hope Key. They now show the same pictures, names and tooltips as the game.

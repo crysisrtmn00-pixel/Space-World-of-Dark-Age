@@ -275,8 +275,12 @@ def burn_outbid(y, now):
     the lot bids again with the full amount."""
     import auction as MZ
     index = None
+    MZ.reschedule(now)                 # the panel changed the auction's end times (auction.move_bids; also with no player in the game)
+    ends = {k: MZ.period_end(k, now) for k in MZ.SPAN}
     for b in y.bots:
         t = (b.k.get('auction') or {}).get('bids') or {}
+        if t:
+            MZ.move_bids(t, now, ends)     # a bot whose record the server-wide pass did not see (a pack started later)
         for key, bid in list(t.items()):
             if bid.get('end_time', 0) <= now:
                 continue                                 # ended: settle_bot
@@ -845,6 +849,8 @@ def auction(y, b, now):
         importance = lot_importance(b, lot)
         if importance:
             own = b.k['auction']['bids'].get('%s|%s' % (lot['type'], lot['loot']))
+            if own and own.get('end_time') is not None and own['end_time'] <= now:
+                continue        # its bid of an ended period is not settled yet (settle_bot waits 120 s): a new bid would overwrite it
             candidates.append((importance, lot, end, int(own['bid']) if own and own.get('end_time') == end else 0))
     defend = [a for a in candidates if a[3] and a[3] <= (MZ.best(MZ.bids(a[1], a[2], skip=b.profile)) or (0,))[0]]
     if defend:
@@ -972,6 +978,8 @@ def settle_bot(b, now):
     """Bot bids in finished periods: the item if it is the highest, otherwise the credits back."""
     import auction as MZ
     t = b.k['auction']['bids']
+    if t:
+        MZ.move_bids(t, now)                 # the panel changed the end times: a running bid follows the new end (auction.move_bids)
     for key, bid in list(t.items()):
         if bid['end_time'] + 120 > now:
             continue                                     # a bit later so the player's result (Muzayede.settle) sees the bot's bid

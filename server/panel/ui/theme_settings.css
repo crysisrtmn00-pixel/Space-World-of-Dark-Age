@@ -50,6 +50,8 @@ body[data-page="settings"] #content .set-row .ctl > .num + .mult { display: inli
   margin-left: calc(-1 * var(--st-gap)); padding: 0 10px; box-sizing: border-box; border: 1px solid #23394f; border-left: 0;
   background: linear-gradient(180deg, #0e1b2a, #0a1521); box-shadow: inset 0 var(--hair) 0 rgba(150, 200, 255, .05);
   font: 600 12px/1 var(--sw-head); letter-spacing: .03em; color: #93abc3; text-align: left; white-space: nowrap; }
+/* a time of the hour, day or week (the auction's end times, panel.js settingRow s.clock): the ':' between the hour and the minute box */
+body[data-page="settings"] #content .set-row .ctl > .sep { font-weight: 600; color: var(--muted); }
 /* switches and mode selectors have no reset key: they end on the number boxes' edge */
 body[data-page="settings"] #content .set-row > .ctl > .switch:only-child { margin-right: calc(var(--st-key) + var(--st-gap)); }
 body[data-page="settings"] #content .set-row:has(> .ctl > .seg) { grid-template-columns: minmax(280px, 1fr) auto; }

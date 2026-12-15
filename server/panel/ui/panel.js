@@ -909,6 +909,8 @@ async function backupsModal(id) {
 // ================================================================== GAME SETTINGS
 const MULTIPLIER_VALUES = [0, 0.1, 0.2, 0.25, 0.3, 0.4, 0.5, 0.6, 0.75, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2, 2.5, 3, 4, 5, 6, 7.5, 10, 12.5, 15, 20, 25, 30, 40, 50];
 const APPLY_WHEN = { 'instant': ['instant', N('Instant')], 'map': ['map', N('On map change')], 'login': ['entry', N('On next login')], 'restart': ['restart', N('On server restart')] };
+// the day names of a weekly time setting (settings.py CLOCK_DAYS, s.clock 10080)
+const CLOCK_DAYS = [N('Mon'), N('Tue'), N('Wed'), N('Thu'), N('Fri'), N('Sat'), N('Sun')];
 let saveTimer = null, pending = {};
 function queueSave(key, value) {
   pending[key] = value;
@@ -1027,6 +1029,8 @@ async function renderSettings() {
   $('#content').replaceChildren(h('div', { class: 'stack' }, saveCard, presetCard, info, tools, none, ...groups));
   apply();
   markChanged();
+  // opened from another page at a group (the Auction page's settings key: the end times)
+  if (S.settingsJump) { const c = document.querySelector(`.set-group[data-group="${S.settingsJump}"]`); S.settingsJump = null; if (c) c.scrollIntoView({ block: 'start' }); }
 }
 
 function settingRow(s, v, def) {
@@ -1072,6 +1076,24 @@ function settingRow(s, v, def) {
     paint(); markOver(v);
     ctl = base ? h('div', { class: 'ctl' }, h('div', { style: { flex: 1, minWidth: '140px' } }, range, lab), over, num, reset)
       : h('div', { class: 'ctl' }, h('div', { style: { flex: 1, minWidth: '140px' } }, range), over, lab, num, reset);
+  } else if (s.type === 'number' && s.clock) {
+    // a moment of every hour, day or week (settings.py _clock; user request 2026-12-15: the auction's end times): the file keeps minutes
+    // after the start of the UTC hour, day or week (from Monday 00:00 UTC); shown and typed in this computer's time, the UTC value under the help
+    const span = s.clock, off = -new Date().getTimezoneOffset();
+    const wrap = x => ((x % span) + span) % span, local = x => wrap(x + off), utc = x => wrap(x - off);
+    const two = n => String(n).padStart(2, '0');
+    const text = x => (span > 1440 ? T(CLOCK_DAYS[Math.floor(x / 1440)]) + ' ' : '') + (span > 60 ? two(Math.floor(x % 1440 / 60)) : '') + ':' + two(x % 60);
+    const box = (max, title) => h('input', { class: 'input num', type: 'number', min: 0, max, step: 1, title, style: { width: '64px' } });
+    const day = span > 1440 ? h('select', { class: 'input', style: { width: '84px', height: '32px' } }, CLOCK_DAYS.map((d, i) => h('option', { value: i }, T(d)))) : null;
+    const hh = span > 60 ? box(23, T('h')) : null, mm = box(59, T('min'));
+    const note = h('div', { class: 'level-desc' });
+    const put = x => { const y = local(x); if (day) day.value = String(Math.floor(y / 1440)); if (hh) hh.value = two(Math.floor(y % 1440 / 60)); mm.value = two(y % 60); note.textContent = T('UTC {0}', text(x)); };
+    const whole = (el, hi) => Math.min(hi, Math.max(0, Math.round(parseFloat(String(el.value).replace(',', '.')) || 0)));
+    const read = () => utc((day ? +day.value * 1440 : 0) + (hh ? whole(hh, 23) * 60 : 0) + whole(mm, 59));
+    [day, hh, mm].filter(Boolean).forEach(el => el.addEventListener('change', () => { const x = read(); put(x); queueSave(s.key, x); }));
+    const reset = btn('', () => { put(def); queueSave(s.key, def); }, 'ghost sm icon', 'undo', { title: T('Default ({0})', text(local(def))) });
+    put(v); head.append(note);
+    ctl = h('div', { class: 'ctl' }, day, hh, h('span', { class: 'sep' }, ':'), mm, reset);
   } else if (s.type === 'number') {
     const num = h('input', { class: 'input num', type: 'number', min: s.min, max: top, step: 1, value: v, title: T('At most {0}', fmtMult(top)) });
     const fix = x => Math.min(top, Math.max(s.min, Math.round(parseFloat(String(x).replace(',', '.')) || 0)));
@@ -2315,18 +2337,40 @@ function sprite(name, size) {
 const VIRTUAL_ITEM = { currency_jackpot: [N('Euro jackpot'), 'jackpot_status_ui_normal'] };
 // items the client has data for but no picture or name (user request 2026-12-05: UGS-HP01 "нету иконки"): the panel's own picture
 // (ui/images/items; PLAY gives the game a copy, the plugin's MissingIcons) and name; the description comes with /api/item_info
-const OWN_ITEMS = { 'equipment_generator_shield_ugs-hp01': { name: 'UGS-HP01', icon: 'images/items/ugs-hp01_100x100.png' } };
+const OWN_ITEMS = { 'equipment_generator_shield_ugs-hp01': { name: 'UGS-HP01', icon: 'images/items/ugs-hp01_100x100.png' },
+  // the two gate keys of the auction (2026-12-15): the client has their names but no picture; drawn for this build
+  'resource_key_access-scg': { name: 'Solar Clash Gate Key', icon: 'images/items/access-scg_100x100.png' },
+  'resource_key_access-hsg': { name: 'High Score Gate Key', icon: 'images/items/access-hsg_100x100.png' } };
+// pictures and texts of items the client has under another name (user report 2026-12-15: auction lots with a white square or no name):
+// the same exact names as the plugin's MissingIcons.SAME and AmmoNames.STAND_IN, so the panel shows what the game shows. Whole names
+// only: "vog-vanguard_30x30" is inside "event-deal-vog-vanguard_30x30", the shop deal's own picture
+const SPRITE_SAME = {
+  'shop-discount-week-1_30x30': 'shop-discount-week-1_100x100',
+  'voyagers-vip-badge_30x30': 'event-deal-voyagers-vip-badge_30x30', 'voyagers-vip-badge_100x100': 'event-deal-voyagers-vip-badge_100x100',
+  'vog-vanguard_30x30': 'event-deal-vog-vanguard_30x30', 'vog-vanguard_100x100': 'event-deal-vog-vanguard_100x100',
+  'recall-pass-vip-badge_30x30': 'event-deal-return-pass-vip-badge_30x30', 'recall-pass-vip-badge_100x100': 'event-deal-return-pass-vip-badge_100x100',
+  'frozen-portal_30x30': 'frozen-portal_100x100',
+  'cubi-portal_30x30': 'alien-cpu-cubikon_30x30', 'cubi-portal_100x100': 'alien-cpu-cubikon_100x100',
+  'apis-part_100x100': 'apis-part_30x30', 'zeus-part_100x100': 'zeus-part_30x30',
+  'ext-gold-pass_100x100': 'gold-pass_100x100', 'ext-gold-pass_30x30': 'gold-pass_30x30',
+  'bonusbox-doppler-week-1_30x30': 'bb-01_30x30', 'bonusbox-doppler-week-1_100x100': 'bb-01_100x100' };
+const TEXT_SAME = { 'resource_voyagers-vip-badge': 'package_event-deal-voyagers-vip-badge', 'resource_recall-pass-vip-badge': 'package_event-deal-return-pass-vip-badge',
+  'resource_booty-key-newhope': 'resource_booty-key-returnee' };
 function itemSprite(lid, firma) {
   if (VIRTUAL_ITEM[lid]) return GI.index?.sprite[VIRTUAL_ITEM[lid][1]] ? VIRTUAL_ITEM[lid][1] : null;
   const k = lid.includes('_') ? lid.slice(lid.indexOf('_') + 1) : lid, last = k.split('_').pop();
   const firms = [...new Set([firma, 'eic', 'mmo', 'vru'].filter(Boolean))].map(f => last + '-' + f);
   for (const c of [last, k.replace(/_/g, '-'), k, ...firms, last + '-1'])
-    for (const b of ['_100x100', '_63x63', '_top', '_30x30', '']) if (GI.index?.sprite[c + b]) return c + b;
+    for (const b of ['_100x100', '_63x63', '_top', '_30x30', '']) {
+      const n = c + b, a = SPRITE_SAME[n];
+      if (GI.index?.sprite[n]) return n;
+      if (a && GI.index?.sprite[a]) return a;
+    }
   return null;
 }
 // a name the world gave the item (Ghost Attack on NPC Nuke: /api/item_info 'title') comes first
 const itemName = lid => (VIRTUAL_ITEM[lid] && T(VIRTUAL_ITEM[lid][0])) || (typeof IP !== 'undefined' && IP.info?.[lid]?.title) || GI.names[lid]
-  || OWN_ITEMS[lid]?.name || lid.slice(lid.indexOf('_') + 1).replace(/[_-]/g, ' ').toUpperCase();
+  || GI.names[TEXT_SAME[lid]] || OWN_ITEMS[lid]?.name || lid.slice(lid.indexOf('_') + 1).replace(/[_-]/g, ' ').toUpperCase();
 const gameIcon = (lid, size, firma, iconEl = 'hangar') => {
   const sp = lid && itemSprite(lid, firma), own = !sp && lid && OWN_ITEMS[lid]?.icon;
   const el = sp ? sprite(sp, size)
@@ -2365,7 +2409,7 @@ async function loadHints() {
   }
   if (!IP.info) { try { IP.info = (await api('/api/item_info')).items; } catch (e) { IP.info = {}; } }
 }
-const hintText = lid => IP.text?.e[lid] || IP.en?.e[lid] || null;
+const hintText = lid => IP.text?.e[lid] || IP.text?.e[TEXT_SAME[lid]] || IP.en?.e[lid] || IP.en?.e[TEXT_SAME[lid]] || null;
 // oo_<key>: a formation bonus the client has no name for (panel.FORMATION_LABEL)
 const OO_LABEL = { absorb: N('Shield absorption'), launcher_cooldown: N('Rocket launcher cooldown'), rocket_cooldown: N('Rocket cooldown'), mine_lance: N('Mine damage'),
   npc_laser: N('Laser damage to aliens'), pvp_laser: N('Laser damage to players'), shield_decay_sec: N('Shield loss per second'),
@@ -3214,14 +3258,18 @@ async function renderAuction() {
   const visible = v.lots.filter(sec).sort((a, b) => (b.leading - a.leading) || (!!b.auto - !!a.auto) || ['hour', 'day', 'week'].indexOf(a.type) - ['hour', 'day', 'week'].indexOf(b.type)
     || itemName(a.loot).localeCompare(itemName(b.loot)));
   const joinable = visible.filter(l => !l.leading), total = joinable.reduce((t, l) => t + l.next, 0);
-  const counter = k => h('span', { class: 'pill auc-counter', 'data-kind': k }, h('span', { class: 'lbl' }, T(AUCTION_KIND[k])), h('b', null, fmtDur(MZ.end_time[k] - now)));
+  // the end in this computer's time on hover (the end times are Game Settings > Auction since 2026-12-15)
+  const counter = k => h('span', { class: 'pill auc-counter', 'data-kind': k,
+    title: T('Ends {0}', new Date(MZ.end_time[k] * 1000).toLocaleString(LOC(), { weekday: 'short', hour: '2-digit', minute: '2-digit' })) },
+    h('span', { class: 'lbl' }, T(AUCTION_KIND[k])), h('b', null, fmtDur(MZ.end_time[k] - now)));
   const search = h('input', { class: 'input game-search', placeholder: T('Search…'), value: MZ.search, oninput: e => { MZ.search = e.target.value; clearTimeout(MZ.searchTimer); MZ.searchTimer = setTimeout(renderAuction, 250); } });
   const seg = (entries, value, assign) => h('div', { class: 'seg', style: { flexWrap: 'wrap' } }, entries.map(([k, t]) => h('button', { class: k === value ? 'on info' : '', onclick: () => { assign(k); renderAuction(); } }, t)));
   $('#content').replaceChildren(h('div', { class: 'stack' },
     gameHeader(v, 'auction', search, btn(null, () => renderAuction(), 'icon', 'refresh', { title: T('Refresh') })),
     h('div', { class: 'card auc-top' },
       h('div', { class: 'row between wrap', style: { gap: '10px' } },
-        h('div', { class: 'row wrap', style: { gap: '8px' } }, ['hour', 'day', 'week'].map(counter)),
+        h('div', { class: 'row wrap', style: { gap: '8px' } }, ['hour', 'day', 'week'].map(counter),
+          btn(null, () => { S.settingsSearch = ''; S.settingsChanged = false; S.settingsJump = 'auction'; go('settings'); }, 'sm ghost icon', 'sliders', { title: T('Game Settings') })),
         h('div', { class: 'row wrap', style: { gap: '6px' } },
           btn(T('Bid on all ({0} lots)', joinable.length), async () => joinable.length && await confirmBox(T('Bid on {0} lots?', joinable.length),
             T('The lowest valid bid is placed on each lot ({0} in total). Credits for an outbid lot come back at once.', formatMoney('credits', total)), { ok: T('Place bid') })

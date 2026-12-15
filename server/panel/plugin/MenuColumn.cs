@@ -15,6 +15,9 @@
 //   * Once a second (Update, no Unity call on the other frames) the places are checked again: the rotate button's tweens (DOLocalMove) or
 //     anything else that put an item back is undone (the item's tweens killed first).
 //   * The buff timers panel (BuffPanel.cs) stands right of the column by default (it stood at x 10 under the menu).
+//   * (2026-12-15, the user's screenshot: the Target window's icon under the column's last icon) The Target window's icon (TargetWindow.ITEM,
+//     the plugin's own item at the end of the second row: TargetWindow.Inject, not one the server moves) is in the column too, always its
+//     last. Hidden (its panel setting off) it is skipped like any inactive item: the column closes up, and takes it back when it shows.
 using System;
 using System.Collections.Generic;
 using DarkOrbit;
@@ -38,6 +41,7 @@ public class MenuColumn : MonoBehaviour
         "word_puzzle", "sectorcontrol", "plutus", "chrominEvent", "pvp_summer", "battle_pass", "frozen_labyrinth", "npc_event",
         "payload_escort", "agatus_event", "rogue_lite", "preBlackFridaySales", "ship_boost_event", "diminish_quests", "titleFrenzy",
         "publicWorldBoss", "voyagers", "space_search", "birthday_2025",
+        TargetWindow.ITEM,          // (2026-12-15) "target_window", the plugin's Target window icon (not the server's): always the last
     };
 
     static readonly Dictionary<IntPtr, (RectTransform rt, Vector2 at)> want = new();     // item object -> its place (the last layout)
@@ -139,7 +143,13 @@ public class MenuColumn : MonoBehaviour
         foreach (var x in all)
             if (!COLUMN.Contains(x.id))
                 bottom = Math.Min(bottom, x.p.y);
-        mine.Sort((a, c) => Math.Abs(a.p.y - c.p.y) >= 1f ? c.p.y.CompareTo(a.p.y) : a.p.x.CompareTo(c.p.x));    // the client's order
+        mine.Sort((a, c) =>                                     // the client's order; (2026-12-15) the Target window's icon the last
+        {
+            bool ta = a.id == TargetWindow.ITEM, tc = c.id == TargetWindow.ITEM;
+            if (ta != tc)
+                return ta ? 1 : -1;
+            return Math.Abs(a.p.y - c.p.y) >= 1f ? c.p.y.CompareTo(a.p.y) : a.p.x.CompareTo(c.p.x);
+        });
         want.Clear();
         for (int i = 0; i < mine.Count; i++)
         {

@@ -11,6 +11,8 @@
 // the blue ticket cut out of its square; the panel copies them at PLAY). Fix() puts them into an item built before they could be loaded
 // and gives the item the client's open/closed look while the plugin's window is open (the client never calls SetMenuItemState for these
 // items: their click opens the plugin's window instead of a client one).
+// (2026-12-14) RegisterDrawn: an item whose two pictures are drawn in code instead of files (the Target window's crosshair, TargetWindow.Art.
+// MenuIcon; nothing for the panel to copy).
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -27,12 +29,26 @@ internal static class MenuIcon
     internal static BepInEx.Logging.ManualLogSource Log;
     static readonly Dictionary<string, string> folders = new();          // item id -> its folder under BepInEx/openorbit
     static readonly Dictionary<string, Sprite> pics = new();             // "<id>_normal" / "<id>_hover" -> the loaded picture
+    static readonly Dictionary<string, Func<Sprite>> drawn = new();      // "<id>_normal" / "<id>_hover" -> drawn in code (RegisterDrawn)
     static readonly HashSet<string> missing = new();
     static bool patched;
 
     internal static void Register(Harmony h, string itemId, string folder)
     {
         folders[itemId] = folder;
+        Patch(h);
+    }
+
+    // (2026-12-14) an item whose pictures are drawn in code: normal = the 'open' child's pictogram, hover = the 'icon' child's (lit)
+    internal static void RegisterDrawn(Harmony h, string itemId, Func<Sprite> normal, Func<Sprite> hover)
+    {
+        drawn[itemId + "_normal"] = normal;
+        drawn[itemId + "_hover"] = hover;
+        Patch(h);
+    }
+
+    static void Patch(Harmony h)
+    {
         if (patched)
             return;
         patched = true;                                                    // tried once (Fix() still puts the pictures in if this fails)
@@ -71,6 +87,13 @@ internal static class MenuIcon
             return null;
         if (pics.TryGetValue(name, out var s) && s != null)
             return s;
+        if (drawn.TryGetValue(name, out var draw))
+        {
+            s = draw();                                                    // (HudKit.Make: kept by HudKit, never unloaded)
+            if (s != null)
+                pics[name] = s;
+            return s;
+        }
         int cut = name.LastIndexOf('_');
         if (cut <= 0)
             return null;

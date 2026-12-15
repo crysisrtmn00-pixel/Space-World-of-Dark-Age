@@ -1,7 +1,7 @@
 {
  "name": "Dark Age",
  "description": "",
- "cover": "crystal",
+ "cover": "nebula",
  "created": "2026-11-08 08:14:23",
  "patches": {
   "social.json": {
@@ -5042,6 +5042,21 @@
     "currency": "E",
     "category": "generator",
     "template": "equipment_generator_shield_sg3n-b03"
+   },
+   "/products/equipment_cannon_shield_mr-a06": {
+    "price": 5000000,
+    "currency": "U",
+    "category": "laser"
+   },
+   "/products/ammunition_slug_aus-a04": {
+    "price": 1000,
+    "currency": "U",
+    "category": "ammunition"
+   },
+   "/products/equipment_weapon_cannon_ul-midas": {
+    "price": 6000000,
+    "currency": "U",
+    "category": "laser"
    }
   },
   "npc.json": {
@@ -13295,11 +13310,11 @@
     ],
     [
      "energy",
-     20
+     40
     ],
     [
      "currency_jackpot",
-     2
+     4
     ]
    ],
    "/bonus_boxes": [
@@ -13382,104 +13397,100 @@
     [
      "currency_jackpot",
      2
-    ],
-    [
-     "ammunition_firework_fwx-l",
-     100
     ]
    ],
    "/maps/29/npc": [
     {
      "tip": "23",
-     "count": 2
+     "count": 12
     },
     {
      "tip": "24",
-     "count": 2
+     "count": 12
     },
     {
      "tip": "31",
-     "count": 2
+     "count": 12
     },
     {
      "tip": "25",
-     "count": 2
+     "count": 12
     },
     {
      "tip": "26",
-     "count": 2
+     "count": 12
     },
     {
      "tip": "27",
-     "count": 2
+     "count": 12
     },
     {
      "tip": "46",
-     "count": 2
+     "count": 12
     },
     {
      "tip": "28",
-     "count": 2
+     "count": 8
     },
     {
      "tip": "29",
-     "count": 2
+     "count": 8
     },
     {
      "tip": "35",
-     "count": 2
+     "count": 8
     },
     {
      "tip": "34",
-     "count": 2
+     "count": 12
     },
     {
      "tip": "36",
-     "count": 5
+     "count": 15
     },
     {
      "tip": "37",
-     "count": 5
+     "count": 15
     },
     {
      "tip": "43",
-     "count": 5
+     "count": 15
     },
     {
      "tip": "38",
-     "count": 3
+     "count": 13
     },
     {
      "tip": "39",
-     "count": 5
+     "count": 10
     },
     {
      "tip": "40",
-     "count": 4
+     "count": 10
     },
     {
      "tip": "47",
-     "count": 4
+     "count": 8
     },
     {
      "tip": "41",
-     "count": 4
+     "count": 8
     },
     {
      "tip": "42",
-     "count": 5
+     "count": 10
     },
     {
      "tip": "45",
-     "count": 4
+     "count": 8
     },
     {
      "tip": "44",
-     "count": 5
+     "count": 15
     },
     {
      "tip": "event_demaner",
-     "count": 10
+     "count": 20
     },
     {
      "tip": "event_super_ice_meteoroid",
@@ -13487,23 +13498,23 @@
     },
     {
      "tip": "event_demaner_freighter",
-     "count": 2
+     "count": 4
     },
     {
      "tip": "event_boss_curcubitor_x8",
-     "count": 5
+     "count": 15
     },
     {
      "tip": "event_curcubitor_x8",
-     "count": 5
+     "count": 15
     },
     {
      "tip": "event_spinel_x8",
-     "count": 5
+     "count": 15
     },
     {
      "tip": "event_agatus_x8",
-     "count": 5
+     "count": 15
     },
     {
      "tip": "event_hitac_underboss_x8",
@@ -13511,39 +13522,39 @@
     },
     {
      "tip": "event_lanatum_x8",
-     "count": 2
+     "count": 6
     },
     {
      "tip": "event_styxus_x8",
-     "count": 2
+     "count": 5
     },
     {
      "tip": "event_charopos_x8",
-     "count": 2
+     "count": 6
     },
     {
      "tip": "event_hitac_minion",
-     "count": 2
+     "count": 6
     },
     {
      "tip": "event_plagued_gygerthrall",
-     "count": 4
+     "count": 6
     },
     {
      "tip": "331",
-     "count": 1
+     "count": 3
     },
     {
      "tip": "330",
-     "count": 1
+     "count": 3
     },
     {
      "tip": "320",
-     "count": 1
+     "count": 3
     },
     {
      "tip": "event_reflector_mimesis",
-     "count": 2
+     "count": 5
     },
     {
      "tip": "ex_317",
@@ -13551,11 +13562,11 @@
     },
     {
      "tip": "ex_517",
-     "count": 1
+     "count": 3
     },
     {
      "tip": "ex_40",
-     "count": 10
+     "count": 15
     },
     {
      "tip": "ex_41",
@@ -13587,7 +13598,7 @@
     },
     {
      "tip": "ex_254",
-     "count": 3
+     "count": 5
     },
     {
      "tip": "332",
@@ -14360,11 +14371,11 @@
    "/maps/504/npc": [
     {
      "tip": "25",
-     "count": 15
+     "count": 25
     },
     {
      "tip": "26",
-     "count": 15
+     "count": 25
     },
     {
      "tip": "38",
@@ -14378,11 +14389,11 @@
    "/maps/112/npc": [
     {
      "tip": "31",
-     "count": 15
+     "count": 25
     },
     {
      "tip": "46",
-     "count": 15
+     "count": 25
     },
     {
      "tip": "43",
@@ -14426,17 +14437,17 @@
     },
     {
      "tip": "73",
-     "count": 15
+     "count": 25
     },
     {
      "tip": "75",
-     "count": 15
+     "count": 45
     }
    ],
    "/maps/8/npc": [
     {
      "tip": "73",
-     "count": 20
+     "count": 40
     },
     {
      "tip": "74",
@@ -14444,17 +14455,17 @@
     },
     {
      "tip": "75",
-     "count": 20
+     "count": 40
     }
    ],
    "/maps/21/npc": [
     {
      "tip": "76",
-     "count": 20
+     "count": 45
     },
     {
      "tip": "77",
-     "count": 15
+     "count": 25
     },
     {
      "tip": "27",
@@ -14462,7 +14473,7 @@
     },
     {
      "tip": "28",
-     "count": 1
+     "count": 5
     },
     {
      "tip": "saturn_diminisher",
@@ -14476,11 +14487,11 @@
    "/maps/22/npc": [
     {
      "tip": "78",
-     "count": 20
+     "count": 45
     },
     {
      "tip": "79",
-     "count": 15
+     "count": 25
     },
     {
      "tip": "80",
@@ -14488,7 +14499,7 @@
     },
     {
      "tip": "29",
-     "count": 5
+     "count": 8
     },
     {
      "tip": "252",
@@ -14498,15 +14509,15 @@
    "/maps/23/npc": [
     {
      "tip": "78",
-     "count": 20
+     "count": 40
     },
     {
      "tip": "79",
-     "count": 15
+     "count": 25
     },
     {
      "tip": "29",
-     "count": 5
+     "count": 8
     },
     {
      "tip": "35",
@@ -14528,11 +14539,11 @@
    "/maps/24/npc": [
     {
      "tip": "85",
-     "count": 25
+     "count": 45
     },
     {
      "tip": "34",
-     "count": 10
+     "count": 25
     },
     {
      "tip": "214",
@@ -14540,7 +14551,7 @@
     },
     {
      "tip": "ex_150",
-     "count": 10
+     "count": 20
     },
     {
      "tip": "event_cubikon_chaos",
@@ -14550,35 +14561,35 @@
    "/maps/501/npc": [
     {
      "tip": "28",
-     "count": 15
+     "count": 25
     },
     {
      "tip": "42",
-     "count": 10
+     "count": 25
     },
     {
      "tip": "45",
-     "count": 15
+     "count": 25
     },
     {
      "tip": "44",
-     "count": 10
+     "count": 25
     },
     {
      "tip": "40",
-     "count": 10
+     "count": 25
     },
     {
      "tip": "41",
-     "count": 10
+     "count": 25
     },
     {
      "tip": "ex_158",
-     "count": 10
+     "count": 25
     },
     {
      "tip": "ex_149",
-     "count": 10
+     "count": 25
     },
     {
      "tip": "ex_147",
@@ -14586,7 +14597,7 @@
     },
     {
      "tip": "35",
-     "count": 10
+     "count": 28
     },
     {
      "tip": "ex_114",
@@ -14736,11 +14747,11 @@
     },
     {
      "tip": "ex_218",
-     "count": 10
+     "count": 15
     },
     {
      "tip": "ex_217",
-     "count": 10
+     "count": 20
     }
    ],
    "/maps/423/npc": [
@@ -14786,31 +14797,31 @@
    "/maps/502/npc": [
     {
      "tip": "95",
-     "count": 10
+     "count": 15
     },
     {
      "tip": "97",
-     "count": 10
+     "count": 15
     },
     {
      "tip": "96",
-     "count": 10
+     "count": 15
     },
     {
      "tip": "91",
-     "count": 10
+     "count": 15
     },
     {
      "tip": "ex_65",
-     "count": 18
+     "count": 20
     },
     {
      "tip": "ex_64",
-     "count": 10
+     "count": 15
     },
     {
      "tip": "ex_63",
-     "count": 10
+     "count": 25
     },
     {
      "tip": "ex_50",
@@ -14857,11 +14868,11 @@
    "/maps/466/npc": [
     {
      "tip": "25",
-     "count": 15
+     "count": 25
     },
     {
      "tip": "26",
-     "count": 15
+     "count": 25
     },
     {
      "tip": "38",
@@ -14877,11 +14888,11 @@
    "/maps/224/npc": [
     {
      "tip": "31",
-     "count": 15
+     "count": 25
     },
     {
      "tip": "46",
-     "count": 15
+     "count": 25
     },
     {
      "tip": "ex_113",
@@ -14899,11 +14910,11 @@
    "/maps/471/npc": [
     {
      "tip": "25",
-     "count": 15
+     "count": 25
     },
     {
      "tip": "26",
-     "count": 15
+     "count": 25
     },
     {
      "tip": "38",
@@ -14917,11 +14928,11 @@
    "/maps/31/npc": [
     {
      "tip": "46",
-     "count": 15
+     "count": 25
     },
     {
      "tip": "31",
-     "count": 15
+     "count": 25
     },
     {
      "tip": "47",
@@ -15582,11 +15593,11 @@
     },
     {
      "tip": "73",
-     "count": 15
+     "count": 25
     },
     {
      "tip": "75",
-     "count": 15
+     "count": 45
     }
    ],
    "/maps/11/npc": [
@@ -15596,11 +15607,11 @@
     },
     {
      "tip": "73",
-     "count": 15
+     "count": 25
     },
     {
      "tip": "75",
-     "count": 15
+     "count": 45
     }
    ],
    "/maps/4/npc": [
@@ -15969,7 +15980,8 @@
     "model": "103",
     "aggressive": true,
     "_source": "ex: event_gates.json/labyrinth/alien_spawns/lab_frozen_icy (collected from the data files by tools/npc_catalog.py)"
-   }
+   },
+   "/maps/503/bonus_boxes": 0
   },
   "items.json": {
    "/ores/respawn_sec": [
@@ -16324,7 +16336,13 @@
      "hp": 0.2
     }
    },
-   "/shield_generators/equipment_generator_shield_ugs-hp01/absorb": 0.9
+   "/shield_generators/equipment_generator_shield_ugs-hp01/absorb": 0.9,
+   "/pet/design_bonus/pet_designs_pet-solace-enigma": {
+    "hp": 0.1
+   },
+   "/pet/design_bonus/pet_designs_pet-retiarus-wyvern": {
+    "speed": 0.05
+   }
   },
   "map_layout.json": {
    "/maps/307": {
@@ -49272,6 +49290,6 @@
    }
   }
  },
- "update": "2026-12-08 19:47:50",
+ "update": "2026-12-15 18:41:21",
  "version": 1
 }

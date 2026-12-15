@@ -1172,6 +1172,8 @@ def settings_summary(values):
             text = 'x%g' % v
         elif s['type'] == 'bool':
             text = _('on') if v else _('off')
+        elif s['type'] == 'number' and s.get('clock'):            # the auction's end times: in this computer's time, as on the settings page
+            text = SET.clock_text(v, s['clock'], (time.localtime().tm_gmtoff or 0) // 60, name=_)
         elif s['type'] == 'number':
             text = ('%d %s' % (v, _(s['unit']) if s.get('unit') else '')).strip()
         else:

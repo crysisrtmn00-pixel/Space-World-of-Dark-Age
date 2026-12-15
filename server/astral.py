@@ -11,9 +11,10 @@ ammo random, resource Atlas Shard (to the account at the end), HP 50%. After a m
 Rented equipment: for the run a temporary ship (added to ships), drones (5 Iris, two LF-3 each) and ammo replace the player's;
 on returning to X-1 through the exit portal the player's own come back, and re-entering through the gate brings back the rented ones (the run
 continues where it was). The run ends on death or with the final boss: everything rented is deleted, the reward of the rift reached (Astralite; by chance Salvage Core
-and Astral Booty Key) and the collected Atlas Shards are given. Points: rift 300 (frenzied 350), mid-boss 400, final boss 450, HP left in the
-boss fight (3 per 1%, at most 300) and time (450 - 0.25 x sec); the ranking is the total of the best 3 runs (single player: only the
-player).
+and Astral Booty Key) and the collected Atlas Shards are given. The window's REWARDS tab (RogueLiteInfoCommand.cashoutInfo, cashout_cmd) shows
+that payout for the rift reached, and without a run what a new run pays from its first rift. Points: rift 300 (frenzied 350), mid-boss 400,
+final boss 450, HP left in the boss fight (3 per 1%, at most 300) and time (450 - 0.25 x sec); the ranking is the total of the best 3 runs
+(single player: only the player).
 In the profile: pve.astral {gate, run {ship, shipId, sid, rift, type, frenzied, points, atlas, inventory, items, inside, rented, backup}, runs [points]}.
 """
 import json, os, random, time
@@ -27,6 +28,7 @@ import pve_common as PS
 HERE = os.path.dirname(os.path.abspath(__file__))
 D = json.load(open(os.path.join(HERE, 'data', 'pve_modes.json'), encoding='utf8'))['astral']
 PORTAL = 154900000                 # the gate in X-1; + 10 + i reward gates; + 50 exit
+PREVIEW_RIFT = 1                   # REWARDS tab without a run: what a new run pays from its first rift (cashout_cmd)
 SALVAGE_CHANCE, KEY_CHANCE = 1.0, 0.5          # at the end of a rift: Salvage Core every time (official forum); the key is an adaptation
 
 
@@ -207,7 +209,7 @@ class Astral:
         MR.record(p, 'astral', int(r['points']))                     # the month's ranking (monthly_rankings.py)
         with p.lock:
             p.dirty = True
-        row = next((x for x in D['reward'] if x['min_value'] <= reached <= x['max_count']), D['reward'][0])
+        row = self.payout_row(reached)
         msgs, got = [], []
         give = [('resource_collectable_astralite', row['astralite'])]
         if random.random() < SET.chance('drop', SALVAGE_CHANCE, 'mod'):     # panel: drop chance
@@ -405,7 +407,10 @@ class Astral:
             w.add_gate(dict(gateId=PORTAL + 10 + i, x=x - 1500 + 3000 * i, y=y - 1200, target=0, designId=k['frenzied'] if crazy else k['design'],
                             gate='astral', windowed='astral_reward', type=k['name'], frenzied=crazy))
         w.add_gate(self.exit_portal(w))
-        w.send([self.info_cmd(at_gate=True)])
+        # the inventory command after the info command: the info command's cpuInfo (showCpu) makes the client turn CanEquip off, the
+        # inventory command turns it back on; without it MANAGE at the reward gates said "Equipment management is not available at the
+        # moment." after an ammo, resource or HP rift (a weapon/generator/module/booster pick already sent one, select_reward)
+        w.send([self.info_cmd(at_gate=True), self.inventory_cmd()])
 
     def exit_portal(self, world):
         home = GALAXY.HOME_MAP.get(self.p.d['pilot'].get('factionId'), 5)
@@ -438,18 +443,33 @@ class Astral:
     def best3(self):
         return sum(self.st.get('runs', [])[:3])
 
+    @staticmethod
+    def payout_row(rift):
+        """The end-of-run payout row of data/pve_modes.json astral.reward for the rift reached (16 = the final boss defeated)."""
+        return next((x for x in D['reward'] if x['min_value'] <= rift <= x['max_count']), D['reward'][0])
+
     def cashout_cmd(self):
+        """REWARDS tab (Guaranteed / Chance-based) = RogueLiteCashOutCommand in RogueLiteInfoCommand.cashoutInfo: what ending the run now
+        pays (end_run). Without a run: what a new run pays from its first rift (PREVIEW_RIFT); the official server sent empty lists and the
+        tab said 'No rewards are available at the moment.' (user report 2026-12-15). Amounts with the panel's mode reward multiplier
+        (mode_reward x mode_reward_mod), as shop.prize scales them; an item the panel's chances or multipliers make impossible is left out."""
         r = self.run
-        if not r:
-            return mod('RogueLiteCashOutCommand', confirmedList=[], chanceUpList=[])
-        row = next((x for x in D['reward'] if x['min_value'] <= r['rift'] <= x['max_count']), D['reward'][0])
-        duration = [self.item_mod('resource_collectable_astralite', 0, row['astralite'])]
-        if r['atlas']:
-            duration.append(self.item_mod('resource_collectable_atlas-shard', 0, r['atlas']))
-        chance = [self.item_mod('resource_collectable_salvage-core', 0, row['salvage'])]
-        if row['key']:
-            chance.append(self.item_mod('resource_booty-key-astral', 0, row['key']))
-        return mod('RogueLiteCashOutCommand', confirmedList=duration, chanceUpList=chance)
+        row = self.payout_row(r['rift'] if r else PREVIEW_RIFT)
+        m = SET.multiplier('mode_reward', 'mod')
+
+        def it(loot, n):
+            x = (n or 0) * m
+            v = max(1, int(round(x))) if x > 0 else 0          # a possible item stays listed (shop.prize rounds by chance)
+            return [self.item_mod(loot, 0, v)] if v > 0 else []
+        guaranteed = it('resource_collectable_astralite', row['astralite'])
+        if r and r.get('atlas'):
+            guaranteed += it('resource_collectable_atlas-shard', r['atlas'])
+        chance = []
+        if SET.chance('drop', SALVAGE_CHANCE, 'mod') > 0:                 # end_run's Salvage Core roll
+            chance += it('resource_collectable_salvage-core', row['salvage'])
+        if SET.chance('drop', KEY_CHANCE, 'mod') > 0:                     # end_run's key rolls (row['key'] at most)
+            chance += it('resource_booty-key-astral', row['key'])
+        return mod('RogueLiteCashOutCommand', confirmedList=guaranteed, chanceUpList=chance)
 
     def info_cmd(self, at_gate=False):
         r = self.run or {}

@@ -1,4 +1,4 @@
-"""Game settings (admin panel, panel/): multipliers, event selection, auction rivals, server options.
+"""Game settings (admin panel, panel/): multipliers, event selection, auction rivals and end times, server options.
 
 The single definition of the settings is SCHEMA: the panel UI is built from it, the server reads values with get(). Values are in save/settings.json
 ({key: value, 'events': {event: 'on' | 'off'}}); a key missing from the file is the default, unknown ones are ignored,
@@ -50,6 +50,28 @@ def _n(key, name, group, description, apply_mode='instant', lo=0, hi=10, default
     """Integer (count, hours): a number box in the panel; hi is the recommended upper bound, limit the largest that can be typed by hand (hi if missing)."""
     return dict(key=key, name=name, group=group, type='number', default=default, min=lo, max=hi, cap=max(hi, limit or hi),
                 unit=unit, description=description, apply_mode=apply_mode)
+
+
+CLOCK_DAYS = ('Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun')
+
+
+def _clock(key, name, group, description, span, default, apply_mode='instant'):
+    """A moment of every hour, day or week (user request 2026-12-15 "в панеле добавь возможность изменить время окончание аукциона"):
+    minutes after the start of the UTC hour (span 60), day (1440) or week (10080, counted from Monday 00:00 UTC). Type 'number', so
+    clean() keeps it in 0..span-1 and an older panel still shows a plain number box; the panel shows and takes it in the computer's own
+    time ('clock': panel.js settingRow, panel.py settings_summary)."""
+    return dict(key=key, name=name, group=group, type='number', default=default, min=0, max=span - 1, cap=span - 1, unit='',
+                clock=span, description=description, apply_mode=apply_mode)
+
+
+def clock_text(v, span, offset_min=0, name=lambda x: x):
+    """A _clock value as text: ':30' (hour), '22:30' (day), 'Sun 22:30' (week). offset_min: minutes east of UTC (the computer's time);
+    name: the day names' translation (panel)."""
+    v = (int(v) + int(offset_min)) % span
+    if span <= 60:
+        return ':%02d' % v
+    text = '%02d:%02d' % (v % 1440 // 60, v % 60)
+    return '%s %s' % (name(CLOCK_DAYS[v // 1440]), text) if span > 1440 else text
 
 
 SCHEMA = [
@@ -298,6 +320,21 @@ SCHEMA = [
                   'never outbid you, so any lot you bid on is yours. Competitive and Aggressive: they answer when you '
                   'outbid them; unless you go past their budget you may lose the lot (your credits come back). Off '
                   'while a bot pack is running in the world: the bots bid instead.'),
+    # user request 2026-12-15 "в панеле добавь возможность изменить время окончание аукциона" (auction.period_end; the defaults are the
+    # game's values of data/social.json auction.end_time: minute 30, 22:30 UTC, Sunday 22:30 UTC; a change moves the running bids,
+    # auction.move_bids)
+    _clock('auction_hour_end', 'Hourly lots end', 'auction', "Minute of every hour at which the hourly lots end, in this computer's time "
+                                                           '(game value: minute 30 UTC). A change applies at once: the running hour ends '
+                                                           'at the next new end time, and bids already placed stay in it.', 60, 30),
+    _clock('auction_day_end', 'Daily lots end', 'auction', "Time of day at which the daily lots end, in this computer's time (game value: "
+                                                         '22:30 UTC). A change applies at once: the running day ends at the next new end '
+                                                         'time, and bids already placed stay in it. The game keeps the time in UTC, so '
+                                                         'with summer time it moves by an hour on your clock.', 1440, 22 * 60 + 30),
+    _clock('auction_week_end', 'Weekly lots end', 'auction', "Day and time at which the weekly lots end, in this computer's time (game "
+                                                           'value: Sunday 22:30 UTC). A change applies at once: the running week ends at '
+                                                           'the next new end time, and bids already placed stay in it. The game keeps the '
+                                                           'time in UTC, so with summer time it moves by an hour on your clock.',
+           10080, 6 * 1440 + 22 * 60 + 30),
     # ---------------------------------------------------------------- interface
     _b('dark', 'Dark maps (flashlight)', 'ui', 'On the Trial of Terrors gate maps the screen goes dark and only the direction your ship faces is '
                                                "lit (the client's flashlight effect). Turn it off for bright maps.", apply_mode='map',
@@ -322,8 +359,13 @@ SCHEMA = [
     # user request 2026-12-12 "найди на моем пк клиент и извлечь из него таргет и лог и бэкграунд бои и бэкграунд корабли и добавь комне
     # в space world с возможностью отключение": the reference client's Target window, Log and background life rebuilt by the plugin (TargetWindow.cs,
     # LogWindow.cs, HudKit.cs, BgAmbience.cs); it reads these five live through PanelSettings (its defaults = these), the server does not
+    # 2026-12-15 (user 2026-12-13: «таргет окно пропало после нажатие закрыть оно не свернулась как все значки а просто пропало»): the
+    # plugin adds the Target window's own crosshair icon to the client's menu itself, the last of the icon column at the left edge
+    # (TargetWindow.cs, MenuColumn.cs); the × folds the window into it, the icon opens and closes it, off: no window and no icon. The server
+    # sends no menu item for it and still does not read this setting
     _b('target_window', 'Target window', 'ui', "A window with the selected alien's, ship's or station's picture, name, hit points, shield and "
-                                               'nano hull in numbers. Its × hides it until the next login; drag it by its title.',
+                                               'nano hull in numbers. Its × folds it into a crosshair icon at the bottom of the icon column at '
+                                               'the left edge; the icon opens and closes it. Drag it by its title.',
        default=True),
     _b('log_window', 'Log and gains bar', 'ui', 'A tab at the top centre: the credits, uridium, experience, honor, ores and items you gain add '
                                                 'up in it for a few seconds; a click opens the log with the time of every line. Drag it by the tab.',
@@ -661,6 +703,8 @@ def summary(values=None):
             out.append((full_name(s), 'x%g' % v))
         elif s['type'] == 'bool':
             out.append((s['name'], 'on' if v else 'off'))
+        elif s['type'] == 'number' and s.get('clock'):
+            out.append((s['name'], clock_text(v, s['clock']) + ' UTC'))
         elif s['type'] == 'number':
             out.append((s['name'], ('%d %s' % (v, s.get('unit', ''))).strip()))
         else:

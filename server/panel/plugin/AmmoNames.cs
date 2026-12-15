@@ -7,6 +7,8 @@
 // a postfix changes the result. The file is re-read when it changes (checked at most once a second). An item the client has no code for
 // (UGS-HP01) gets the world's name as its "_code" (the shop's tile title and name label) and its kind as "_short" (the line under the name);
 // any other text the client lacks comes from "key:<text id>" (the Upgrade tab's hit points line tooltip).
+// An item the client has no texts for while the shop deal holding exactly one of it has them (auction lots, 2026-12-15: the Voyagers VIP
+// Badge lot had no name) shows the deal's texts in the client's language (STAND_IN).
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -70,10 +72,25 @@ static class AmmoNames
     static DateTime labRead = DateTime.MinValue;
     static bool inLab;
 
+    // lootId -> the shop deal whose texts it shows when the client has none of its own: items_<lootId>_<part> (_fullname, _short,
+    // _description ...) reads items_<deal>_<part>. The panel's auction pages show the same names: a change here belongs in panel.js too
+    static readonly Dictionary<string, string> STAND_IN = new(StringComparer.Ordinal)
+    {
+        ["resource_voyagers-vip-badge"] = "package_event-deal-voyagers-vip-badge",
+        ["resource_recall-pass-vip-badge"] = "package_event-deal-return-pass-vip-badge",
+        // a daily lot the user kept (2026-12-15): the client has the picture but no text; the working New Hope Key's texts
+        ["resource_booty-key-newhope"] = "resource_booty-key-returnee",
+    };
+    static bool inStandIn;
+    static readonly HashSet<string> standInSaid = new(StringComparer.Ordinal);
+
     static void After(string __0, Category __1, ref string __result)
     {
         if (__0 == null)
             return;
+        // a text the client lacks: the deal's (STAND_IN); what follows runs as before, so the world's "name:" still wins for the name
+        if ((string.IsNullOrEmpty(__result) || __result == __0) && !inStandIn && __0.StartsWith("items_", StringComparison.Ordinal))
+            StandIn(__0, __1, ref __result);
         // an item the client has no code for (UGS-HP01, our own generator, 2026-12-05): the shop's grid tile title and the name above the
         // amount read items_<lootId>_code and stayed empty, the line under the name items_<lootId>_short (the item's kind, "Shield
         // generator"). Only where the client has none: the world's name ("name:<lootId>") and kind ("short:<lootId>", the panel's
@@ -152,6 +169,36 @@ static class AmmoNames
         {
             shown++;
             Log?.LogInfo($"item texts: {__0} -> {__result}");
+        }
+    }
+
+    // the deal's text for items_<lootId>_<part> when lootId is a STAND_IN key; nothing when the deal has none either
+    static void StandIn(string id, Category category, ref string result)
+    {
+        foreach (var kv in STAND_IN)
+        {
+            string key = kv.Key;
+            int end = 6 + key.Length;                    // "items_" + key, then "_<part>"
+            if (id.Length <= end || id[end] != '_' || string.CompareOrdinal(id, 6, key, 0, key.Length) != 0)
+                continue;
+            string other = "items_" + kv.Value + id.Substring(end);
+            inStandIn = true;                            // the deal's text comes through this method too
+            try
+            {
+                string t = LocalizationManager.GetTextById(other, category);
+                if (!string.IsNullOrEmpty(t) && t != other)
+                {
+                    result = t;
+                    lock (standInSaid)
+                        if (standInSaid.Add(id))
+                            Log?.LogInfo($"item texts: {id} -> {other}");
+                }
+            }
+            finally
+            {
+                inStandIn = false;
+            }
+            return;
         }
     }
 

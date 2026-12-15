@@ -1116,8 +1116,12 @@ async function weAuction(area, b) {
   const r = await act(() => api('/api/world/section?section=auction&world=' + encodeURIComponent(DE.did))); if (!r || DE.section !== 'auction') return;
   const lots = r.lots;
   const save = () => wePatch('social.json', jp('auction', 'lots'), lots.map(l => [l.loot, l.group, l.type, l.count, l.instant, l.price]));
-  const groupOf = loot => loot.startsWith('ammunition_laser') ? 'battery' : loot.startsWith('ammunition_rocket') ? 'rocket' : loot.startsWith('ship_') ? 'ship'
-    : loot.startsWith('drone_') ? 'drone' : loot.startsWith('equipment_') ? 'equipment' : loot.startsWith('booster_') ? 'booster' : 'other';
+  // a new lot's group: one the client has a "Type" text for (auction.CLIENT_GROUPS / client_group, the same mapping; user report
+  // 2026-12-15: 'other', 'equipment' and 'drone' lots showed an empty Type column in the game)
+  const groupOf = loot => loot.startsWith('ammunition_laser_') ? 'battery' : loot.startsWith('ammunition_rocket') || loot.startsWith('ammunition_mine_') ? 'rocket'
+    : loot.startsWith('equipment_extra_') ? 'extra' : loot.startsWith('equipment_generator_') ? 'generator' : loot.startsWith('equipment_weapon_') ? 'weapon'
+    : loot.startsWith('module_') || loot.startsWith('equipment_shipupgrade_') ? 'module' : loot.startsWith('booster_') ? 'booster'
+    : loot.startsWith('ship_') ? (loot.includes('_design_') ? 'shipdesign' : 'ship') : 'special';
   const f = DE.sec.auction || (DE.sec.auction = { type: 'hour', q: '' });
   const columns = h('div', { class: 'stack', style: { gap: '10px' } });
   const render = () => {
@@ -1143,7 +1147,7 @@ async function weAuction(area, b) {
   fill(area, h('div', { class: 'card' }, weTitle(b, r.changed ? btn(T('Reset to standard'), async () => {
     if (await confirmBox(T('Reset the auction to standard?'), T("The lot list returns to the game's own {0} lots.", r.default_count), { ok: T('Reset to standard'), danger: true }))
       if (await weRevert('social.json', jp('auction', 'lots'))) weRenderSection(); }, 'sm ghost', 'undo') : null),
-    h('p', { class: 'small muted', style: { margin: '10px 0 14px' } }, T('Bids are placed with credits; buy-now with uridium. Lots refresh every period (at minute 30 of every hour, 22:30 UTC, Sunday 22:30 UTC).')),
+    h('p', { class: 'small muted', style: { margin: '10px 0 14px' } }, T('Bids are placed with credits; buy-now with uridium. Lots refresh every period; the hourly, daily and weekly end times are set in Game Settings > Auction.')),
     columns));
   render();
 }

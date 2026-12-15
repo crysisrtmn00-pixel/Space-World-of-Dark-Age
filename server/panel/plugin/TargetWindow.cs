@@ -25,9 +25,23 @@
 //   * The status effect row of the reference client (icons with seconds left) is not built. TODO: the selected ship's ShipInfo.ActiveVisualModifiers
 //     (the server's VisualModifierCommand list) holds its effects, but they have no times and no icon table yet (a modifier id -> the
 //     client's slot bar icon, as the reference client's ui/slotbars/icons/<id>); UnitDataComponent.EffectTrait is only the client's own animation.
-//   * The close button hides it until the next login (HudKit counts the client's own LoginRequests, not the map changes); the panel setting
-//     "target_window" (Interface) removes it or brings it back within a second, also after the close button. Its own place (drag the title
-//     bar): BepInEx/openorbit/target_window.txt; at first on the right below the ship window.
+//   * (2026-12-14, its place 2026-12-15; user 2026-12-13: «таргет окно пропало после нажатие закрыть оно не свернулась как все значки а просто
+//     пропало», 2026-12-15 with a screenshot: its icon under the last icon of the left column) its own menu icon, like the game's windows: the
+//     plugin's own "target_window" item, added to the client's layout before the client reads it (Inject: a prefix on
+//     FeatureMenuComponentSystem.ParseFeatureBar, which UILayoutCommandHandler.Handle calls with the server's UILayoutCommand) at the end of
+//     gameNewFeatureBar (else gameFeaturesBar), always visible to the client; a server that sends such an item keeps its own (made visible, no
+//     second one). No server change: any server gives the icon. MenuColumn.cs puts it last in its column at the left edge, below the mode and
+//     event windows. The plugin gives it its crosshair (drawn here, Art.MenuIcon, via MenuIcon.RegisterDrawn), its tooltip "Target"
+//     (LocalizationManager "target_window_title" = the title) and its click (UIMainCenterNewSystem.OnClickMenuBtn: open -> closed, closed ->
+//     open). The close button and the icon fold the window into the icon (0.22 s: it shrinks and fades toward the icon's centre; the icon then
+//     has the client's look of a closed window) and the icon unfolds it; closed stays closed over jumps, logins and restarts
+//     (BepInEx/openorbit/target_window_closed.txt, "1" / "0"; not PlayerPrefs: those are the real game's too and shared by every client copy)
+//     until the icon opens it. (Before: the button hid it until the next login with nothing to bring it back.) The panel setting
+//     "target_window" (Interface) off removes the window and hides the icon within a second (an icon made while it is off is hidden as it is
+//     made: no flash; FeatureBar.RefreshMenuItems and the column skip a hidden item), on brings both back, the window open. Without an icon
+//     (the client's menu was built without the item) the close button hides the window until the next login and keeps nothing, and a closed
+//     state kept from before does not hide it (review 2026-12-14, F1: the window was gone with no icon to bring it back). Its own place (drag
+//     the title bar): BepInEx/openorbit/target_window.txt; at first on the right below the ship window.
 //   * Fixes 2026-12-13 (review): the title and the name were not drawn (their boxes were lower than a line: HudKit.Text), the selection
 //     flag kept the 10-a-second look running every frame while the window was closed or hidden, the setting did not bring back a window
 //     closed with its button, a pilot's name took the client's relation colour.
@@ -41,11 +55,14 @@
 // The server's target line on I (TargetInfoKey.cs, world.target_info_tick) stays as it is.
 using System;
 using System.Collections.Generic;
+using System.IO;
+using BepInEx;
 using DarkOrbit;
 using HarmonyLib;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using P = net.bigpoint.darkorbit.com.module;          // (the protocol's types, so that none can clash with a DarkOrbit name)
 
 namespace OpenOrbit;
 
@@ -88,7 +105,26 @@ public class TargetWindow : MonoBehaviour
 
     // state
     static bool on = true, shown, paintedAhead;
-    static int closedAt = -1;                        // the login count the close button was pressed at
+    static bool closed, closedRead;                  // (2026-12-14) folded into its menu icon (CLOSED_FILE, read at the first frame)
+    static int closedAt = -1;                        // (2026-12-15) the login (HudKit.Logins) its close button hid it at with no menu icon
+    // the menu icon (2026-12-14; 2026-12-15: the plugin's own item, added to the client's layout by Inject, the left column's last)
+    internal const string ITEM = "target_window";    // (MenuColumn: the column's last)
+    const string TITLE_KEY = "target_window_title";
+    const string CLOSED_FILE = "target_window_closed.txt";   // (2026-12-15) in BepInEx/openorbit: "1" closed into its icon, "0" open
+    static float nextIcon;
+    static bool iconSet, iconSaid;                   // its pictures are the plugin's / "no menu icon" said once
+    static bool iconMissing;                         // (2026-12-15) the client built its menu without the item: closed never hides the window
+    static string injectSaid;                        // the last line Inject logged (each different one once)
+    static bool? iconOpen;                           // the look last given: window open (lit) or closed
+    // the fold into the icon and out of it (2026-12-14): the window shrinks and fades toward the icon's centre, or grows back from it
+    const float FOLD = 0.22f, FOLD_SCALE = 0.14f;
+    static float foldAt = -1f;                       // the fold's start (HudKit.Now); -1: none
+    static bool folding;                             // true: into the icon (hidden at the end), false: out of it
+    static bool unfoldDue;                           // opened by the icon: unfold when it shows (until unfoldUntil)
+    static float unfoldUntil;
+    static Vector3 foldFrom, foldTo;                 // the window's centre at its place and the icon's centre (world)
+    static Vector2 foldPlace;                        // its anchored place, given back at the end
+    static CanvasGroup group;                        // the root's: the fold fades it
     static float nextTick, nextSetting, nextBuild;
     static bool dirty;                               // the selection changed: look at once
     static bool retake;                              // the selection changed while the window was hidden: taken anew when it shows
@@ -127,6 +163,24 @@ public class TargetWindow : MonoBehaviour
             h.Patch(sel, postfix: new HarmonyMethod(typeof(TargetWindow), nameof(Changed)));
         if (set == null && sel == null)
             Log?.LogWarning("target window: the selection setters were not found (it follows the selection 10 times a second)");
+        // (2026-12-14) its menu item, as the reactors' (ReactorWindow): the click, the tooltip, the pictures (drawn here); (2026-12-15) the
+        // item itself, added to the client's layout as the client reads it (Inject)
+        var click = AccessTools.Method(typeof(UIMainCenterNewSystem), nameof(UIMainCenterNewSystem.OnClickMenuBtn));
+        if (click != null)
+            h.Patch(click, prefix: new HarmonyMethod(typeof(TargetWindow), nameof(MenuClick)));
+        var create = AccessTools.Method(typeof(UIMainCenterNewSystem), nameof(UIMainCenterNewSystem.CreateMenuItem));
+        if (create != null)
+            h.Patch(create, postfix: new HarmonyMethod(typeof(TargetWindow), nameof(MenuCreated)));
+        var text = AccessTools.Method(typeof(LocalizationManager), nameof(LocalizationManager.GetTextById));
+        if (text != null)
+            h.Patch(text, postfix: new HarmonyMethod(typeof(TargetWindow), nameof(MenuTitle)));
+        var parse = AccessTools.Method(typeof(FeatureMenuComponentSystem), nameof(FeatureMenuComponentSystem.ParseFeatureBar));
+        if (parse != null)
+            h.Patch(parse, prefix: new HarmonyMethod(typeof(TargetWindow), nameof(Inject)));
+        if (click == null || create == null || text == null || parse == null)
+            Log?.LogWarning($"target window: a menu item hook was not found (click {click != null}, made {create != null}, tooltip {text != null}, layout {parse != null})");
+        MenuIcon.Log ??= Log;
+        MenuIcon.RegisterDrawn(h, ITEM, () => Art.MenuIcon(false), () => Art.MenuIcon(true));
     }
 
     static void Changed() => dirty = true;
@@ -137,6 +191,11 @@ public class TargetWindow : MonoBehaviour
         try
         {
             float now = HudKit.Now();                               // (Time.unscaledTime: an il2cpp call and a boxed float every frame)
+            if (!closedRead)
+            {
+                closedRead = true;                                  // (2026-12-14) closed stays closed over restarts until its icon opens it
+                closed = HudKit.ReadText(CLOSED_FILE) == "1";       // (2026-12-15) the plugin's own file, not PlayerPrefs (the real game's too)
+            }
             if (now >= nextSetting)
             {
                 nextSetting = now + 0.25f;                          // PanelSettings reads the file again once a second
@@ -145,16 +204,20 @@ public class TargetWindow : MonoBehaviour
                 {
                     on = want;
                     Log?.LogInfo("target window: " + (on ? "on" : "off") + " (panel setting)");
+                    nextIcon = 0f;                                  // (2026-12-14) its menu icon goes and comes with it, at once
                     if (!on)
                         Remove();
                     else
                     {
                         closedAt = -1;                              // switched on again: back at once, also after its close button
+                        if (closed)
+                            SetClosed(false);
                         nextBuild = 0f;
                         dirty = true;
                     }
                 }
             }
+            IconCheck(now);
             if (!on)
                 return;
             if (!paintedAhead)
@@ -170,8 +233,12 @@ public class TargetWindow : MonoBehaviour
             }
             if (shown)
             {
-                Drag();
-                Turn(now);
+                if (foldAt >= 0f)
+                    FoldStep(now);                                  // (2026-12-14) folding: every frame, no drag
+                else
+                    Drag();
+                if (shown)
+                    Turn(now);
             }
             if (now < nextTick && !dirty)
                 return;
@@ -191,14 +258,17 @@ public class TargetWindow : MonoBehaviour
         bool wasDirty = dirty;
         dirty = false;                                          // taken here, so that an early return below cannot leave the 10-a-second
                                                                 // look running every frame (the server selects a regenerating unit again)
-        if (closedAt == HudKit.Logins || !HudKit.HeroInSpace())
+        // (2026-12-14) folding into its icon: shown until the fold ends; (2026-12-15) closed hides it only while the menu has its icon (no
+        // window lost with nothing to bring it back), its close button without an icon until the next login
+        if ((closed && foldAt < 0f && !iconMissing) || closedAt == HudKit.Logins || !HudKit.HeroInSpace())
         {
             if (wasDirty)
                 retake = true;                                  // selected while hidden: taken anew when it shows again
             Show(false);
             return;
         }
-        if (root == null)
+        bool was = shown;                                       // (2026-12-15) before a build (Build sets shown): a window its icon opens
+        if (root == null)                                       // and that is built only now unfolds too
         {
             if (now < nextBuild || !HudKit.Settled() || HudKit.Painting())
                 return;                                         // (2026-12-13) built on a settled map only (the selection is taken then),
@@ -209,6 +279,12 @@ public class TargetWindow : MonoBehaviour
             wasDirty = true;
         }
         Show(true);
+        if (unfoldDue)
+        {
+            unfoldDue = false;                                  // (2026-12-14) opened by its icon: out of the icon, when it shows now
+            if (!was && now <= unfoldUntil)
+                FoldStart(false, now);
+        }
         string code = Lang.Code();
         if (code != shownLang)                                  // the client's language changed
         {
@@ -226,6 +302,8 @@ public class TargetWindow : MonoBehaviour
             shown = false;
             return;
         }
+        if (!v && foldAt >= 0f)
+            FoldReset();                                        // (2026-12-14) hidden while it folds: its place and size back first
         if (shown == v && rootGo.activeSelf == v)
             return;
         shown = v;
@@ -271,6 +349,8 @@ public class TargetWindow : MonoBehaviour
         emptyShown = portraitOn = false;
         barsOn = shipOn = false;
         shipW = shipH = -1f;
+        foldAt = -1f;                                           // (2026-12-14) a fold ends with the window it belonged to
+        group = null;
     }
 
     // ------------------------------------------------------------ building
@@ -284,6 +364,9 @@ public class TargetWindow : MonoBehaviour
         if (root == null)
             return false;
         rootGo = root.gameObject;
+        group = rootGo.GetComponent<CanvasGroup>();                // (2026-12-14) the fold fades it
+        if (group == null)
+            group = rootGo.AddComponent<CanvasGroup>();
         parentRt = root.parent != null ? root.parent.TryCast<RectTransform>() : null;
         root.anchoredPosition = HudKit.Clamp(root, root.anchoredPosition);
         cam = HudKit.Cam(root);
@@ -307,12 +390,7 @@ public class TargetWindow : MonoBehaviour
         var nav = close.navigation;
         nav.mode = Navigation.Mode.None;
         close.navigation = nav;
-        close.onClick.AddListener((UnityEngine.Events.UnityAction)(Action)(() =>
-        {
-            closedAt = HudKit.Logins;
-            Show(false);
-            Log?.LogInfo("target window: closed until the next login");
-        }));
+        close.onClick.AddListener((UnityEngine.Events.UnityAction)(Action)(() => Fold(true, "its close button")));   // (2026-12-14) into its icon
         content = HudKit.Box(root, "content", CX, CY, 270, 100);
         // the portrait box: fill #02060A at 0.9, a 1-unit #2C4556 border; the ship inside 82 x 82, clipped
         HudKit.Img(content, "portrait_box", 8, 8, 84, 84, Art.PortraitBox(), Color.white);
@@ -945,13 +1023,351 @@ public class TargetWindow : MonoBehaviour
             root.anchoredPosition = dragStart + (p - dragFrom);
     }
 
+    // ------------------------------------------------------------ the menu icon and the fold (2026-12-14)
+    // (2026-12-15) the plugin's own menu item, put into the server's UILayoutCommand before the client reads it (UILayoutCommandHandler.
+    // Handle -> ParseFeatureBar -> CreateFeatureBar -> CreateFeatureItem for every item): at the end of gameNewFeatureBar (the second row;
+    // else gameFeaturesBar), always visible to the client, so that its ShowMenuList makes the icon whenever it builds the menu and the
+    // plugin never makes one itself (MenuCreated hides it at once while the setting is off); MenuColumn puts it last in the left column. A
+    // server that sends a "target_window" item keeps its own (made visible), no second one. The new references are stored only by IL2CPP's
+    // own code (the constructors, List.Add: with their write barriers, GcSafe.cs); the visible flag is a plain bool
+    static void Inject(P.UILayoutCommand __1)
+    {
+        try
+        {
+            var bars = __1 != null ? __1.featureBars : null;
+            if (bars == null)
+                return;
+            P.UIFeatureBarCommand second = null, first = null;
+            for (int i = 0; i < bars.Count; i++)
+            {
+                var bar = bars[i];
+                var items = bar != null ? bar.featureBarItems : null;
+                if (items == null)
+                    continue;
+                for (int j = 0; j < items.Count; j++)
+                {
+                    var it = items[j];
+                    if (it == null || it.itemId != ITEM)
+                        continue;
+                    if (!it.visible)
+                        it.visible = true;
+                    InjectSaid("the server's own menu item is used (visible)");
+                    return;
+                }
+                var type = bar.featureBarType;
+                if (type == P.UIFeatureBarCommand.FeatureBarType.GAME_NEW_FEATURE_BAR)
+                    second ??= bar;
+                else if (type == P.UIFeatureBarCommand.FeatureBarType.GAME_FEATURE_BAR)
+                    first ??= bar;
+            }
+            var into = second ?? first;
+            if (into == null)
+            {
+                InjectSaid("no game feature bar in the client's layout: no menu icon");
+                return;
+            }
+            // the tooltip as the client makes its own windows' (CreateFeatureWindow), the empty help text of the server's items; the window's
+            // numbers are never used (the client opens no window of this name: MenuClick)
+            var help = new P.MessageKeyListWildcardCommand(new Il2CppSystem.Collections.Generic.List<P.MessageKeyListWildcardModule>());
+            var item = new P.WindowItemCommand(ITEM, true, FeatureMenuComponentSystem.GetMessageKeyListWildcardCommand(TITLE_KEY), TITLE_KEY,
+                                               0, 0, (int)W, (int)H, false, help);
+            into.featureBarItems.Add(item);
+            InjectSaid("its menu item added at the end of " + (second != null ? "gameNewFeatureBar (the second row)" : "gameFeaturesBar (the first row)"));
+        }
+        catch (Exception e)
+        {
+            InjectSaid("its menu item was not added: " + e.Message, true);
+        }
+    }
+
+    static void InjectSaid(string s, bool warn = false)
+    {
+        if (s == injectSaid)
+            return;                                             // (each login reads a layout: a line once, until another one)
+        injectSaid = s;
+        if (warn)
+            Log?.LogWarning("target window: " + s);
+        else
+            Log?.LogInfo("target window: " + s);
+    }
+
+    static bool MenuClick(UIMainCenterNew __0, FeatureItemVo __1)
+    {
+        if (__1 == null || __1.ItemID != ITEM)
+            return true;
+        if (on)
+            Fold(!closed && closedAt != HudKit.Logins, "its menu icon");    // (hidden until the next login counts as closed: the icon opens it)
+        return false;                                           // the client has no window of this name
+    }
+
+    static void MenuCreated(UIMainCenterNew __0, FeatureItemVo __2)
+    {
+        if (__2 == null || __2.ItemID != ITEM)
+            return;
+        iconSet = false;                                        // pictures and look again at the next look (the menu holds the item by then)
+        iconOpen = null;
+        iconMissing = false;
+        nextIcon = 0f;
+        try
+        {
+            // (2026-12-15) the setting off: hidden as it is made (CreateMenuItem has put it into MenuItemDic already), so that ShowMenuList's
+            // closing RefreshMenuItems and the column skip it: no flash
+            GameObject go = null;
+            if (!PanelSettings.Flag(SETTING, true) && __0 != null && __0.MenuItemDic != null && __0.MenuItemDic.TryGetValue(ITEM, out go) && go != null)
+                go.SetActive(false);
+        }
+        catch (Exception e)
+        {
+            if (said++ < 8)
+                Log?.LogWarning("target window: menu icon made: " + e.Message);
+        }
+    }
+
+    static void MenuTitle(string __0, ref string __result)
+    {
+        if (__0 == TITLE_KEY)
+            __result = Lang.L("Target", "Цель");
+    }
+
+    // close: folded into the icon (while shown: shrinking toward it first); open: back at its place, out of the icon as it shows.
+    // (2026-12-15, review F1) no icon in the client's menu: the close button hides it until the next login and keeps nothing
+    static void Fold(bool close, string by)
+    {
+        try
+        {
+            float now = HudKit.Now();
+            if (close)
+            {
+                if (IconObject(MainCenter()) == null)
+                {
+                    closedAt = HudKit.Logins;
+                    unfoldDue = false;
+                    Show(false);
+                    Log?.LogInfo("target window: no menu icon: hidden until the next login (" + by + ")");
+                    return;
+                }
+                if (closed)
+                    return;
+                SetClosed(true);
+                nextIcon = 0f;                                  // the icon's look at once
+                unfoldDue = false;
+                if (shown && FoldStart(true, now))
+                    Log?.LogInfo("target window: folds into its menu icon (" + by + ")");
+                else
+                {
+                    Show(false);
+                    Log?.LogInfo("target window: closed into its menu icon (" + by + ")");
+                }
+            }
+            else
+            {
+                if (!closed && closedAt != HudKit.Logins)
+                    return;
+                closedAt = -1;
+                if (closed)
+                    SetClosed(false);
+                nextIcon = 0f;                                  // the icon's look at once
+                if (foldAt >= 0f)
+                    FoldReset();                                // opened again while it folded: back at once
+                unfoldDue = !shown;
+                unfoldUntil = now + 1.5f;
+                dirty = true;                                   // shown at the next look
+                Log?.LogInfo("target window: opened (" + by + ")");
+            }
+        }
+        catch (Exception e)
+        {
+            Log?.LogWarning("target window: " + by + ": " + e.Message);
+        }
+    }
+
+    // (2026-12-15) closed or open kept in BepInEx/openorbit/target_window_closed.txt (HudKit's rule: the plugin's own files, not PlayerPrefs,
+    // which are the real game's too and shared by every client copy and the live checks)
+    static void SetClosed(bool v)
+    {
+        closed = v;
+        try
+        {
+            string dir = Path.Combine(Paths.BepInExRootPath, "openorbit");
+            Directory.CreateDirectory(dir);
+            File.WriteAllText(Path.Combine(dir, CLOSED_FILE), v ? "1" : "0");
+        }
+        catch (Exception e)
+        {
+            Log?.LogWarning("target window: the closed state was not kept: " + e.Message);
+        }
+    }
+
+    static UIMainCenterNew MainCenter()
+    {
+        var zone = Game.ZoneScene;
+        var ui = zone != null ? zone.GetComponent<UIComponent>() : null;
+        if (ui == null || ui.AllWindowsDic == null)
+            return null;
+        UIBaseWindow bw = null;
+        if (!ui.AllWindowsDic.TryGetValue((int)WindowId.WindowIDMainCenterNew, out bw) || bw == null)
+            return null;
+        return bw.GetComponent<UIMainCenterNew>();
+    }
+
+    static GameObject IconObject(UIMainCenterNew mc)
+    {
+        GameObject go = null;
+        if (mc == null || mc.MenuItemDic == null || !mc.MenuItemDic.TryGetValue(ITEM, out go) || go == null)
+            return null;
+        return go;
+    }
+
+    // (2026-12-15) a menu the client has built: one of its items alive (not only the destroyed ones of a menu being built anew)
+    static bool MenuBuilt(UIMainCenterNew mc)
+    {
+        foreach (var kv in mc.MenuItemDic)
+            if (kv.Value != null)
+                return true;
+        return false;
+    }
+
+    // the icon (every 2 s, at once after a change): the client makes it with its menu (Inject: always visible to the client); shown while the
+    // setting is on, hidden while it is off (the client's layout and the column then close up, on again they take it back as the column's
+    // last); its pictures and the client's look of an open (lit) or closed window, given again when the client changed it (not while the
+    // mouse is on it: the client's own hover look stays then). (2026-12-15) A menu built without the item: iconMissing (closed hides nothing)
+    static void IconCheck(float now)
+    {
+        if (now < nextIcon)
+            return;
+        nextIcon = now + (iconSet ? 2f : 1f);
+        try
+        {
+            var mc = MainCenter();
+            if (mc == null || mc.MenuItemDic == null)
+                return;
+            var go = IconObject(mc);
+            iconMissing = go == null && MenuBuilt(mc);                  // the client built its menu without the item
+            if (go == null)
+            {
+                if (iconMissing && !iconSaid)
+                {
+                    iconSaid = true;
+                    Log?.LogInfo("target window: no menu icon (the client's menu has no target_window item): its close button hides it until the next login");
+                }
+                return;
+            }
+            if (go.activeSelf != on)
+            {
+                go.SetActive(on);
+                Log?.LogInfo("target window: menu icon " + (on ? "shown" : "hidden") + " (panel setting)");
+                var bar = mc.TopLeftBar;
+                if (bar != null)
+                    bar.RefreshMenuItems();                     // the client lays out the active items only; then MenuColumn's postfix closes
+                                                                // the column up or puts the icon back as its last
+            }
+            if (!on)
+                return;
+            bool open = !closed && closedAt != HudKit.Logins, had = iconSet;
+            iconSet = MenuIcon.Fix(go, ITEM, open, iconOpen != open || !Hovered(go));
+            iconOpen = open;
+            if (iconSet && !had)
+                Log?.LogInfo("target window: menu icon like the others");
+        }
+        catch (Exception e)
+        {
+            if (said++ < 8)
+                Log?.LogWarning("target window: menu icon: " + e.Message);
+        }
+    }
+
+    static bool Hovered(GameObject go)
+    {
+        var rt = go.transform.TryCast<RectTransform>();
+        return rt != null && HudKit.Over(rt, HudKit.Cam(rt));
+    }
+
+    // the icon's centre on the window's canvas (world); false when it is not on the screen (no item, hidden, the menu hidden)
+    static bool IconPoint(out Vector3 w)
+    {
+        w = default;
+        var go = IconObject(MainCenter());
+        if (go == null || !go.activeInHierarchy || (object)parentRt == null)
+            return false;
+        var rt = go.transform.TryCast<RectTransform>();
+        if (rt == null)
+            return false;
+        var r = rt.rect;
+        var c = rt.TransformPoint(new Vector3(r.x + r.width * 0.5f, r.y + r.height * 0.5f, 0f));
+        var screen = RectTransformUtility.WorldToScreenPoint(HudKit.Cam(rt), c);
+        return RectTransformUtility.ScreenPointToWorldPointInRectangle(parentRt, screen, cam, out w);
+    }
+
+    static Vector3 Centre()
+    {
+        var r = root.rect;
+        return root.TransformPoint(new Vector3(r.x + r.width * 0.5f, r.y + r.height * 0.5f, 0f));
+    }
+
+    static bool FoldStart(bool into, float now)
+    {
+        if ((object)root == null || !IconPoint(out var icon))
+            return false;
+        FoldReset();
+        folding = into;
+        foldPlace = root.anchoredPosition;
+        foldFrom = Centre();
+        foldTo = icon;
+        foldAt = now;
+        dragging = false;
+        FoldStep(now);
+        return true;
+    }
+
+    // one frame of the fold: k = 0 at its place and size, 1 at the icon's centre, FOLD_SCALE of its size and faded (the root alone moves
+    // and scales: its pivot and anchors stay, its place is given back at the end)
+    static void FoldStep(float now)
+    {
+        float t = Math.Clamp((now - foldAt) / FOLD, 0f, 1f);
+        float e = t * t * (3f - 2f * t);
+        float k = folding ? e : 1f - e;
+        float s = 1f + (FOLD_SCALE - 1f) * k;
+        root.localScale = new Vector3(s, s, 1f);
+        var have = Centre();
+        var p = root.position;
+        root.position = new Vector3(p.x + foldFrom.x + (foldTo.x - foldFrom.x) * k - have.x, p.y + foldFrom.y + (foldTo.y - foldFrom.y) * k - have.y,
+                                    p.z + foldFrom.z + (foldTo.z - foldFrom.z) * k - have.z);
+        if ((object)group != null)
+            group.alpha = 1f - 0.7f * k;
+        if (t >= 1f)
+        {
+            bool into = folding;
+            FoldReset();
+            if (into)
+                Show(false);
+        }
+    }
+
+    static void FoldReset()
+    {
+        if (foldAt < 0f)
+            return;
+        foldAt = -1f;
+        if ((object)root != null)
+        {
+            root.localScale = new Vector3(1f, 1f, 1f);
+            root.anchoredPosition = foldPlace;
+        }
+        if ((object)group != null)
+            group.alpha = 1f;
+    }
+
     // ------------------------------------------------------------ LiveCheck
+    // (2026-12-15) open, closed into its menu icon (kept in CLOSED_FILE), or hidden until the next login (its close button with no icon)
+    static string State() => closedAt == HudKit.Logins ? "hidden until the next login (no menu icon)"
+        : closed ? (iconMissing ? "closed, but shown: no menu icon" : "closed (in its menu icon)") : "open";
+
     internal static string Report()
     {
         if (root == null)
-            return $"setting {(on ? "on" : "off")}, not built, closed at login {closedAt} (now {HudKit.Logins})";
+            return $"setting {(on ? "on" : "off")}, not built, {State()}, {IconReport()}";
         var b = new System.Text.StringBuilder();
-        b.Append($"setting {(on ? "on" : "off")}, shown {shown}{(closedAt == HudKit.Logins ? $" (closed at login {closedAt})" : "")}, at {root.anchoredPosition}, target '{curName}' ({(curNpc ? "alien" : curBuild != null ? "station" : curUnit != null ? "ship" : "none")})");
+        b.Append($"setting {(on ? "on" : "off")}, shown {shown}{(closed || closedAt == HudKit.Logins ? " (" + State() + ")" : "")}{(foldAt >= 0f ? (folding ? ", folding into its icon" : ", unfolding") : "")}, at {root.anchoredPosition}, target '{curName}' ({(curNpc ? "alien" : curBuild != null ? "station" : curUnit != null ? "ship" : "none")})");
         b.Append(titleText != null ? $", title '{titleText.text}'" : "");
         b.Append(emptyText != null && emptyText.gameObject.activeSelf ? $", empty text '{emptyText.text}'" : "");
         for (int i = 0; i < 3; i++)
@@ -959,10 +1375,47 @@ public class TargetWindow : MonoBehaviour
                 b.Append($", bar{i} {(bars[i].Go.activeInHierarchy ? "'" + bars[i].Label.text + "' fill " + bars[i].Fill.sizeDelta.x.ToString("0.#") + " of " + (BAR_W - 2) : "hidden")}");
         b.Append(frames != null ? $", portrait frames {frames.Key} x{frames.Sprites.Length} at {frame}" : icon != null ? ", portrait icon " + icon.name : ", no portrait");
         b.Append($"{(portraitDue ? " (a load still refused)" : "")}, retried {portraitTries}x, frame sets {frameSets.Count} (map epoch {seenEpoch})");
+        b.Append(", " + IconReport());
         return b.ToString();
     }
 
-    // what the close button does (LiveCheck: without real input; the panel setting off and on brings it back)
+    // (2026-12-14) its menu icon: shown or hidden, where, the look (open = lit), whose pictures; (2026-12-15) the closed file's text (the
+    // plugin's own item, the left column's last: MenuColumn.Report)
+    internal static string IconReport()
+    {
+        try
+        {
+            string file = ", closed file '" + (HudKit.ReadText(CLOSED_FILE) ?? "none") + "'";
+            var go = IconObject(MainCenter());
+            if (go == null)
+                return (iconMissing ? "menu icon none (the client's menu was built without it)" : "menu icon none") + file;
+            var rt = go.transform.TryCast<RectTransform>();
+            var lit = go.transform.Find("icon");
+            var parent = go.transform.parent;
+            return $"menu icon {(go.activeInHierarchy ? "shown" : "hidden")} at {(rt != null ? rt.anchoredPosition.ToString() : "?")} in {(parent != null ? parent.name : "-")}, look {(lit != null && lit.gameObject.activeSelf ? "open (lit)" : "closed")}, pictures {(iconSet ? "ours" : "not yet")}{file}";
+        }
+        catch (Exception e)
+        {
+            return "menu icon ? " + e.Message;
+        }
+    }
+
+    // its tooltip as the client makes it (FeatureItemVo.ToolTip -> LocalizationManager)
+    internal static string IconTip()
+    {
+        try
+        {
+            var vo = FeatureMenuHelper.GetFeatureItemById(ITEM);
+            return vo != null ? vo.ToolTip : "(no item)";
+        }
+        catch (Exception e)
+        {
+            return "? " + e.Message;
+        }
+    }
+
+    // what the close button does (LiveCheck: without real input; since 2026-12-14 it folds the window into its menu icon, 2026-12-15: with
+    // no icon in the menu it hides the window until the next login)
     internal static void TestClose()
     {
         if (close != null)
@@ -976,7 +1429,8 @@ public class TargetWindow : MonoBehaviour
     // by HudKit.V2; the same float steps as before, so the same bytes
     static class Art
     {
-        // every picture of the window (HudKit.PaintAhead runs this in its ahead mode: the painters go to the worker)
+        // every picture of the window (HudKit.PaintAhead runs this in its ahead mode: the painters go to the worker); (2026-12-15) the menu
+        // icon's two too (MenuIcon asks for them when the client makes the item)
         internal static void All()
         {
             Chrome();
@@ -986,6 +1440,8 @@ public class TargetWindow : MonoBehaviour
             Close(2);
             PortraitBox();
             BarBack();
+            MenuIcon(false);
+            MenuIcon(true);
         }
 
         // the window: title band (#16262F, lighter toward its slanted top right), body #0C1218 at 0.902 with faint scan lines, a 16-unit
@@ -1083,6 +1539,32 @@ public class TargetWindow : MonoBehaviour
                 var dc = Lerp(hot, red, Math.Clamp((float)Math.Sqrt((dx + 1) * (dx + 1) + (dy + 1) * (dy + 1)) / 3.6f, 0f, 1f));
                 c = HudKit.Over(c, dc, dot);
                 return c;
+            }, default);
+        }
+
+        // (2026-12-14) the top menu's crosshair, 38 x 38 units painted at 2x (76 x 76 like the client's pictograms, the picture in the
+        // middle, the rest clear): a ring, four ticks out of it and a dot; normal (the item's 'open' child) all in the client's pictogram
+        // blue #6B97A7 (measured on its icons), lit (the 'icon' child: hover, window open) white with the title crosshair's red dot
+        internal static Sprite MenuIcon(bool lit)
+        {
+            const int S = 2;
+            const float PX = 1f / S, C = 19f, RING = 6.0f, HALF = 1.0f, TICK0 = 8.2f, TICK1 = 11.2f, DOT = 2.4f;   // about 22 units across, as theirs
+            var line = lit ? HudKit.C(0xFFFFFF) : HudKit.C(0x6B97A7);
+            var red = lit ? HudKit.C(0xE0413A) : HudKit.C(0x6B97A7);
+            var hot = lit ? HudKit.C(0xFF9A88) : HudKit.C(0x6B97A7);
+            return HudKit.Make(lit ? "target_menu_lit" : "target_menu", 38, 38, S, (x, y) =>
+            {
+                float dx = x - C, dy = y - C, r = (float)Math.Sqrt(dx * dx + dy * dy);
+                var c = default(Color32);                         // (0, 0, 0, 0)
+                c = HudKit.Over(c, line, Math.Clamp(0.5f - (Math.Abs(r - RING) - HALF) / PX, 0f, 1f));
+                float ax = Math.Abs(dx), ay = Math.Abs(dy);
+                float along = ax < ay ? ay : ax, edge = ax < ay ? ax : ay;   // the nearer axis: a tick along it
+                float tick = Math.Clamp(0.5f - (edge - HALF) / PX, 0f, 1f) * Math.Clamp(0.5f + (along - TICK0) / PX, 0f, 1f)
+                             * Math.Clamp(0.5f + (TICK1 - along) / PX, 0f, 1f);
+                c = HudKit.Over(c, line, tick);
+                float d = Math.Clamp(0.5f - (r - DOT) / PX, 0f, 1f);
+                var dc = Lerp(hot, red, Math.Clamp((float)Math.Sqrt((dx + 0.8f) * (dx + 0.8f) + (dy + 0.8f) * (dy + 0.8f)) / DOT, 0f, 1f));
+                return HudKit.Over(c, dc, d);
             }, default);
         }
 

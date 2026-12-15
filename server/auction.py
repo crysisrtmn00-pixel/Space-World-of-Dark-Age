@@ -1,7 +1,10 @@
 """Local auction (roadmap stage 10; the client's Auction* messages and UIAuction window).
 
 Lots come from the list in the save (data/social.json, tools/social.py): hourly, daily and weekly; bids in credits, instant buy
-in uridium. Period end: hourly at minute 30 of every hour, daily 22:30 UTC, weekly Sunday 22:30 UTC (the remaining times in the save).
+in uridium. Period end: the panel's Game Settings > Auction (settings.py auction_hour_end / auction_day_end / auction_week_end, minutes
+after the start of the UTC hour, day and week; user request 2026-12-15); their defaults are the game's values, minute 30 of every hour,
+22:30 UTC and Sunday 22:30 UTC (data/social.json end_time is only their reference and is no longer read). A change applies at once:
+every running bid moves to the end of its period under the new times (move_bids, reschedule) and nothing is refunded or lost.
   AuctionListRequest          -> AuctionListCommand {hour/day/weekSubSec, auctionList, myBidList, historyList}
   AuctionBidRequest {lootId, type, price}  -> AuctionBidCommand {success, myBid, curBid, stack} + list + currency
       at least 10,000 credits, higher than the top bid and at least 10,000 more than the previous bid ("auction_bid_minBid_not_reached");
@@ -54,7 +57,8 @@ def refresh():
         LOTS.update({(l[2], l[0]): {'loot': l[0], 'group': l[1], 'type': l[2], 'count': l[3], 'instant': l[4], 'price': l[5]} for l in new_})
 REQUESTS = {'AuctionListRequest', 'AuctionBidRequest', 'AuctionQuickBuyRequest', 'GetNamFIagRequest', 'UpdateNamFIagRequest',
             'AuctionTestRequest'}
-B = D['end_time']
+END_KEY = {'hour': 'auction_hour_end', 'day': 'auction_day_end', 'week': 'auction_week_end'}   # settings.py, minutes
+WEEK_START = 4 * 86400            # 1970-01-05 00:00 UTC, a Monday: the weekly end counts from Monday 00:00 UTC
 
 
 def mod(_cls, **f):
@@ -62,20 +66,90 @@ def mod(_cls, **f):
     return f
 
 
+# the groups the client knows (its auction_filter_<group> texts: the window's "Type" column; user report 2026-12-15: the column was empty
+# for the Dark Age world's 'other', 'equipment' and 'drone' lots)
+CLIENT_GROUPS = ('battery', 'booster', 'extra', 'generator', 'module', 'rocket', 'ship', 'shipdesign', 'special', 'weapon')
+_GROUP_PREFIX = (('ammunition_laser_', 'battery'), ('ammunition_rocket', 'rocket'), ('ammunition_mine_', 'rocket'),
+                 ('equipment_extra_', 'extra'), ('equipment_generator_', 'generator'), ('equipment_weapon_', 'weapon'),
+                 ('module_', 'module'), ('equipment_shipupgrade_', 'module'), ('booster_', 'booster'))
+
+
+def client_group(loot, group):
+    """The lot's group as the client shows it: its own if the client knows it (CLIENT_GROUPS), else by the item's id ('special' for
+    anything else). Only for what is sent (Auction.data, list_cmd's history): the lots, records and bots keep their groups. The World
+    Editor stores new lots with the same mapping (world_editor.js weAuction groupOf)."""
+    if group in CLIENT_GROUPS:
+        return group
+    loot = str(loot or '')
+    for prefix, g in _GROUP_PREFIX:
+        if loot.startswith(prefix):
+            return g
+    if loot.startswith('ship_'):
+        return 'shipdesign' if '_design_' in loot else 'ship'
+    return 'special'
+
+
+def schedule():
+    """The panel's end times (settings.py auction_hour_end / auction_day_end / auction_week_end, minutes) -> (hour, day, week)."""
+    return tuple(int(SET.get(END_KEY[k])) for k in ('hour', 'day', 'week'))
+
+
 def period_end(kind, now):
-    """End moment of the period (UTC seconds)."""
+    """End moment of the period (UTC seconds): the first moment after now that is the panel's end time (minutes after the start of the
+    UTC hour, day or week; game values minute 30, 22:30 UTC, Sunday 22:30 UTC)."""
     t = int(now)
-    if kind == 'hour':
-        end = t - t % 3600 + B['hour_min'] * 60
-        return end if end > t else end + 3600
-    end = t - t % 86400 + B['day_sec']
-    if end <= t:
-        end += 86400
-    if kind == 'day':
-        return end
-    while time.gmtime(end).tm_wday != B['weekday']:
-        end += 86400
-    return end
+    span = SPAN[kind]
+    off = int(SET.get(END_KEY[kind])) * 60 % span
+    return t - (t - (WEEK_START if kind == 'week' else 0) - off) % span + span
+
+
+def move_bids(bids, now, ends=None):
+    """Running bids (end_time after now) whose end is not their period's end under the current end times: the end times were changed
+    in the panel while they ran (or while the game was closed) -> moved to the end of the running period; 'from' keeps the period's first
+    end (the virtual rival's plan, rival()). A record is replaced whole, never a key added (other threads iterate and dump these dicts),
+    and only while it is still the one read (a bid placed meanwhile stays). -> how many moved."""
+    ends = ends or {k: period_end(k, now) for k in SPAN}
+    n = 0
+    for key, b in list(bids.items()):
+        kind = key.split('|', 1)[0]
+        e = ends.get(kind)
+        if e is None or not b or b.get('end_time') is None or b['end_time'] <= now or b['end_time'] == e:
+            continue
+        if period_end(kind, b['end_time'] - 1) == b['end_time']:
+            continue        # an end of the current times (a later period's bid, placed after this caller's 'now'): it stays
+        moved = dict(b, end_time=e, **{'from': b.get('from', b['end_time'])})
+        if bids.get(key) is not b:
+            continue
+        bids[key] = moved
+        n += 1
+    return n
+
+
+_MOVED = {'sig': None}            # the end times every running bid on the server was last moved to (reschedule)
+
+
+def reschedule(now):
+    """Once after each change of the end times (and at the first call after the start): every running bid on the server, the players'
+    and the bots', moves to the new end at the same moment (move_bids), so the bidders of a period stay in one period -> how many
+    records moved. Never called while LOCK is held; no profile locks (move_bids replaces records whole)."""
+    sig = schedule()
+    if _MOVED['sig'] == sig:
+        return 0
+    import community as TP
+    ends = {k: period_end(k, now) for k in SPAN}
+    n = 0
+    with LOCK:
+        if _MOVED['sig'] == sig:
+            return 0
+        for uid, name, prof, rec in TP.auction_records():
+            bs = (rec or {}).get('bids')
+            if bs and move_bids(bs, now, ends):
+                n += 1
+                if prof is not None:
+                    prof.dirty = True
+        _MOVED['sig'] = sig
+        _INDEX['t'] = -1e9
+    return n
 
 
 R = D['rivals']
@@ -188,7 +262,8 @@ def rival(lot, end, now, bid=None, level=None):
     """The rival's bid at moment `now` -> (bid, name, id); (0, '', 0) if there is no rival. bid: the player's bid in this period
     {'bid', 'time'}: a Timid/Moderate rival freezes at that moment, a Competitive/Aggressive one answers after a reaction time."""
     level = rival_level() if level is None else level
-    pl = plan(lot, end, level) if level else None
+    # a bid moved to a new end (move_bids): the rival keeps the plan it had for the period ('from', the period's first end)
+    pl = plan(lot, (bid or {}).get('from', (bid or {}).get('end_time', end)), level) if level else None
     if not pl:
         return 0, '', 0
     at = lambda t: max([a for s, a in pl['steps'] if s <= t], default=0)
@@ -218,6 +293,7 @@ class Auction:
         self.p, self.log = profile, log
         self.m = None
         self.mailer = None
+        self.sig = None                  # the end times (schedule()) at this session's last auto(): a change sends the client a new list
         with self.p.lock:
             d = self.p.d.setdefault('auction', {})
             d.setdefault('bids', {})
@@ -232,9 +308,11 @@ class Auction:
         return self.p.d['auction']
 
     def bid_rec(self, lot, now):
-        """The player's bid record in this period {'bid', 'end_time', 'time'} or None."""
+        """The player's bid record in this period {'bid', 'end_time', 'time'(, 'from')} or None."""
         b = self.d['bids'].get('%s|%s' % (lot['type'], lot['loot']))
-        return b if b and b['end_time'] == period_end(lot['type'], now) else None
+        # running = this period's: also a bid not yet moved to the panel's new end time (move_bids), so a bid placed in that moment
+        # raises it instead of replacing it (end_time == period_end until 2026-12-15: the same under unchanged end times)
+        return b if b and b['end_time'] > now else None
 
     def bid_of(self, lot, now):
         b = self.bid_rec(lot, now)
@@ -270,11 +348,11 @@ class Auction:
         pl = self.p.d['pilot']
         return mod('AuctionDataCommand', instantBuy=lot['instant'], price=self.unit_price(lot), highestBid=max(mine, riv),
                    highestBidderName=pl.get('userName', '') if lead else GL.shown(rname), id=lot['loot'], myBid=mine, type=lot['type'],
-                   highestBidderId=self.p.user_id if lead else rid, group=lot['group'], amount=lot['count'])
+                   highestBidderId=self.p.user_id if lead else rid, group=client_group(lot['loot'], lot['group']), amount=lot['count'])
 
     def list_cmd(self, now=None):
         now = now or time.time()
-        hist = [mod('AuctionHistoryCommand', group=h['group'], winnerId=h['who'], currendBid=h['bid'], auctionStartTime=h['date'],
+        hist = [mod('AuctionHistoryCommand', group=client_group(h['loot'], h['group']), winnerId=h['who'], currendBid=h['bid'], auctionStartTime=h['date'],
                     lootId=h['loot'], type=h['type'], winnerName=GL.shown(h['name'])) for h in self.history(now)]
         return ('AuctionListCommand', {
             'weekSubSec': period_end('week', now) - int(now), 'hourSubSec': period_end('hour', now) - int(now),
@@ -368,8 +446,12 @@ class Auction:
         import inventory as INV
         if INV.spend(self.p, {'currency_credits': price - mine}, 'buy_SPECIAL', lot['loot']) is None:
             return fail('auction_bid_credits_to_little')
+        first = rec.get('from', rec['end_time']) if rec else None
         with self.p.lock:
-            self.d['bids']['%s|%s' % (lot['type'], lot['loot'])] = {'bid': price, 'end_time': end, 'time': int(now)}
+            new_ = {'bid': price, 'end_time': end, 'time': int(now)}
+            if first is not None and first != end:
+                new_['from'] = first                     # a period moved to the panel's new end time: the virtual rival keeps its plan
+            self.d['bids']['%s|%s' % (lot['type'], lot['loot'])] = new_
             if batch is None:
                 _INDEX['t'] = -1e9                       # the bots see the new bid at once
             else:
@@ -480,8 +562,13 @@ class Auction:
             if res and res[1].get('success'):
                 self.log('   auction auto bid: %s %d (maximum %d)' % (lot['loot'], price, r['maximum']))
                 msgs += self.event('auto_bid', lot, price=price) + [m for m in out if m is not res]
+        sig, last = schedule(), self.sig
+        self.sig = sig
         if batch.get('placed'):
             _INDEX['t'] = -1e9                           # the bots see the new bids at once
+        if batch.get('placed') or (last is not None and sig != last):
+            # also when the panel changed the end times: the open auction window's counters (the plugin's Auction patch sets them up
+            # again from every list) and the moved bids show at once, not at the old end
             msgs += [self.list_cmd(now), self.flag_cmd()]
         if (batch.get('placed') or batch.get('back')) and self.m:
             msgs += self.m.money_msgs()
@@ -517,6 +604,10 @@ class Auction:
     def settle(self, now=None):
         """Bids in ended periods: the won item is given; the credits of a bid outbid in a running period come back -> messages."""
         now = now or time.time()
+        reschedule(now)                       # the panel changed the end times: every running bid on the server moves to the new end
+        with self.p.lock:
+            if move_bids(self.d['bids'], now):         # this save's own, if the server-wide pass did not see it (loaded later)
+                self.p.dirty = True
         msgs, back = self.outbid(now)
         idx = []                     # (2026-12-13) one index of every bid for the ended periods (no bid joins an ended period), not one
                                      # scan per lot: 130 lots ended together on Sunday 22:30 UTC

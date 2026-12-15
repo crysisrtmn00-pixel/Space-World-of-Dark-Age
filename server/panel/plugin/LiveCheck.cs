@@ -37,8 +37,12 @@
 //   burst     "count" screenshots "every" s apart ("tag", "hide"), with the numbers seen and the selected target (Singularity on a module)
 // Checks of 2026-12-12 (the new HUD windows and the background life):
 //   twin      the Target window (TargetWindow.cs): the nearest alien selected without real input ("name", "frac"), its numbers against the
-//             unit's, the turning portrait, the close button, the panel setting target_window off (gone within a second) and on again
-//             (which must bring back the window closed with its button)
+//             unit's, the turning portrait, the close button (since 2026-12-14: folds it into its menu icon, a shot in the middle of the
+//             fold), the icon clicked through its Button (opens it again, unfolding; again: closes it), the panel setting target_window off
+//             (window and icon gone within a second) and on again (which must bring back both, the window open); (2026-12-15) the icon is
+//             the plugin's own item, the last of the left column: MenuColumn's report before the close button and after the setting is on
+//             again (its list ends with target_window); while the setting is off, the menu icons (target_window(hidden)) and the column's
+//             report (closed up without it)
 //   logwin    the Log tab (LogWindow.cs): its state and last rows, the drawer opened and closed, the setting log_window off and on ("toggle")
 //   gains     two fake gain bursts through the gain hook's own path (not given to the client), the strip counting and fading, the history
 //   lines     (2026-12-13) the client's own message lines below the Log tab (ClientLines.cs): three lines through the client's MessageHelper
@@ -417,24 +421,44 @@ public class LiveCheck : MonoBehaviour
     void HudWin1212(HashSet<string> only)
     {
         if (only.Contains("twin"))                       // the Target window: the nearest alien ("name": a text of its name; "frac") selected without real
-        {                                                // input, the window's numbers against the unit's, the turning portrait, the close button, the
-            string name = Arg("name", "");               // panel setting off (the window must be gone within a second) and on again
+        {                                                // input, the window's numbers against the unit's, the turning portrait, the close button and the
+            string name = Arg("name", "");               // menu icon (the left column's last), the panel setting off (window and icon gone) and on again
             steps.Add(() => { CloseOthers(); Log?.LogInfo("live check: twin before: " + TargetWindow.Report()); Shot("twin_before"); return 0.5f; });
             steps.Add(() => { ClickNpc(name, ArgF("frac", 0.3f)); return 2f; });
             steps.Add(() => { TargetReport("twin"); Bars("twin unit", SelectedShip()); Log?.LogInfo("live check: twin window: " + TargetWindow.Report()); Shot("twin_selected"); return 1.5f; });
             steps.Add(() => { Log?.LogInfo("live check: twin 1.5 s later (portrait turned): " + TargetWindow.Report()); Shot("twin_turned"); return 0.5f; });
-            steps.Add(() => { TargetWindow.TestClose(); return 1f; });
-            // (2026-12-13) not reopened by hand: the setting off and on again must bring back the window closed with its button
-            steps.Add(() => { Log?.LogInfo("live check: twin after its close button: " + TargetWindow.Report()); Shot("twin_closed"); return 1f; });
+            // (2026-12-14) the close button folds it into its menu icon; the icon opens it and closes it again; (2026-12-15) the icon the left
+            // column's last (MenuColumn's list ends with target_window)
+            steps.Add(() =>
+            {
+                Log?.LogInfo($"live check: twin icon before: {TargetWindow.IconReport()}, tooltip '{TargetWindow.IconTip()}'");
+                Log?.LogInfo("live check: " + MenuColumn.Report());
+                TargetWindow.TestClose();
+                return 0.1f;
+            });
+            steps.Add(() => { Log?.LogInfo("live check: twin folding: " + TargetWindow.Report()); Shot("twin_folding"); return 0.9f; });
+            steps.Add(() => { Log?.LogInfo("live check: twin after its close button: " + TargetWindow.Report()); Shot("twin_closed"); ItemClick("target_window"); return 0.1f; });
+            steps.Add(() => { Log?.LogInfo("live check: twin unfolding: " + TargetWindow.Report()); Shot("twin_unfolding"); return 0.9f; });
+            steps.Add(() => { Log?.LogInfo("live check: twin opened by its icon: " + TargetWindow.Report()); Shot("twin_icon_opened"); ItemClick("target_window"); return 1f; });
+            // not reopened by hand: the setting off and on again must bring back the window closed with its icon (open) and its icon
+            steps.Add(() => { Log?.LogInfo("live check: twin closed by its icon: " + TargetWindow.Report()); Shot("twin_icon_closed"); return 0.5f; });
             steps.Add(() => { Log?.LogInfo("live check: twin still closed: " + TargetWindow.Report() + "; setting now " + PanelSettings.Toggle(TargetWindow.SETTING, true)); return 1.6f; });
             steps.Add(() =>
             {
                 Log?.LogInfo($"live check: twin 1.6 s after the setting went off: {TargetWindow.Report()}, object left: {GameObject.Find("openorbit_target_window") != null}");
                 Shot("twin_off");
+                Icons();                                 // (2026-12-15) target_window(hidden); the column closed up without it
+                Log?.LogInfo("live check: " + MenuColumn.Report());
                 Log?.LogInfo("live check: twin setting now " + PanelSettings.Toggle(TargetWindow.SETTING, true));
                 return 2.5f;
             });
-            steps.Add(() => { Log?.LogInfo("live check: twin setting on again: " + TargetWindow.Report()); Shot("twin_on_again"); return 0.5f; });
+            steps.Add(() =>
+            {
+                Log?.LogInfo("live check: twin setting on again: " + TargetWindow.Report());
+                Log?.LogInfo("live check: " + MenuColumn.Report());   // (2026-12-15) the icon back as the column's last
+                Shot("twin_on_again");
+                return 0.5f;
+            });
         }
         if (only.Contains("logwin"))                     // the Log tab: its state and last rows, the drawer opened and closed, the setting off and on again
         {
