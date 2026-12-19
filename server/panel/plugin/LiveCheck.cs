@@ -23,11 +23,18 @@
 //   shop      the shop: the "tab" tab, the "loot" item (its tile scrolled into view), its total, one more, with "buy": "1" that amount
 //             bought (Buy, the confirmation's OK), then the booster tab (euro total, no subscription button)
 //   assembly  the Assembly window's Upgrade tab: the level line (upgrades to level 30, LegacyUpgrade.cs)
+//   disasm    (2026-12-18) the Assembly window's Disassembly tab (Disassembly.cs): the items listed, "loot" at "level" selected, its parts as
+//             the client computes them, the plugin's report; "dialog": "1" the client's confirmation, "go": "1" the request sent, the list again
 // Checks of 2026-11-28:
 //   coverage  the background's cover at the normal and the farthest zoom ("far" steps, 0 = normal only; "tag": a name): the main layer's
 //             screen part from Zoom and the bare clear colour's share along the edges, with a world picture (Coverage below)
-//   gg        the Galaxy Gates window: its 12th button (Hermes Gate, GateTwelve.cs), with "spin" its energy button on that gate
+//   gg        the Galaxy Gates window: its 12th button (Hermes Gate, GateTwelve.cs), with "spin" its energy button on that gate ("spin": n
+//             presses while the button is usable, then Kuiper / Hermes / Kuiper; each report has the generator line, 2026-12-18; since
+//             2026-12-19 also the Hermes gate data's names and the energy label, and at the end the window closed with its menu icon and
+//             the GG tokens watcher's state after it, "close": "0" leaves the window open)
 //   desc, lab, craft, text: the shop / hangar / clan / refinery texts, the refinery's Upgrade tab, an Assembly recipe, item texts
+//   clanlist  (2026-12-18) the clan window's Members (Map column) and Applications lists scrolled to the top / middle / bottom and swept
+//             top -> bottom in "sweep_sec" (frame times), ClanWindow.Report after each: rows, rows built, scrollbar
 //   big       numbers above 2,147,483,647 (BigNumbers.cs): the hero's shield as held and drawn, with "npc" an alien's bar, the ship,
 //             P.E.T., hangar and Skylab windows' texts; labnote: the refinery dialog's amount choices
 //   fx        the EMP, Smart Bomb and Insta-Shield effects on the hero drawn 2D and 3D (EffectStyle.cs); kami: the kamikaze key's request;
@@ -60,6 +67,11 @@
 //   perf      (changed) no screenshot inside its window any more (each is a 300-600 ms frame): perf_0 before it starts, the last one after
 //             its report, the ones between with the recording paused around them; "perf_shots": 0 = no screenshot at all. The perf,
 //             toggles and amb windows also log the garbage collections during them ("live check: gc in window ...", perf.json gc_*)
+// Check of 2026-12-18:
+//   achv      the pilot dossier's ДОСТИЖЕНИЯ (white squares on the user's screenshot): opened the client's way to its overview
+//             (UIAchievementGainSystem.ShowAchievementWindow, the completion popup's path), every picture of the achievements the client
+//             holds (owned, nearly reached, "my achievements"; list, tip and popup sizes) asked from the atlas like the client does, the
+//             names without a picture and the client's points total logged, a screenshot, the dossier closed again
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -70,7 +82,7 @@ using UnityEngine;
 
 namespace OpenOrbit;
 
-public class LiveCheck : MonoBehaviour
+public partial class LiveCheck : MonoBehaviour                // (2026-12-18) partial: the round's parts are in LiveCheck1218.cs
 {
     public LiveCheck(IntPtr p) : base(p) { }
 
@@ -411,10 +423,76 @@ public class LiveCheck : MonoBehaviour
             steps.Add(() => { MenuClick(WindowId.WindowIDNewHangar); return 3f; });
             steps.Add(() => { UIComponentSystem.CloseWindow(UI(), WindowId.WindowIDNewHangar); return 2f; });
         }
+        Round1218(only);                                 // (2026-12-18) deluxe, achvtab, profedit, chatlog, chatnick, fight (LiveCheck1218.cs)
         Fixes1127(only);
         Reports1208(only);
         HudWin1212(only);
+        Profile1218(only);
+        Dossier1219(only);                               // (2026-12-19) the dossier's PROFILE labels in 8 languages (LiveCheckDossier.cs)
         step = 0;
+    }
+
+    // ------------------------------------------------------------------ the pilot dossier 2026-12-18 (PilotProfile.cs; part only when named)
+    // "profile": the dossier (its Player info lines, the contact title, the avatar), then its EDIT PROFILE window (rows, hints, layout);
+    // "avatar": the path of a PNG / JPG uploaded through the plugin's own way (as after the file dialog), then the dossier again
+    void Profile1218(HashSet<string> only)
+    {
+        Profile1219(only);                               // (2026-12-19) profrich, profflag, profhints (LiveCheck1219.cs)
+        if (!only.Contains("profile"))
+            return;
+        steps.Add(() => { CloseOthers(); return 2f; });
+        steps.Add(() => { MenuClick(WindowId.WindowIDPilotSheet); return 5f; });
+        steps.Add(() => { ProfileReport("dossier"); Shot("profile_dossier"); return 1f; });
+        steps.Add(() =>
+        {
+            var v = Window<UIPilotSheet>(WindowId.WindowIDPilotSheet)?.View;
+            v?.EditProfileBtnButton?.onClick.Invoke();
+            Log?.LogInfo("live check: profile: EDIT PROFILE pressed " + (v != null));
+            return 4f;
+        });
+        steps.Add(() => { Log?.LogInfo("live check: profile: edit window open " + IsOpen(WindowId.WindowIDEditProfile) + ": " + PilotProfile.Report()); Shot("profile_edit"); return 1f; });
+        // the second show of the same window: the client's dropdown helper used to write its last rows into the profile here (E2)
+        steps.Add(() => { UIComponentSystem.CloseWindow(UI(), WindowId.WindowIDEditProfile); return 2f; });
+        steps.Add(() =>
+        {
+            Window<UIPilotSheet>(WindowId.WindowIDPilotSheet)?.View?.EditProfileBtnButton?.onClick.Invoke();
+            return 4f;
+        });
+        steps.Add(() => { Log?.LogInfo("live check: profile: edit window again " + IsOpen(WindowId.WindowIDEditProfile) + ": " + PilotProfile.Report()); Shot("profile_edit_again"); return 1f; });
+        string avatar = Arg("avatar");
+        if (avatar != null)
+        {
+            steps.Add(() => { PilotProfile.TestUpload(avatar); return 8f; });
+            steps.Add(() => { Log?.LogInfo("live check: profile: after the upload: " + PilotProfile.Report()); Shot("profile_avatar_saved"); return 1f; });
+            steps.Add(() => { UIComponentSystem.CloseWindow(UI(), WindowId.WindowIDEditProfile); return 2f; });
+            steps.Add(() =>
+            {
+                var s = Window<UIPilotSheet>(WindowId.WindowIDPilotSheet);
+                if (s != null)
+                    UIPilotSheetSystem.SwitchPage(s, "Profile");
+                return 4f;
+            });
+            steps.Add(() => { ProfileReport("dossier after the upload"); Shot("profile_dossier_avatar"); return 1f; });
+        }
+        steps.Add(() => { if (IsOpen(WindowId.WindowIDEditProfile)) UIComponentSystem.CloseWindow(UI(), WindowId.WindowIDEditProfile); return 1f; });
+        steps.Add(() => { MenuClick(WindowId.WindowIDPilotSheet); return 2f; });            // closed by its icon like a player
+    }
+
+    static void ProfileReport(string what)
+    {
+        var v = Window<UIPilotSheet>(WindowId.WindowIDPilotSheet)?.View;
+        if (v == null)
+        {
+            Log?.LogInfo("live check: profile: no dossier open");
+            return;
+        }
+        static string Tx(TMPro.TextMeshProUGUI t) => t != null ? t.text : "-";
+        var head = v.HeadIconImage != null ? v.HeadIconImage.sprite : null;
+        var tex = head != null ? head.texture : null;
+        Log?.LogInfo($"live check: profile {what}: country '{Tx(v.CountryDescTextMeshProUGUI)}', city '{Tx(v.CityDescTextMeshProUGUI)}', " +
+                     $"age '{Tx(v.AgeDescTextMeshProUGUI)}', gender '{Tx(v.GenderDescTextMeshProUGUI)}', interests '{Tx(v.InterestsDescTextMeshProUGUI)}', " +
+                     $"contact '{Tx(v.ContactTitleTextMeshProUGUI)}' '{Tx(v.ContactDescTextMeshProUGUI)}', head picture " +
+                     (tex != null ? $"{tex.width}x{tex.height}" : "none") + "; " + PilotProfile.Report());
     }
 
     // ------------------------------------------------------------------ the new HUD windows 2026-12-12 (TargetWindow.cs, LogWindow.cs; parts only when named)
@@ -534,6 +612,12 @@ public class LiveCheck : MonoBehaviour
             steps.Add(() => { Texts("pet window", Window<UIPet>(WindowId.WindowIDPet)?.View?.UITransform); Log?.LogInfo("live check: petwin: " + PetPicture()); Shot("pet_window"); return 1f; });
             steps.Add(() => { if (clicked) MenuClick(WindowId.WindowIDPet); return 2f; });
         }
+        if (only.Contains("achv"))                       // (2026-12-18) the pilot dossier's ДОСТИЖЕНИЯ overview: every achievement picture the
+        {                                                // client holds asked from its atlas, the missing names, the points total, a screenshot
+            steps.Add(() => { UIAchievementGainSystem.ShowAchievementWindow(); return 6f; });
+            steps.Add(() => { Log?.LogInfo("live check: achv: " + AchievementPictures()); Shot("achv_overview"); return 1f; });
+            steps.Add(() => { MenuClick(WindowId.WindowIDPilotSheet); return 3f; });
+        }
         if (only.Contains("upglaser"))                   // (2026-12-08 "проверь улучшение лазеров ... до макс лвла") the Assembly's Upgrade tab with a
         {                                                // laser "loot" at upgrade level "level" selected; "build": "1" upgrades it one level like the
             string loot = Arg("loot", "equipment_weapon_laser_lf-4");     // Build button, then Collect; texts, state and screenshots
@@ -612,6 +696,112 @@ public class LiveCheck : MonoBehaviour
                     if (uv != null)
                         UpgradeViewSystem.HandleCollectClicked(uv);
                     Log?.LogInfo("live check: upglaser " + tag + ": Collect clicked");
+                    return 5f;
+                });
+                steps.Add(find);
+                steps.Add(select);
+                steps.Add(() => { look("after"); return 1f; });
+            }
+            steps.Add(() => { MenuClick(WindowId.WindowIDAssembly); return 3f; });
+        }
+        if (only.Contains("disasm"))                     // (2026-12-18, «Разборка» was empty) the Assembly's Disassembly tab (Disassembly.cs): the items it
+        {                                                // lists, an item "loot" at upgrade level "level" (-1: any) selected, its returns and fee as the
+            string loot = Arg("loot", "equipment_weapon_laser_lf-3");     // client computes them; "dialog": "1" opens the client's confirmation
+            int want = (int)ArgF("level", -1);                            // (HandleBuildClicked), "go": "1" sends the DisassemblyRequest its OK
+            bool dialog = Arg("dialog", "0") == "1", go = Arg("go", "0") == "1";      // sends, then the list again
+            string tag = loot.Substring(loot.LastIndexOf('_') + 1) + "_" + (want < 0 ? "any" : want.ToString());
+            UpgradeTypeModel type = null;
+            UpgradeRecipeItemPair pair = null;
+            int typeAt = -1, pairAt = -1;
+            steps.Add(() => { CloseOthers(); MenuClick(WindowId.WindowIDAssembly); return 7f; });
+            steps.Add(() => { var t = Window<UIAssembly>(WindowId.WindowIDAssembly)?.View?.TabDisassemblyToggle; if (t != null) t.isOn = true; return 5f; });
+            Func<float> find = () =>
+            {
+                type = null; pair = null;
+                var dv = Window<UIAssembly>(WindowId.WindowIDAssembly)?.DisassemblyView;
+                var types = dv?._vectorCollection;
+                var seen = new List<string>();
+                int listed = 0;
+                if (types != null)
+                    for (int i = 0; i < types.Count; i++)
+                    {
+                        var list = types[i]?.TargetsLevelSorted;
+                        for (int j = 0; j < (list?.Count ?? 0); j++)
+                        {
+                            var it = list[j]?.Item;
+                            if (it == null)
+                                continue;
+                            listed++;
+                            if (it.LootID != loot)
+                                continue;
+                            seen.Add($"{it.ID}:{it.UpgradeLevel}");
+                            if (pair == null && (want < 0 || it.UpgradeLevel == want))
+                            {
+                                type = types[i]; pair = list[j]; typeAt = i; pairAt = j;
+                            }
+                        }
+                    }
+                Log?.LogInfo($"live check: disasm {tag}: {types?.Count ?? 0} classes, {listed} items listed; {loot} (id:level) [{string.Join(", ", seen)}]; " +
+                             (pair != null ? $"picked {pair.Item.ID} level {pair.Item.UpgradeLevel} (class {typeAt}, row {pairAt})" : "none at that level"));
+                Log?.LogInfo("live check: disasm " + DisassemblyTab.Report());
+                if (dv != null && type != null)
+                    DisassemblyViewSystem.TargetTypeSelectionChanged(dv, type, typeAt);
+                return 3f;
+            };
+            Func<float> select = () =>
+            {
+                var dv = Window<UIAssembly>(WindowId.WindowIDAssembly)?.DisassemblyView;
+                if (dv != null && pair != null)
+                {
+                    var go_ = dv.ItemPairs != null && pairAt < dv.ItemPairs.Count ? dv.ItemPairs[pairAt] : null;
+                    DisassemblyViewSystem.TargetSelectionChanged(dv, go_, pair);
+                }
+                return 4f;
+            };
+            Action<string> look = what =>
+            {
+                var dv = Window<UIAssembly>(WindowId.WindowIDAssembly)?.DisassemblyView;
+                var it = dv?._target?.Item;
+                var parts = new List<string>();
+                if (it != null && dv._currentRecipe != null)
+                {
+                    var ing = dv._currentRecipe.GetIngredients(it.UpgradeLevel - 1, it.UpgradeLevel);
+                    for (int i = 0; i < (ing?.Count ?? 0); i++)
+                        parts.Add($"{ing[i]?.LootId} {(ing[i]?.Total ?? 0):0}");
+                }
+                Log?.LogInfo($"live check: disasm {tag} {what}: selected {it?.LootID ?? "-"} id {it?.ID ?? 0} level {it?.UpgradeLevel ?? -1}, " +
+                             $"recipe {dv?._currentRecipe?.LootId ?? "-"}, parts (negative = back) [{string.Join(", ", parts)}]");
+                Texts("disasm " + what, Window<UIAssembly>(WindowId.WindowIDAssembly)?.View?.UITransform);
+                Shot($"disasm_{tag}_{what}");
+            };
+            steps.Add(find);
+            steps.Add(select);
+            steps.Add(() => { look("selected"); return 1f; });
+            if (dialog)
+                steps.Add(() =>
+                {
+                    var dv = Window<UIAssembly>(WindowId.WindowIDAssembly)?.DisassemblyView;
+                    if (dv != null)
+                        DisassemblyViewSystem.HandleBuildClicked(dv);
+                    Log?.LogInfo("live check: disasm " + tag + ": the build button's confirmation opened");
+                    return 2f;
+                });
+            if (dialog)
+                steps.Add(() => { Shot($"disasm_{tag}_dialog"); return 1f; });
+            if (go)
+            {
+                steps.Add(() =>
+                {
+                    var dv = Window<UIAssembly>(WindowId.WindowIDAssembly)?.DisassemblyView;
+                    var r = dv?._currentRecipe;
+                    var it = dv?._target?.Item;
+                    var zone = Game.ZoneScene;
+                    if (r != null && it != null && zone != null)
+                    {
+                        var request = new net.bigpoint.darkorbit.com.module.DisassemblyRequest(r.LootId, it.ID);
+                        NetConnectionHelper.SendMessage(zone, request.Cast<net.bigpoint.com.module.IModule>());
+                    }
+                    Log?.LogInfo($"live check: disasm {tag}: DisassemblyRequest sent for {it?.LootID ?? "-"} id {it?.ID ?? 0} ({r?.LootId ?? "-"})");
                     return 5f;
                 });
                 steps.Add(find);
@@ -810,6 +1000,35 @@ public class LiveCheck : MonoBehaviour
         return names.Count > 0 ? string.Join(", ", names) : "no pet_level picture";
     }
 
+    // (2026-12-18) the pictures of every achievement the client holds (AchievementData: owned, nearly reached, the "my achievements" rows),
+    // each in the list, tip and popup size (Icon63X63, Icon150X150, <LevelID>_30x30), asked from the AchievementIcon atlas the client's way
+    // (IconHelper.LoadIconSprite, MissingIcons' aliases included): the names without a picture (white squares) and the points total
+    static string AchievementPictures()
+    {
+        int asked = 0;
+        var missing = new SortedSet<string>(StringComparer.Ordinal);
+        var counts = new List<string>();
+        foreach (var (label, list) in new[] { ("owned", AchievementData.OwnedAchievements), ("nearly", AchievementData.NearlyReachedAchievementInfo),
+                                              ("my", AchievementData.MyAchievementInfos) })
+        {
+            counts.Add($"{label} {(list == null ? -1 : list.Count)}");
+            for (int i = 0; list != null && i < list.Count; i++)
+            {
+                var info = list[i];
+                if (info == null)
+                    continue;
+                foreach (var name in new[] { info.Icon63X63, info.Icon150X150, info.LevelID + "_30x30" })
+                {
+                    asked++;
+                    if (string.IsNullOrEmpty(name) || IconHelper.LoadIconSprite("AchievementIcon", name) == null)
+                        missing.Add(name ?? "(none)");
+                }
+            }
+        }
+        return $"{string.Join(", ", counts)}; pictures asked {asked}, without a picture {missing.Count}"
+            + (missing.Count > 0 ? ": " + string.Join(", ", missing) : "") + $"; points {AchievementData.MyTotalPoints}";
+    }
+
     // ------------------------------------------------------------------ the 2026-11-27 client fixes (parts only when named)
     // every non-ASCII letter bot names are decorated with (bot/name_style.py: wraps, suffixes, separators, look-alikes, small caps, Cyrillic)
     const string NAME_CHARS = "¢¥«®°»ÇÐ×ØøĐĢĦĶĸŁłŞŠŦŹƬɢɪɴʀʏʙʜʟ˘ΔΘΙΛΞΣαβεηιρσυωИЦШЯабвгдежзийклмнопрстуфхцчшщюяёєѕ٠ᴀᴄᴅᴇᴊᴋᴍᴏᴘᴛᴜᴠᴡᴢᴹᵀ†•ℓ™★☆　「」【】ッツㅤ亗彡ꜰꜱ";
@@ -861,11 +1080,29 @@ public class LiveCheck : MonoBehaviour
             steps.Add(() => { GgReport("12th button"); Shot("gg_hermes"); return 1f; });
             if (Arg("spin") != null)                    // the window's energy button on the 12th gate (spins with the window's amount)
             {
-                steps.Add(() => { UIGalaxyGatesSystem.OnClickEnergy(Window<UIGalaxyGates>(WindowId.WindowIDGalaxyGates)); Log?.LogInfo("live check: gg: energy button"); return 5f; });
-                steps.Add(() => { GgReport("after a spin"); Shot("gg_hermes_spin"); return 1f; });
+                // (2026-12-18) "spin": n presses, each only while the button is usable as a player's click would be (the button went grey
+                // after the first spin that found a part); then the gate shown before (Kuiper) and Hermes again: their own multipliers
+                int spins = Math.Max(1, (int)ArgF("spin", 1));
+                for (int i = 1; i <= spins; i++)
+                {
+                    int k = i;
+                    steps.Add(() => { GgEnergy(k); return 5f; });
+                    steps.Add(() => { GgReport("after spin " + k); if (k == 1 || k == spins) Shot("gg_hermes_spin" + k); return 1f; });
+                }
+                steps.Add(() => { GgToggle("gateBtn10"); return 4f; });
+                steps.Add(() => { GgReport("Kuiper"); return 1f; });
+                steps.Add(() => { GgToggle("gateBtn11"); return 4f; });
+                steps.Add(() => { GgReport("12th button again"); Shot("gg_hermes_again"); return 1f; });
+                steps.Add(() => { GgToggle("gateBtn10"); return 4f; });
+                steps.Add(() => { GgReport("Kuiper again"); Shot("gg_kuiper_again"); return 1f; });
             }
             steps.Add(() => { GgToggle("gateBtn0"); return 4f; });
             steps.Add(() => { GgReport("first button again"); Shot("gg_alpha"); return 1f; });
+            if (Arg("close", "1") != "0")               // (2026-12-19) closed with its icon like a player: the client disposes the window
+            {
+                steps.Add(() => { if (IsOpen(WindowId.WindowIDGalaxyGates)) MenuClick(WindowId.WindowIDGalaxyGates); return 3f; });
+                steps.Add(() => { Log?.LogInfo($"live check: gg closed: open {IsOpen(WindowId.WindowIDGalaxyGates)}; GG tokens: {GateTokens.Report()}"); return 1f; });
+            }
         }
         if (only.Contains("redalert"))
         {
@@ -1550,6 +1787,24 @@ public class LiveCheck : MonoBehaviour
             steps.Add(() => { Texts("clan info", Named("openorbit_clan_window")); Shot("clanwin_info"); return 1f; });
             steps.Add(() => { MenuClick(WindowId.WindowIDClan); return 3f; });
         }
+        if (only.Contains("clanlist"))                   // (2026-12-18) the clan window's long lists: Players > Members (the Map column's names) and
+        {                                                // Applications at the top, the middle and the bottom, then a sweep top -> bottom in
+            float sweep = ArgF("sweep_sec", 4f);         // "sweep_sec" with the frame times; ClanWindow.Report: rows, rows built, the scrollbar
+            steps.Add(() => { ClanWindow.Show("members", "list"); MenuClick(WindowId.WindowIDClan); return 8f; });
+            steps.Add(() => { Log?.LogInfo("live check: clanlist members: " + ClanWindow.Report()); Texts("clan members", Named("openorbit_clan_window")); Shot("clanlist_members"); return 1f; });
+            steps.Add(() => { ClanWindow.ScrollTo(0f); return 2f; });
+            steps.Add(() => { Log?.LogInfo("live check: clanlist members bottom: " + ClanWindow.Report()); Texts("clan members bottom", Named("openorbit_clan_window")); Shot("clanlist_members_bottom"); return 1f; });
+            steps.Add(() => { ClanWindow.Show("members", "apply"); return 3f; });
+            steps.Add(() => { Log?.LogInfo("live check: clanlist apply top: " + ClanWindow.Report()); Shot("clanlist_apply_top"); return 1f; });
+            steps.Add(() => { ClanWindow.ScrollTo(0.5f); return 2f; });
+            steps.Add(() => { Log?.LogInfo("live check: clanlist apply middle: " + ClanWindow.Report()); Shot("clanlist_apply_middle"); return 1f; });
+            steps.Add(() => { ClanWindow.ScrollTo(0f); return 2f; });
+            steps.Add(() => { Log?.LogInfo("live check: clanlist apply bottom: " + ClanWindow.Report()); Texts("clan apply bottom", Named("openorbit_clan_window")); Shot("clanlist_apply_bottom"); return 1f; });
+            steps.Add(() => { ClanWindow.SweepStart(sweep); return sweep + 1.5f; });
+            steps.Add(() => { Log?.LogInfo("live check: clanlist apply sweep: " + ClanWindow.Report()); Shot("clanlist_apply_swept"); return 1f; });
+            steps.Add(() => { ClanWindow.ScrollTo(1f); ClanWindow.Show("members", "list"); return 2f; });
+            steps.Add(() => { MenuClick(WindowId.WindowIDClan); return 3f; });
+        }
         if (only.Contains("rbars"))                      // a reactor on the map selected like a player (a click on it): its HP / shield bars and data
         {                                                // (ReactorVisual hides only the carrier's model)
             string rname = Arg("name", "-R01");
@@ -1617,6 +1872,21 @@ public class LiveCheck : MonoBehaviour
         {
             steps.Add(() => { Log?.LogInfo("live check: buffs: " + BuffPanel.Report()); Shot("buffs"); return 3f; });
             steps.Add(() => { Log?.LogInfo("live check: buffs 3 s later: " + BuffPanel.Report()); return 1f; });
+        }
+        if (only.Contains("astral"))                     // (2026-12-18) the Astral Ascension window's BOUNTY tab (AstralBounty.cs): the window from its
+        {                                                // icon, the tab like a click, the plugin's report, the window's texts, the strip at its end
+            steps.Add(() => { if (!IsOpen(WindowId.WindowIDRogueLite)) MenuClick(WindowId.WindowIDRogueLite); return 6f; });
+            steps.Add(() => { Log?.LogInfo("live check: astral: " + AstralBounty.OpenTab()); return 2f; });
+            steps.Add(() => { Log?.LogInfo("live check: astral: " + AstralBounty.Report()); Texts("astral", AstralBounty.Root()); Shot("astral_bounty"); return 1f; });
+            steps.Add(() => { Log?.LogInfo("live check: astral: " + AstralBounty.ScrollEnd()); return 1.5f; });
+            steps.Add(() => { Log?.LogInfo("live check: astral: at the end " + AstralBounty.Report()); Shot("astral_bounty_end"); return 1f; });
+            if (Arg("long", "0") == "1")                 // (2026-12-19) the longest names of the 8 languages on the last cards: the sizes the cards
+            {                                            // choose (" @8.3"), "cut" for the over-long last one, a shot; the tab again: real names
+                steps.Add(() => { Log?.LogInfo("live check: astral: " + AstralBounty.LongNames()); return 1.5f; });
+                steps.Add(() => { Log?.LogInfo("live check: astral: long names " + AstralBounty.Report()); Shot("astral_long_names"); return 1f; });
+                steps.Add(() => { Log?.LogInfo("live check: astral: " + AstralBounty.OpenTab() + " (the real names back)"); return 2f; });
+                steps.Add(() => { Log?.LogInfo("live check: astral: names back " + AstralBounty.Report()); return 1f; });
+            }
         }
         if (only.Contains("labnote"))                    // the refinery Upgrade dialog's amount choices (UINoteSystem.GenerateNumbers with LabNoCap) for
         {                                                // a few ore counts, on a dialog object of its own
@@ -1779,6 +2049,25 @@ public class LiveCheck : MonoBehaviour
         }
     }
 
+    // (2026-12-18) the energy button pressed like a click: only while it is usable (OnClickEnergy itself does not look at it)
+    static void GgEnergy(int k)
+    {
+        var w = Window<UIGalaxyGates>(WindowId.WindowIDGalaxyGates);
+        var b = w?.View?.EnergyBtnButton;
+        if (b == null)
+        {
+            Log?.LogWarning($"live check: gg: spin {k}: no energy button");
+            return;
+        }
+        if (!b.interactable || !b.gameObject.activeInHierarchy)
+        {
+            Log?.LogWarning($"live check: gg: spin {k}: energy button grey (interactable {b.interactable}, shown {b.gameObject.activeInHierarchy}): not pressed");
+            return;
+        }
+        UIGalaxyGatesSystem.OnClickEnergy(w);
+        Log?.LogInfo($"live check: gg: spin {k}: energy button pressed, now interactable {b.interactable}");
+    }
+
     static void GgReport(string when)
     {
         var w = Window<UIGalaxyGates>(WindowId.WindowIDGalaxyGates);
@@ -1789,6 +2078,23 @@ public class LiveCheck : MonoBehaviour
             return;
         }
         var com = w.GateCom;
+        try                                              // (2026-12-18) the generator: energy button, amount list, multiplier, log
+        {
+            var cur = com?.CurrentAssets;
+            Log?.LogInfo($"live check: gg {when}: generator: energy button {(v.EnergyBtnButton != null ? (v.EnergyBtnButton.interactable ? "usable" : "GREY") : "-")}, " +
+                         $"amounts {(v.DropdownTMPDropdown != null ? (v.DropdownTMPDropdown.interactable ? "usable" : "grey") : "-")}, " +
+                         $"label '{(v.BuyEnergyTextTextMeshProUGUI != null ? Clip(v.BuyEnergyTextTextMeshProUGUI.text) : "-")}', " +
+                         $"multiplier '{(v.MultTextMeshProUGUI != null ? Clip(v.MultTextMeshProUGUI.text) : "-")}', next materialization {(v.JumpToggle != null ? v.JumpToggle.isOn.ToString() : "-")}, " +
+                         $"mode {(com != null ? com.Mode : -1)}, assets {(cur != null ? cur.GetMultiplierValue() + " / " + cur.GetMultiplierState() : "-")}, " +
+                         $"steps '{(v.StepsTextMeshProUGUI != null ? Clip(v.StepsTextMeshProUGUI.text) : "-")}', log lines {(w.LogDataList != null ? w.LogDataList.Count : -1)}" +
+                         $"{(w.LogDataList != null && w.LogDataList.Count > 0 && w.LogDataList[0] != null ? ", first '" + Clip(w.LogDataList[0].ToStr()) + "'" : "")}" +
+                         $"{(w.LogDataList != null && w.LogDataList.Count > 1 && w.LogDataList[w.LogDataList.Count - 1] != null ? ", last '" + Clip(w.LogDataList[w.LogDataList.Count - 1].ToStr()) + "'" : "")}");
+        }
+        catch (Exception e)
+        {
+            Log?.LogWarning($"live check: gg {when}: generator: {e.Message}");
+        }
+        Log?.LogInfo($"live check: gg {when}: hermes {GateTwelve.Report(com)}; GG tokens: {GateTokens.Report()}");   // (2026-12-19)
         int buttons = 0;
         foreach (var x in v.UITransform.GetComponentsInChildren<Transform>(true))
             if (x != null && x.name.StartsWith("gateBtn", StringComparison.Ordinal))

@@ -33,6 +33,7 @@ import galaxy_gates as GALAXY
 import rankings as RK
 import event_calendar as CAL
 import settings as SET
+import texts as TX             # the gate messages in the client's language (texts.gate_msg)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 import game_data as DATA
@@ -469,7 +470,8 @@ class Run(GALAXY.Run):
         x8 = H.X8_HOME.get(k.p.d['pilot'].get('factionId')) if self.g.get('entry') == 'X-8' else None
         out = dict(k.exit_portal(self.key, self.map), **({'target': x8} if x8 else {}))
         self.w.add_gate(out)
-        self.w.send([GALAXY.screen('%s: the daily reset closed the gate.' % self.g['name'], big=True)] + k.plutus_cmds(self.key, now))
+        self.w.send([GALAXY.screen(TX.gate_msg('{name}: the daily reset closed the gate.', TX.lang_of(self.w), name=self.g['name']), big=True)]
+                    + k.plutus_cmds(self.key, now))
         self.w.auto_jump(out, 3)
         self.w.log('   %s: daily reset inside the gate, back to %s' % (self.g['name'], H.name(out['target'])))
 
@@ -502,7 +504,7 @@ class Run(GALAXY.Run):
             m = spec['radius']
             circles.append((min(max(m, hx + math.cos(a) * d), w.map_w - m), min(max(m, hy + math.sin(a) * d), w.map_h - m)))
         self.rad = dict(circles=circles, end_time=now + spec['warning_sec'] + spec['duration_sec'], next=now + spec['warning_sec'])
-        w.send([GALAXY.screen('Plutus: Space Uncertainty! Get into a green circle!', big=True)]
+        w.send([GALAXY.screen(TX.gate_msg('Plutus: Space Uncertainty! Get into a green circle!', TX.lang_of(w)), big=True)]
                + [poi('plutusSpaceUncertainty%d' % i, x, y, spec['radius']) for i, (x, y) in enumerate(circles)])
         w.log('   %s: radioactive field (%d circles, %d s)' % (self.g['name'], len(circles), spec['duration_sec']))
 
@@ -530,14 +532,16 @@ class Run(GALAXY.Run):
         return len(self.k.order(self.key))
 
     def say(self, event, **extra):
-        """galaxy_gates.Run.say, with the wave count in the chosen order."""
+        """galaxy_gates.Run.say, with the wave count in the chosen order (a built-in text in the client's language: texts.gate_msg)."""
         G = self.k.gate(self.key)
         n = min(G['wave'], self.wave_count() - 1)
         vals = dict(gate=self.g['name'], wave=n + 1, total=self.wave_count(), hp=G['hp'], key=self.key,
                     groups=len(self.wave()['groups']), duration='')
         vals.update(extra)
         m = self.messages().get(event, {})
-        return [GALAXY.screen(m[kind].format(**vals), big=kind == 'caps', NAME=self.g['name'], WAVE='%d/%d' % (vals['wave'], vals['total']))
+        lang = TX.lang_of(self.w)
+        return [GALAXY.screen(TX.gate_msg(m[kind], lang, **vals), big=kind == 'caps', NAME=self.g['name'],
+                              WAVE='%d/%d' % (vals['wave'], vals['total']))
                 for kind in ('caps', 'short') if kind in m]
 
     def cur_map(self):
@@ -568,8 +572,9 @@ class Run(GALAXY.Run):
         if a.get('permanent'):
             self.keep.add(n.id)
             n.invulnerable = lambda: bool(self.queue) or any(j in self.w.npcs for j in self.guards)
+            n.immune_note = lambda m, name=a.get('name') or a['display_name']: self.absorbed(name, m)   # the hits show 0: why, once a wave
             self.boss = a['display_name']
-            w.send(self.say('protection', name=a['display_name']))
+            self.guard_boss(n, a['display_name'])       # its Insta-Shield while guarded, "protection" (galaxy_gates.Run.guard_boss)
         else:
             self.guards.add(n.id)
         return n
@@ -630,7 +635,8 @@ class Run(GALAXY.Run):
             k.p.dirty = True
         if left <= 0:
             k.end(self.key)
-        self.w.send([GALAXY.screen('%s: you lost a life.' % self.g['name']), GALAXY.stm('lifes_left', '%!', left)] + k.plutus_cmds(self.key))
+        self.w.send([GALAXY.screen(TX.gate_msg('{name}: you lost a life.', TX.lang_of(self.w), name=self.g['name'])),
+                     GALAXY.stm('lifes_left', '%!', left)] + k.plutus_cmds(self.key))
         self.w.log('   %s: life lost, %d left%s' % (self.g['name'], left, ' (gate closed)' if left <= 0 else ''))
         self.before_death = self.phase
         self.phase = 'void' if left <= 0 else 'dead'

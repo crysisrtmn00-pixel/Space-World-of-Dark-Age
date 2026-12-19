@@ -115,7 +115,7 @@ public class ClanWindow : MonoBehaviour
         ["Battle station overview"] = "Обзор боевой станции", ["Deflector status"] = "Статус дефлектора", ["Module"] = "Модуль", ["XP"] = "ОП", ["Damage"] = "Урон",
         ["Your clan has no battle stations."] = "У твоего клана нет боевых станций.",
         ["Station plans"] = "Планы по станции", ["Racing for the asteroid:"] = "Борется за астероид:", ["Built before:"] = "Строили раньше:",
-        ["Under construction ({0})"] = "Строится ({0})", ["On ({0})"] = "Вкл. ({0})", ["Off ({0})"] = "Выкл. ({0})", ["Off"] = "Выкл.", ["and {0} more"] = "и ещё {0}",
+        ["Under construction ({0})"] = "Строится ({0})", ["On ({0})"] = "Вкл. ({0})", ["Off ({0})"] = "Выкл. ({0})", ["Off"] = "Выкл.",
         ["Accept members"] = "Принимать игроков", ["Dismiss members"] = "Исключать игроков", ["Edit ranks"] = "Изменять ранги", ["Write news"] = "Писать новости",
         ["Circular mail"] = "Циркулярная почта", ["Set the tax"] = "Устанавливать налог", ["Pay out from the treasury"] = "Выплаты из казны",
         ["Start diplomacy"] = "Начинать дипломатию", ["End diplomacy"] = "Завершать дипломатию", ["Declare war"] = "Объявлять войну",
@@ -316,7 +316,8 @@ public class ClanWindow : MonoBehaviour
                     fetchFailed = true;
                     return;
                 }
-                using var req = new HttpRequestMessage(HttpMethod.Get, $"http://127.0.0.1:{port}/clans");
+                // ?mine=1 (2026-12-18): only the player's own clan (all bot clans were 1 MB parsed here every minute)
+                using var req = new HttpRequestMessage(HttpMethod.Get, $"http://127.0.0.1:{port}/clans?mine=1");
                 req.Headers.Add("X-Anahtar", key);
                 using var res = await http.SendAsync(req).ConfigureAwait(false);
                 string text = await res.Content.ReadAsStringAsync().ConfigureAwait(false);
@@ -489,6 +490,9 @@ public class ClanWindow : MonoBehaviour
                 sizeChanged = -1f;
                 Render(w);
             }
+            Sweep();
+            if (!dirty)
+                LazyRows();                                   // a long table's rows near the view (their data is the drawn one)
         }
         catch (Exception e)
         {
@@ -1490,6 +1494,11 @@ public class ClanWindow : MonoBehaviour
         }
         dialogInputs.Clear();
         lastContent = null;
+        lazy.Clear();                                         // their rows went with the old drawing
+        lazyView = null;
+        lastScroll = null;
+        lazyAt = float.NaN;
+        rowsBuilt = rowsRemoved = 0;
         var size = root.rect.size;
         float W = size.x, H = size.y;
         k = Math.Clamp(W / 1000f, 0.78f, 1.5f);
@@ -1549,6 +1558,7 @@ public class ClanWindow : MonoBehaviour
         var body = Box(frame, "body", bodyX, fp, bodyW, bodyH);
         Img(body, 0, 0, bodyW, bodyH, ClanArt.Body(), Color.white, true);
         Section(body, bodyW, bodyH, clan, w);
+        LazyRows(true);                                       // the long tables' rows on the screen now, not a frame later
         if (dialog != null)
             Dialog(W, H);
         if (noticeRt != null)
@@ -1613,6 +1623,10 @@ public class ClanWindow : MonoBehaviour
         catch (Exception) { }
         string title = T("Choose the clan picture");
         string filter = T("Pictures") + " (PNG, JPG)\0*.png;*.jpg;*.jpeg\0" + T("All files") + "\0*.*\0\0";
+        // (2026-12-19 review) the thread's answers in words made here, on the game's thread: Lang reads Unity's clock and the client's
+        // language through IL2CPP calls, and a thread of our own is not attached to IL2CPP (its GC does not know it)
+        string tooBig = T("The file is too big (over 64 MB).");
+        string unreadable = T("The picture could not be read (PNG or JPG).");
         var th = new Thread(() =>
         {
             IntPtr buf = IntPtr.Zero;
@@ -1633,14 +1647,14 @@ public class ClanWindow : MonoBehaviour
                     return;
                 if (new FileInfo(path).Length > FILE_MAX)
                 {
-                    pickError = T("The file is too big (over 64 MB).");
+                    pickError = tooBig;
                     return;
                 }
                 picked = File.ReadAllBytes(path);
             }
             catch (Exception e)
             {
-                pickError = T("The picture could not be read (PNG or JPG).");
+                pickError = unreadable;
                 Log?.LogWarning("clan window (file dialog): " + e.Message);
             }
             finally
@@ -1893,12 +1907,14 @@ public class ClanWindow : MonoBehaviour
         tl.fontSizeMax = 17 * k;
         tl.fontSizeMin = 10 * k;
         Line(body, 0, th - 1, bw, LINE);
-        // the scrolling content
-        var view = Box(body, "view", 1, th, bw - 2, bh - th - 1);
+        // the scrolling content; its scrollbar right of it, shown while the content is taller than the view (2026-12-18: long lists had none,
+        // the mouse wheel was the only way down)
+        float sbw = Math.Max(6f, 8 * k), vw = bw - 2 - sbw - 7 * k;
+        var view = Box(body, "view", 1, th, vw, bh - th - 1);
         view.gameObject.AddComponent<RectMask2D>();
         var hit = view.gameObject.AddComponent<Image>();
         hit.color = new Color(0, 0, 0, 0);
-        var content = Box(view, "content", 0, 0, bw - 2, 10);
+        var content = Box(view, "content", 0, 0, vw, 10);
         var sr = view.gameObject.AddComponent<ScrollRect>();
         sr.content = content;
         sr.viewport = view;
@@ -1906,7 +1922,12 @@ public class ClanWindow : MonoBehaviour
         sr.vertical = true;
         sr.movementType = ScrollRect.MovementType.Clamped;
         sr.scrollSensitivity = 32 * k;
-        var L = new Lay { C = content, W = bw - 2, Y = 0 };
+        var bar = Scroller(body, bw - sbw - 4 * k, th + 6 * k, sbw, bh - th - 12 * k);
+        sr.verticalScrollbar = bar;
+        sr.verticalScrollbarVisibility = ScrollRect.ScrollbarVisibility.AutoHide;
+        lazyView = view;
+        lastScroll = sr;
+        var L = new Lay { C = content, W = vw, Y = 0 };
         switch (section)
         {
             case "info": Info(L, c, w); break;
@@ -1918,7 +1939,11 @@ public class ClanWindow : MonoBehaviour
             default: Station(L, c, cur); break;
         }
         float ch = Math.Max(L.Y + 60 * k, 10), vh = bh - th - 1;          // room under the last line for the action notice
-        content.sizeDelta = new Vector2(bw - 2, ch);
+        content.sizeDelta = new Vector2(vw, ch);
+        // AutoHide is applied only in the ScrollRect's LateUpdate, and a ScrollRect made during this LateUpdate gets its first one next frame
+        // (its canvas rebuild sets the handle, not the visibility): without this the bar showed for one frame at every drawing, full length
+        // on the short pages (2026-12-18 review). The same test as AutoHide: the content taller than the view.
+        bar.gameObject.SetActive(ch > vh + 0.01f);
         lastContent = content;
         lastKey = section + "|" + (cur ?? "");
         if (lastKey == prevKey && scrollY > 0)                // a redraw of the same page (new data, an action): stay where the reader was
@@ -1984,7 +2009,32 @@ public class ClanWindow : MonoBehaviour
         }
     }
 
-    static void Table(Lay L, Col[] cols, List<string[]> rows, string empty, int limit = 0, bool heads = false, Func<int, int, Color?> color = null)
+    // ------------------------------------------------------------ tables (2026-12-18, user report: the Applications tab "Заявки (322)"
+    // stopped at "и ещё 262" and the window had no scrollbar; the 2026-12-17 pages of 50 are gone too): every row is reachable by scrolling.
+    // The rows' heights are known before they are built (a wrapped text measured once, cached), so the content has its full height and the
+    // scrollbar its true size. Each row is a box of its own; a table of more than EAGER rows builds only the rows near the view (LazyRows in
+    // LateUpdate: the rows on the screen first, at most ROWS_PER_FRAME a frame) and removes the far ones: 1000 applications cost the rows on
+    // the screen, not 1000 rows of texts and buttons at every drawing.
+    const int EAGER = 40, ROWS_PER_FRAME = 24;
+
+    sealed class LazyTable
+    {
+        public Transform C;
+        public float W;
+        public float[] Top, H;
+        public Action<Transform, int> Build;                             // row r into its box (y 0 = the row's top)
+        public readonly Dictionary<int, GameObject> Made = new();
+    }
+
+    static readonly List<LazyTable> lazy = new();
+    static RectTransform lazyView;
+    static ScrollRect lastScroll;
+    static float lazyAt = float.NaN;
+    static bool lazyMore, warnedRow;
+    static int rowsBuilt, rowsRemoved;                                   // since the last drawing (Report)
+    static readonly Dictionary<string, float> wrapped = new();           // a wrapped text's height by width | size | text
+
+    static void Table(Lay L, Col[] cols, List<string[]> rows, string empty, bool heads = false, Func<int, int, Color?> color = null)
     {
         if (rows.Count == 0 && !heads)
         {
@@ -1994,14 +2044,14 @@ public class ClanWindow : MonoBehaviour
         float total = 0;
         foreach (var c in cols)
             total += c.Weight;
-        float padX = 8 * k;
+        float padX = 8 * k, W = L.W;
         var xs = new float[cols.Length];
         var ws = new float[cols.Length];
         float cx = 0;
         for (int i = 0; i < cols.Length; i++)
         {
             xs[i] = cx;
-            ws[i] = L.W * cols[i].Weight / total;
+            ws[i] = W * cols[i].Weight / total;
             cx += ws[i];
         }
         float hh = 30 * k, fs = 13 * k;
@@ -2013,57 +2063,268 @@ public class ClanWindow : MonoBehaviour
             t.fontSizeMax = fs;
             t.fontSizeMin = 7.5f * k;
         }
-        Line(L.C, 0, L.Y + hh - 1, L.W, LINE);
+        Line(L.C, 0, L.Y + hh - 1, W, LINE);
         L.Y += hh;
-        int shown = limit > 0 ? Math.Min(limit, rows.Count) : rows.Count;
-        for (int r = 0; r < shown; r++)
+        // the rows' places: one line, or the tallest wrapped text
+        int n = rows.Count;
+        var top = new float[n];
+        var hs = new float[n];
+        for (int r = 0; r < n; r++)
         {
-            // the row's height: one line, or the tallest wrapped text
             float rh = 32 * k;
             for (int i = 0; i < cols.Length; i++)
-                if (cols[i].Wrap && cols[i].Draw == null)
-                {
-                    var probe = rows[r][i] ?? "";
-                    if (probe.Length > 0)
-                    {
-                        Width("", fs);                                  // the measuring text exists
-                        measure.enableWordWrapping = true;
-                        float h = measure.GetPreferredValues(probe, ws[i] - 2 * padX, 10000).y;
-                        measure.enableWordWrapping = false;
-                        rh = Math.Max(rh, h + 14 * k);
-                    }
-                }
+                if (cols[i].Wrap && cols[i].Draw == null && i < rows[r].Length && !string.IsNullOrEmpty(rows[r][i]))
+                    rh = Math.Max(rh, Wrapped(rows[r][i], ws[i] - 2 * padX, fs) + 14 * k);
+            top[r] = L.Y;
+            hs[r] = rh;
+            L.Y += rh;
+        }
+        void MakeRow(Transform row, int r)
+        {
+            float rh = hs[r];
             if (r % 2 == 1)
-                Img(L.C, 0, L.Y, L.W, rh, null, new Color(1, 1, 1, 0.025f));
+                Img(row, 0, 0, W, rh, null, new Color(1, 1, 1, 0.025f));
             for (int i = 0; i < cols.Length; i++)
             {
                 if (cols[i].Draw != null)
                 {
-                    cols[i].Draw(L.C, xs[i], L.Y, ws[i], rh, r);
+                    cols[i].Draw(row, xs[i], 0, ws[i], rh, r);
                     continue;
                 }
                 var col = color?.Invoke(r, i) ?? TEXT;
+                string cell = i < rows[r].Length ? rows[r][i] ?? "" : "";
                 if (cols[i].Wrap)
-                    Txt(L.C, xs[i] + padX, L.Y + 7 * k, ws[i] - 2 * padX, rh - 14 * k, rows[r][i] ?? "", fs, col, TextAlignmentOptions.TopLeft, false, true);
+                    Txt(row, xs[i] + padX, 7 * k, ws[i] - 2 * padX, rh - 14 * k, cell, fs, col, TextAlignmentOptions.TopLeft, false, true);
                 else
                 {
-                    var t = Txt(L.C, xs[i] + padX, L.Y + 2 * k, ws[i] - 2 * padX, rh - 4 * k, rows[r][i] ?? "", fs, col,
+                    var t = Txt(row, xs[i] + padX, 2 * k, ws[i] - 2 * padX, rh - 4 * k, cell, fs, col,
                         cols[i].Num ? TextAlignmentOptions.MidlineRight : TextAlignmentOptions.MidlineLeft);
                     t.enableAutoSizing = true;                           // long names get smaller before they get "..."
                     t.fontSizeMax = fs;
                     t.fontSizeMin = 9 * k;
                 }
             }
-            Line(L.C, 0, L.Y + rh - 1, L.W, LINE2);
-            L.Y += rh;
+            Line(row, 0, rh - 1, W, LINE2);
         }
-        if (rows.Count == 0)
+        if (n > EAGER)
+            lazy.Add(new LazyTable { C = L.C, W = W, Top = top, H = hs, Build = MakeRow });
+        else
+            for (int r = 0; r < n; r++)
+                MakeRow(Box(L.C, "row", 0, top[r], W, hs[r]), r);
+        if (n == 0)
             Empty(L, empty);
-        if (rows.Count > shown)
+    }
+
+    // the height of a wrapped text in a column (TMP's own layout, as the cell draws it), measured once per width, size and text
+    static float Wrapped(string text, float width, float size)
+    {
+        string key = ((int)Math.Round(width * 10)).ToString(CultureInfo.InvariantCulture) + "|" +
+                     ((int)Math.Round(size * 100)).ToString(CultureInfo.InvariantCulture) + "|" + text;
+        if (wrapped.TryGetValue(key, out float h))
+            return h;
+        if (wrapped.Count > 5000)
+            wrapped.Clear();
+        Width("", size);                                                     // the measuring text exists, at this size
+        measure.enableWordWrapping = true;
+        h = measure.GetPreferredValues(text, width, 10000).y;
+        measure.enableWordWrapping = false;
+        return wrapped[key] = h;
+    }
+
+    // the long tables' rows near the view: built (the rows on the screen first, then half a view above and below; at most ROWS_PER_FRAME a
+    // frame, the rest in the next frames), rows farther than three views removed; nothing to do while the view stands still
+    static void LazyRows(bool force = false)
+    {
+        if (lazy.Count == 0 || lastContent == null || lazyView == null)
+            return;
+        float top = lastContent.anchoredPosition.y, vh = lazyView.rect.height;
+        if (!force && !lazyMore && Math.Abs(top - lazyAt) < 0.5f)
+            return;
+        lazyAt = top;
+        lazyMore = false;
+        int budget = ROWS_PER_FRAME;
+        foreach (var t in lazy)
         {
-            Txt(L.C, 22 * k, L.Y + 6 * k, L.W - 44 * k, 18 * k, T("and {0} more", Num(rows.Count - shown)), 12 * k, MUTED, TextAlignmentOptions.MidlineLeft);
-            L.Y += 30 * k;
+            List<int> far = null;
+            foreach (var kv in t.Made)
+                if (t.Top[kv.Key] + t.H[kv.Key] < top - 3 * vh || t.Top[kv.Key] > top + 4 * vh)
+                    (far ??= new List<int>()).Add(kv.Key);
+            if (far != null)
+                foreach (int r in far)
+                {
+                    var go = t.Made[r];
+                    t.Made.Remove(r);
+                    if (go != null)
+                        UnityEngine.Object.Destroy(go);
+                    rowsRemoved++;
+                }
+            for (int pass = 0; pass < 2; pass++)
+            {
+                float from = pass == 0 ? top : top - vh * 0.5f, to = pass == 0 ? top + vh : top + vh * 1.5f;
+                for (int r = FirstRow(t, from); r < t.Top.Length && t.Top[r] < to; r++)
+                {
+                    if (t.Made.ContainsKey(r))
+                        continue;
+                    if (budget-- <= 0)
+                    {
+                        lazyMore = true;
+                        return;
+                    }
+                    var box = Box(t.C, "row", 0, t.Top[r], t.W, t.H[r]);
+                    t.Made[r] = box.gameObject;
+                    rowsBuilt++;
+                    try { t.Build(box, r); }
+                    catch (Exception e)                                  // one bad row stays empty; the others and the drawing go on
+                    {
+                        if (!warnedRow)
+                            Log?.LogWarning($"clan window (row {r + 1}): {e.Message}");
+                        warnedRow = true;
+                    }
+                }
+            }
         }
+    }
+
+    // the first row whose bottom is below y (the rows are in order)
+    static int FirstRow(LazyTable t, float y)
+    {
+        int lo = 0, hi = t.Top.Length;
+        while (lo < hi)
+        {
+            int mid = (lo + hi) / 2;
+            if (t.Top[mid] + t.H[mid] <= y)
+                lo = mid + 1;
+            else
+                hi = mid;
+        }
+        return lo;
+    }
+
+    // a vertical scrollbar in the window's colours: the track, the handle (at least 2 m high: the sliding area is m shorter at both ends,
+    // the handle m longer, so a list of 1000 rows still has a handle to take)
+    static Scrollbar Scroller(Transform p, float x, float y, float w, float h)
+    {
+        var rt = Box(p, "scrollbar", x, y, w, h);
+        var track = rt.gameObject.AddComponent<Image>();
+        track.sprite = ClanArt.Plain(3);
+        track.type = Image.Type.Sliced;
+        track.color = new Color(74 / 255f, 146 / 255f, 206 / 255f, 0.16f);
+        track.raycastTarget = true;
+        float m = Math.Min(14 * k, h / 4);
+        var area = Box(rt, "area", 0, 0, w, h);
+        area.anchorMin = Vector2.zero;
+        area.anchorMax = Vector2.one;
+        area.pivot = new Vector2(0.5f, 0.5f);
+        area.offsetMin = new Vector2(0, m);
+        area.offsetMax = new Vector2(0, -m);
+        var handle = Box(area, "handle", 0, 0, w, 10);
+        handle.anchorMin = Vector2.zero;
+        handle.anchorMax = Vector2.one;
+        handle.pivot = new Vector2(0.5f, 0.5f);
+        handle.offsetMin = new Vector2(0, -m);
+        handle.offsetMax = new Vector2(0, m);
+        var hi = handle.gameObject.AddComponent<Image>();
+        hi.sprite = ClanArt.Plain(3);
+        hi.type = Image.Type.Sliced;
+        hi.color = Color.white;
+        hi.raycastTarget = true;
+        var sb = rt.gameObject.AddComponent<Scrollbar>();
+        sb.handleRect = handle;
+        sb.targetGraphic = hi;
+        sb.direction = Scrollbar.Direction.BottomToTop;
+        var cb = sb.colors;
+        cb.normalColor = new Color(BLUE.r, BLUE.g, BLUE.b, 0.55f);
+        cb.highlightedColor = new Color(BLUE.r, BLUE.g, BLUE.b, 0.9f);
+        cb.pressedColor = ACCENT;
+        cb.selectedColor = cb.normalColor;
+        cb.disabledColor = new Color(BLUE.r, BLUE.g, BLUE.b, 0.2f);
+        sb.colors = cb;
+        var nav = sb.navigation;
+        nav.mode = Navigation.Mode.None;
+        sb.navigation = nav;
+        return sb;
+    }
+
+    // ------------------------------------------------------------ LiveCheck (part "clanlist", 2026-12-18)
+    // a section and tab drawn now (the window must be open)
+    internal static void Show(string sec, string tab)
+    {
+        section = sec;
+        if (!string.IsNullOrEmpty(tab))
+            tabs[sec] = tab;
+        dirty = true;
+    }
+
+    // the list scrolled to a place: 1 the top, 0 the bottom (as ScrollRect.verticalNormalizedPosition)
+    internal static void ScrollTo(float frac)
+    {
+        if (lastScroll != null)
+            lastScroll.verticalNormalizedPosition = Math.Clamp(frac, 0f, 1f);
+    }
+
+    // the list scrolled from the top to the bottom in 'seconds', a step every frame like a dragged scrollbar: the frames' times (Report)
+    static float sweepStart = -1f, sweepSec;
+    static readonly List<float> sweepFrames = new();
+
+    internal static void SweepStart(float seconds)
+    {
+        sweepSec = Math.Max(0.5f, seconds);
+        sweepStart = Time.unscaledTime;
+        sweepFrames.Clear();
+        ScrollTo(1f);
+    }
+
+    static void Sweep()
+    {
+        if (sweepStart < 0)
+            return;
+        float f = (Time.unscaledTime - sweepStart) / sweepSec;
+        sweepFrames.Add(Time.unscaledDeltaTime * 1000f);
+        ScrollTo(1f - Math.Min(1f, f));
+        if (f >= 1f)
+            sweepStart = -1f;
+    }
+
+    // the window's state for the log: section and tab, the long tables (rows, built now, built / removed since the drawing), the content
+    // and view heights, the scroll place, the scrollbar, the last sweep's frame times
+    internal static string Report()
+    {
+        var sb = new StringBuilder();
+        sb.Append($"section {section}/{(tabs.TryGetValue(section, out var tb) ? tb : "-")}, shown {shown}");
+        if (lastContent != null && lazyView != null)
+            sb.Append($", content {lastContent.rect.height:0} px, view {lazyView.rect.height:0} px, scrolled {lastContent.anchoredPosition.y:0} px");
+        if (lastScroll != null)
+        {
+            var bar = lastScroll.verticalScrollbar;
+            sb.Append($", position {lastScroll.verticalNormalizedPosition:0.000}");
+            sb.Append(bar != null ? $", scrollbar {(bar.gameObject.activeInHierarchy ? "shown" : "hidden")} size {bar.size:0.000} value {bar.value:0.000}" : ", no scrollbar");
+        }
+        int i = 0;
+        foreach (var t in lazy)
+        {
+            int lo = int.MaxValue, hi = -1;
+            foreach (var r in t.Made.Keys)
+            {
+                lo = Math.Min(lo, r);
+                hi = Math.Max(hi, r);
+            }
+            sb.Append($"; lazy table {i++}: {t.Top.Length} rows, {t.Made.Count} built" + (hi >= 0 ? $" (rows {lo + 1}-{hi + 1})" : ""));
+        }
+        sb.Append($"; rows built {rowsBuilt}, removed {rowsRemoved} since the drawing");
+        if (sweepFrames.Count > 0)
+        {
+            float max = 0, sum = 0;
+            int over33 = 0, over50 = 0;
+            foreach (var f in sweepFrames)
+            {
+                max = Math.Max(max, f);
+                sum += f;
+                over33 += f > 33.4f ? 1 : 0;
+                over50 += f > 50f ? 1 : 0;
+            }
+            sb.Append($"; sweep {sweepFrames.Count} frames, mean {sum / sweepFrames.Count:0.0} ms, max {max:0.0} ms, over 33 ms {over33}, over 50 ms {over50}");
+        }
+        return sb.ToString();
     }
 
     static void Entry(Lay L, string title, string meta, string text, params (string label, Color fg, Action click)[] buttons)
@@ -2273,14 +2534,15 @@ public class ClanWindow : MonoBehaviour
                 }));
             Table(L, cols.ToArray(),
                 apps.ConvertAll(x => new[] { Clean(S(x, "name")), S(x, "text") is var t && t.Length > 0 ? Clean(t) : "—", When(S(x, "date")), "" }),
-                T("There are no applications."), 60);
+                T("There are no applications."));
             return;
         }
         Head(L, T("Clan members"));
         var mem = A(c, "members");
         bool pay = Right(c, "payout");
-        var list = new List<Col> { new Col(T("Pilot"), 2.5f), new Col(T("Clan rank"), 1.2f), new Col(T("Level"), 0.55f, true), new Col(T("Points"), 0.95f, true),
-                                   new Col(T("Honor"), 0.95f, true), new Col(T("Map"), 0.7f), new Col(T("Joined"), 1.05f) };
+        // (2026-12-18) the Map column wider: the maps have names now ("GG ε", "The Breach (Easy)", "Frost World EIC"), not ids
+        var list = new List<Col> { new Col(T("Pilot"), 2.2f), new Col(T("Clan rank"), 1.1f), new Col(T("Level"), 0.5f, true), new Col(T("Points"), 0.95f, true),
+                                   new Col(T("Honor"), 0.95f, true), new Col(T("Map"), 1.45f), new Col(T("Joined"), 1.0f) };
         // payout at hand; the rest (rank, letter, leadership, removal) under "More"
         list.Add(new Col(T("Actions"), (pay ? 1.15f : 0) + 0.85f, draw: (p, x, y, ww, hh, r) =>
         {
@@ -2647,7 +2909,7 @@ public class ClanWindow : MonoBehaviour
                                        !B(x, "built") ? T("Under construction ({0})", Hms(D(x, "build_left"))) : B(x, "deflector") ? T("On ({0})", Hms(D(x, "deflector_sec")))
                                        : D(x, "deflector_down") > 0 ? T("Off ({0})", Hms(D(x, "deflector_down"))) : T("Off"),
                                        Num(D(x, "modules")) + " / 10", D(x, "honor") + "%", D(x, "ep") + "%", D(x, "damage") + "%" }),
-            T("Your clan has no battle stations."), 0, true);
+            T("Your clan has no battle stations."), true);
         var plan = A(c, "plan");
         string race = S(c, "race");
         var seen = A(c, "seen_stations");

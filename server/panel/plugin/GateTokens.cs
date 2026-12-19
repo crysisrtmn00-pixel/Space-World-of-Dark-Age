@@ -70,6 +70,31 @@ public class GateTokens : MonoBehaviour
             window = w;
     }
 
+    // a window the client has closed. UIGalaxyGates is an entity of the game's own ECS that closing the window disposes (Entity.Dispose:
+    // InstanceId 0 first, Parent null at the end), and its IsOpen and View go through Parent: they threw a NullReferenceException inside
+    // the game's code (live 2026-12-19: "GG tokens: ... at DarkOrbit.UIGalaxyGates.get_IsOpen ()" once the Galaxy Gates window the client
+    // had restored at the login was closed). IsDisposed reads only the entity's own id.
+    internal static bool Gone(UIGalaxyGates w) => w == null || w.IsDisposed;
+
+    static int letGo;                                       // closed windows let go (LiveCheck)
+
+    // LiveCheck
+    internal static string Report()
+    {
+        string state;
+        try
+        {
+            var w = window;
+            state = w == null ? "no window watched" : w.IsDisposed ? "watching a closed (disposed) window" : w.IsOpen ? "watching the open window"
+                : "watching a hidden window";
+        }
+        catch (Exception e)
+        {
+            state = "window state error " + e.Message.Split('\n')[0];
+        }
+        return $"{state}, closed windows let go {letGo}, warning logged {warned}";
+    }
+
     // the button's texts in the client's language (Lang.cs: Russian here, the panel's other languages from plugin_texts.json)
     static string Text(string key)
     {
@@ -174,7 +199,7 @@ public class GateTokens : MonoBehaviour
     static void Complete()
     {
         var w = window;
-        if (w == null || busy)
+        if (busy || Gone(w))
             return;
         int uid = 0;
         string name = "";
@@ -226,6 +251,12 @@ public class GateTokens : MonoBehaviour
             return;
         try
         {
+            if (Gone(w))                                       // closed: watched again from the window's next ShowWindow
+            {
+                window = null;
+                letGo++;
+                return;
+            }
             if (!w.IsOpen)
                 return;
             var v = w.View;

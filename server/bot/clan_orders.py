@@ -322,10 +322,14 @@ def handle(y, channel, msg, who, listener, now):
     if (kl is None and not rk) or (channel == 'company' and not rk):
         return False
     names = [b.name for b in y.bots if b.online] + [k.name for k in TP.all_().values()]
-    e = parse(msg, kl['id'] if kl is not None else None, lambda a: PV.find_target(y, a) is not None, names)
+    # (2026-12-18) bots addressed at the start of the line ("Nick, come 2-3", the chat window writes a clicked name so): the order is
+    # theirs alone, and their names are no part of it (not the target of "Nick, hunt Vasya")
+    found = y.names_in(msg) if hasattr(y, 'names_in') else None
+    to = {n.lower() for n in found.lead} if found is not None else set()
+    e = parse(found.after if to else msg, kl['id'] if kl is not None else None, lambda a: PV.find_target(y, a) is not None, names)
     if e is None:
         return False
-    alive = [b for b in listener if b.online and b.dead_until <= now]
+    alive = [b for b in listener if b.online and b.dead_until <= now and (not to or b.name.lower() in to)]
     members = [b for b in alive if kl is not None and b.k.get('clan') == kl['id']] if channel != 'company' else []
     scope, limit = 'clan', e.get('number')
     if not members:

@@ -12,10 +12,13 @@ Rented equipment: for the run a temporary ship (added to ships), drones (5 Iris,
 on returning to X-1 through the exit portal the player's own come back, and re-entering through the gate brings back the rented ones (the run
 continues where it was). The run ends on death or with the final boss: everything rented is deleted, the reward of the rift reached (Astralite; by chance Salvage Core
 and Astral Booty Key) and the collected Atlas Shards are given. The window's REWARDS tab (RogueLiteInfoCommand.cashoutInfo, cashout_cmd) shows
-that payout for the rift reached, and without a run what a new run pays from its first rift. Points: rift 300 (frenzied 350), mid-boss 400,
+that payout for the rift reached, and without a run what a new run pays from its first rift. On the BOUNTY tab the client itself shows only
+a pick 1 of 3; the rest of the time the plugin (AstralBounty.cs) fills it from the line preview_line sends: without a run what a run's rifts
+can give, in a run the bounty of the rift being fought or of the two gates on offer (preview). Points: rift 300 (frenzied 350), mid-boss 400,
 final boss 450, HP left in the boss fight (3 per 1%, at most 300) and time (450 - 0.25 x sec); the ranking is the total of the best 3 runs
 (single player: only the player).
-In the profile: pve.astral {gate, run {ship, shipId, sid, rift, type, frenzied, points, atlas, inventory, items, inside, rented, backup}, runs [points]}.
+In the profile: pve.astral {gate, run {ship, shipId, sid, rift, type, frenzied, points, atlas, inventory, items, inside, rented, backup, pending,
+gates}, runs [points]}.
 """
 import json, os, random, time
 
@@ -30,6 +33,7 @@ D = json.load(open(os.path.join(HERE, 'data', 'pve_modes.json'), encoding='utf8'
 PORTAL = 154900000                 # the gate in X-1; + 10 + i reward gates; + 50 exit
 PREVIEW_RIFT = 1                   # REWARDS tab without a run: what a new run pays from its first rift (cashout_cmd)
 SALVAGE_CHANCE, KEY_CHANCE = 1.0, 0.5          # at the end of a rift: Salvage Core every time (official forum); the key is an adaptation
+PREVIEW_TAG = '0|OO|ASTRAL|'       # the BOUNTY tab's line for the plugin (preview_line; AstralBounty.cs); the client itself knows no OO
 
 
 def mod(_cls, **f):
@@ -226,7 +230,7 @@ class Astral:
                 p.ach('loot', loot=loot, amount=n)                  # Astral Ascension Pass: "collect Astralite" (battle_pass.py)
         self.log('   Astral ended: rift %d, points %d; %s' % (reached, r['points'], ', '.join(got)))
         msgs.append(GALAXY.screen('Astral Ascension ended at rift %d. Score: %d' % (min(reached, 15), r['points']), big=True))
-        return msgs + [self.info_cmd(), self.rank_cmd()]
+        return msgs + [self.info_cmd(), self.rank_cmd(), self.preview_line()]
 
     # ------------------------------------------------------------ rift
     def rift_map(self):
@@ -263,14 +267,14 @@ class Astral:
         if r.get('cleared'):                         # rift cleared, waiting for a gate choice (left and came back)
             world.gate = PS.Run(world, self)
             world.gate.phase = 'hold'                  # no waves; death still ends the run
-            world.send([self.info_cmd(), self.inventory_cmd()])
+            world.send([self.info_cmd(), self.inventory_cmd(), self.preview_line()])
             if self.pending:
                 world.send([('RogueLiteSelectRewardCommand', dict(content=[self.item_mod(l, n - 1) for l, n in self.pending], module=[]))])
             else:
                 self.open_gates()
             return world.gate
         world.gate = PS.Run(world, self, break_sec=3)
-        world.send([self.info_cmd(), self.inventory_cmd()])
+        world.send([self.info_cmd(), self.inventory_cmd(), self.preview_line()])
         return world.gate
 
     def wave_started(self, i):
@@ -309,7 +313,7 @@ class Astral:
         if rf['boss']:
             msgs += self.heal(0.5)
         msgs += self.bounty()
-        w.send(msgs + [self.score_cmd()])
+        w.send(msgs + [self.score_cmd()] + ([self.preview_line()] if self.pending else []))
         if not self.pending:
             self.open_gates()
 
@@ -402,15 +406,21 @@ class Astral:
         w = self.world
         x, y = w.map_w // 2, w.map_h // 2
         kinds = random.sample(D['gate_kinds'], 2)
+        offered = []
         for i, k in enumerate(kinds):
             crazy = bool(k['frenzied']) and random.random() < 0.35
             w.add_gate(dict(gateId=PORTAL + 10 + i, x=x - 1500 + 3000 * i, y=y - 1200, target=0, designId=k['frenzied'] if crazy else k['design'],
                             gate='astral', windowed='astral_reward', type=k['name'], frenzied=crazy))
+            offered.append([k['name'], crazy])
+        if self.run is not None:
+            with self.p.lock:
+                self.run['gates'] = offered            # the BOUNTY tab's preview of the next rift (preview)
+                self.p.dirty = True
         w.add_gate(self.exit_portal(w))
         # the inventory command after the info command: the info command's cpuInfo (showCpu) makes the client turn CanEquip off, the
         # inventory command turns it back on; without it MANAGE at the reward gates said "Equipment management is not available at the
         # moment." after an ammo, resource or HP rift (a weapon/generator/module/booster pick already sent one, select_reward)
-        w.send([self.info_cmd(at_gate=True), self.inventory_cmd()])
+        w.send([self.info_cmd(at_gate=True), self.inventory_cmd(), self.preview_line()])
 
     def exit_portal(self, world):
         home = GALAXY.HOME_MAP.get(self.p.d['pilot'].get('factionId'), 5)
@@ -422,6 +432,7 @@ class Astral:
         r = self.run
         with self.p.lock:
             r.update(rift=r['rift'] + 1, type=g['type'], frenzied=g['frenzied'], cleared=False)
+            r.pop('gates', None)
             self.p.dirty = True
         self.log('   Astral: rift %d (%s%s)' % (r['rift'], g['type'], ', frenzied' if g['frenzied'] else ''))
         return self.rift_map()
@@ -470,6 +481,88 @@ class Astral:
         if SET.chance('drop', KEY_CHANCE, 'mod') > 0:                     # end_run's key rolls (row['key'] at most)
             chance += it('resource_booty-key-astral', row['key'])
         return mod('RogueLiteCashOutCommand', confirmedList=guaranteed, chanceUpList=chance)
+
+    # ------------------------------------------------------------ the BOUNTY tab outside a pick (plugin AstralBounty.cs)
+    @staticmethod
+    def level_span(lo, hi, rift, frenzied):
+        """The levels bounty() can pick from the pool row (lo, hi) at the end of this rift -> (lowest, highest): lo + rift // 2 + 0..3
+        (+3 frenzied), at least lo, at most hi (+3 frenzied) and 20."""
+        bonus = 3 if frenzied else 0
+        top = min(hi + bonus, 20)
+        base = lo + rift // 2 + bonus
+        return max(lo, min(top, base)), max(lo, min(top, base + 3))
+
+    @staticmethod
+    def amount_span(kind, lo, hi, frenzied):
+        """The amounts bounty() can give from the pool row (lo, hi) -> (lowest, highest). Ammunition goes into the run's rented ammo as it
+        is; Atlas Shards are paid when the run ends through shop.prize, so with the panel's mode reward multiplier (mode_reward x
+        mode_reward_mod), shown like the REWARDS tab shows it (cashout_cmd)."""
+        f = 1.5 if frenzied else 1
+        a, b = int(lo * f), int(hi * f)
+        if kind == 'source':
+            m = SET.multiplier('mode_reward', 'mod')
+            a, b = [max(1, int(round(x * m))) if x * m > 0 else 0 for x in (a, b)]
+        return a, b
+
+    def bounty_rows(self, kind, rifts, frenzy):
+        """What bounty() can give at the end of a rift of this gate kind, over these rifts and frenzied states: [[lootId, 'lv' | 'n' | '',
+        lowest, highest]]. 'lv': a pick 1 of 3 (weapon, generator, module) with its levels as the pick's card shows them: bounty() sends
+        upgradeLevel = level - 1 and the card (UIRogueLiteSystem.BountyRender) prints upgradeLevel + 1, i.e. the level, as the hangar does
+        (only the MANAGE tab's badges print upgradeLevel as it is); 'n': an amount (ammunition, Atlas Shards; an amount the panel makes 0 is
+        left out); '': a booster pick. The HP gate gives no item (50 % of the hull)."""
+        out = []
+        for loot, lo, hi in D['pool'].get(kind, []):
+            if kind == 'booster':
+                out.append([loot, '', 1, 1])
+            elif kind in ('ammunition', 'source'):
+                spans = [self.amount_span(kind, lo, hi, f) for f in frenzy]
+                row = [loot, 'n', min(s[0] for s in spans), max(s[1] for s in spans)]
+                if row[3] > 0:
+                    out.append(row)
+            else:
+                spans = [self.level_span(lo, hi, n, f) for n in rifts for f in frenzy]
+                out.append([loot, 'lv', min(s[0] for s in spans), max(s[1] for s in spans)])
+        return out
+
+    def preview(self):
+        """The BOUNTY tab's content while no pick 1 of 3 waits (the official server left the tab at "No rewards are available at the
+        moment.", user report 2026-12-17) -> {st, rift, kinds [[gate kind, frenzied]], items [[lootId, 'lv' | 'n' | '', lowest, highest]],
+        m (the Atlas Shards' multiplier)}. st:
+          idle     no run: what a run's rifts 2-14 can give (frenzied gates included)
+          first    rift 1 (no bounty): what the gates after it can lead to (rift 2)
+          rift     the bounty of the rift being fought (its gate kind, kinds[0])
+          hp       the rift being fought heals 50 % (no item)
+          gates    cleared, two gates on offer (kinds): their bounties for the next rift (all kinds for a run saved before the gates were kept)
+          final    the final boss's rift: no bounty, the run ends with the REWARDS tab's payout
+          pending  a pick 1 of 3 waits: the client's own cards stay"""
+        r, last = self.run, len(D['rifts'])
+        frenzy = {k['name']: (False, True) if k['frenzied'] else (False,) for k in D['gate_kinds']}
+        out = dict(st='idle', rift=0, kinds=[], items=[], m=round(SET.multiplier('mode_reward', 'mod'), 4))
+
+        def every(rifts):
+            return [row for k in frenzy for row in self.bounty_rows(k, rifts, frenzy[k])]
+        if not r:
+            out['items'] = every(range(2, last))
+        elif self.pending:
+            out.update(st='pending', rift=r['rift'])
+        elif r.get('cleared'):
+            nxt, gates = r['rift'] + 1, [[k, bool(f)] for k, f in (r.get('gates') or [])]
+            if nxt >= last:
+                out.update(st='final', rift=nxt)
+            else:
+                items = [row for k, f in gates for row in self.bounty_rows(k, (nxt,), (f,))] if gates else every((nxt,))
+                out.update(st='gates', rift=nxt, kinds=gates, items=items)
+        elif r['rift'] >= last:
+            out.update(st='final', rift=r['rift'])
+        elif not r.get('type'):
+            out.update(st='first', rift=r['rift'], items=every((r['rift'] + 1,)))
+        else:
+            t, f = r['type'], bool(r.get('frenzied'))
+            out.update(st='hp' if t == 'hp' else 'rift', rift=r['rift'], kinds=[[t, f]], items=self.bounty_rows(t, (r['rift'],), (f,)))
+        return out
+
+    def preview_line(self):
+        return ('LegacyModule', {'message': PREVIEW_TAG + json.dumps(self.preview(), separators=(',', ':'))})
 
     def info_cmd(self, at_gate=False):
         r = self.run or {}

@@ -91,6 +91,7 @@ function saveMenu(k, ev) {
     extra ? '-' : null,
     { label: T('Rename'), ic: 'edit', fn: async () => { const v = await promptBox(T('Rename save'), T('Save name'), k.name); if (v != null) act(() => api('/api/saves/rename', { id: k.id, name: v }), T('Name changed.')).then(renderSaves); } },
     { label: T('Add / edit note'), ic: 'note', fn: async () => { const v = await promptBox(T('Save note'), T('Note'), k.not_, { multiline: true }); if (v != null) act(() => api('/api/saves/note', { id: k.id, note: v })).then(renderSaves); } },
+    { label: T('Pilot profile'), ic: 'user', fn: () => bioModal(k) },
     { label: T('Copy'), ic: 'copy', fn: async () => { const v = await promptBox(T('Copy save'), T('Name of the new save'), T('{0} (copy)', k.name)); if (v != null) act(() => api('/api/saves/copy', { id: k.id, name: v }), T('Copied.')).then(renderSaves); } },
     { label: T('Export (.zip)…'), ic: 'download', fn: () => act(() => api('/api/saves/export', { id: k.id, with_backups: true }), x => x.cancelled ? T('Cancelled.') : T('Exported: {0}', x.route)) },
     { label: T('Open folder'), ic: 'folder', fn: () => act(() => api('/api/open_folder', { what: 'record', id: k.id })) },
@@ -103,13 +104,165 @@ function saveMenu(k, ev) {
   ].filter(Boolean));
 }
 // the full account reset (user 2026-12-13: "нужен полный сброс акка как у ботов"): the character editor's "Reset all progress" in one
-// step from the card, a backup first (saves.py full_reset)
+// step from the card, a backup first (saves.py full_reset); the pilot profile and avatar stay (personal info, 2026-12-19)
 async function saveReset(k) {
-  if (!await confirmBox(T('Full reset of the save?'), T('{0} starts over from level 1: starting money, ship and equipment; no quests, history, P.E.T. or drones. The clan the pilot leads is dissolved, and it leaves any other clan. The pilot name, ID, company, premium and key bindings stay. The current state is kept in the backups first.', k.pilot),
+  if (!await confirmBox(T('Full reset of the save?'), T('{0} starts over from level 1: starting money, ship and equipment; no quests, history, P.E.T. or drones. The clan the pilot leads is dissolved, and it leaves any other clan. The pilot name, ID, company, premium, key bindings, pilot profile and avatar stay. The current state is kept in the backups first.', k.pilot),
     { ok: T('Reset everything'), danger: true })) return;
   const r = await act(() => api('/api/saves/reset', { id: k.id }), T('The save was reset. Its previous state is in the backups.'));
   if (r && S.page === 'saves') renderSaves();
 }
+// ================================================================== PILOT PROFILE (user report 2026-12-17: the game's dossier said "No info
+// provided" on every line, avatars were limited to 15 KB / 115 x 125): the dossier's fields and the avatar (server/pilot_bio.py). The
+// fields are the ones the game's "Edit profile" window sends; the picture is kept as it is (up to 4096 x 4096, 10 MB) and its 230 x 250
+// display copy is drawn here on a canvas (the middle of the picture in the dossier's 115 : 125 frame). While the save is in the game the
+// fields go into the running game, the picture shows the next time the dossier opens.
+const BIO_FIELDS = [['country', N('Country')], ['city', N('City')], ['interest', N('Interests')], ['contact', N('Contact')]];
+const BIO_KINDS = 'image/png,image/jpeg,image/gif,image/webp,image/bmp';
+
+function bioError(code, args, lim) {
+  args = args || {};
+  if (code === 'file_size') return T('The file is too big ({0}): at most {1}.', fmtBytes(args.size), fmtBytes(lim.max_bytes));
+  if (code === 'pixels') return T('The picture is {0} × {1} pixels: at most {2} × {2}.', args.w, args.h, lim.max_side);
+  if (code === 'kind') return T('Not a picture the panel can read (PNG, JPG, GIF, WebP or BMP).');
+  return T('The picture could not be read.');
+}
+
+const bioB64 = buf => { const b = new Uint8Array(buf); let s = ''; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000)); return btoa(s); };
+
+// the picture's size from its header (PNG, JPEG, GIF, WebP, BMP as server/pilot_bio.py image_info) or null when it cannot tell: a picture
+// over the limit is refused before the browser decodes the whole of it (the file limit does not bound that: a 30 KB PNG of 16000 x 16000
+// pixels is 1 GB once decoded; 2026-12-19 review)
+async function bioHeaderSize(file) {
+  const b = new Uint8Array(await file.slice(0, 262144).arrayBuffer()), n = b.length;
+  const be16 = o => b[o] * 256 + b[o + 1], be32 = o => be16(o) * 65536 + be16(o + 2);
+  const le16 = o => b[o] + b[o + 1] * 256, le24 = o => le16(o) + b[o + 2] * 65536, le32 = o => le16(o) + le16(o + 2) * 65536;
+  const tag = (o, s) => o + s.length <= n && [...s].every((c, i) => b[o + i] === c.charCodeAt(0));
+  if (n >= 24 && b[0] === 0x89 && tag(1, 'PNG') && tag(12, 'IHDR')) return [be32(16), be32(20)];
+  if (n >= 4 && b[0] === 0xFF && b[1] === 0xD8) {
+    let o = 2;
+    while (o + 9 < n) {
+      if (b[o] !== 0xFF) { o++; continue; }
+      const m = b[o + 1];
+      if (m === 0xFF) { o++; continue; }
+      if (m === 0x01 || m === 0xD8 || (m >= 0xD0 && m <= 0xD7)) { o += 2; continue; }
+      if (m === 0xD9 || m === 0xDA) return null;
+      if (m >= 0xC0 && m <= 0xCF && m !== 0xC4 && m !== 0xC8 && m !== 0xCC) return [be16(o + 7), be16(o + 5)];
+      o += 2 + be16(o + 2);
+    }
+    return null;
+  }
+  if (n >= 10 && (tag(0, 'GIF87a') || tag(0, 'GIF89a'))) return [le16(6), le16(8)];
+  if (n >= 30 && tag(0, 'RIFF') && tag(8, 'WEBP')) {
+    if (tag(12, 'VP8X')) return [1 + le24(24), 1 + le24(27)];
+    if (tag(12, 'VP8L')) { const v = le32(21); return [1 + (v & 0x3FFF), 1 + ((v >>> 14) & 0x3FFF)]; }
+    if (tag(12, 'VP8 ')) return [le16(26) & 0x3FFF, le16(28) & 0x3FFF];
+    return null;
+  }
+  if (n >= 26 && tag(0, 'BM')) { const w = le32(18), h = le32(22); return [Math.abs(w | 0), Math.abs(h | 0)]; }
+  return null;
+}
+
+async function bioDecode(file) {
+  if (typeof createImageBitmap === 'function') { try { return await createImageBitmap(file); } catch (e) { /* the data: way below */ } }
+  const url = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(file); });
+  return await new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = no; im.src = url; });
+}
+
+// the display copy: the middle of the picture cut to w : h, halved step by step (smooth from a 4K picture), as PNG base64
+function bioDisplay(img, w, h) {
+  const iw = img.width, ih = img.height, scale = Math.max(w / iw, h / ih);
+  let sw = w / scale, sh = h / scale, cur = document.createElement('canvas');
+  cur.width = Math.max(w, Math.round(sw)); cur.height = Math.max(h, Math.round(sh));
+  let ctx = cur.getContext('2d'); ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(img, (iw - sw) / 2, (ih - sh) / 2, sw, sh, 0, 0, cur.width, cur.height);
+  while (cur.width / 2 >= w && cur.height / 2 >= h) {
+    const half = document.createElement('canvas'); half.width = Math.round(cur.width / 2); half.height = Math.round(cur.height / 2);
+    const c2 = half.getContext('2d'); c2.imageSmoothingQuality = 'high'; c2.drawImage(cur, 0, 0, half.width, half.height); cur = half;
+  }
+  const out = document.createElement('canvas'); out.width = w; out.height = h;
+  ctx = out.getContext('2d'); ctx.imageSmoothingQuality = 'high'; ctx.drawImage(cur, 0, 0, w, h);
+  return out.toDataURL('image/png').split(',')[1];
+}
+
+const bioAge = (d, m, y) => {
+  if (!y) return 0;
+  const now = new Date(), age = now.getFullYear() - y - ((now.getMonth() + 1 < (m || 1) || (now.getMonth() + 1 === (m || 1) && now.getDate() < (d || 1))) ? 1 : 0);
+  return age > 0 && age <= 100 ? age : 0;
+};
+
+async function bioModal(k) {
+  let r = await act(() => api('/api/saves/bio?id=' + encodeURIComponent(k.id))); if (!r) return;
+  const b = r.bio || {}, inputs = {};
+  const sel = (opts, v) => h('select', { class: 'input' }, opts.map(([val, label]) => h('option', { value: String(val), selected: String(val) === String(v || 0) }, label)));
+  const year0 = new Date().getFullYear();                  // the game's own list: this year down to 1900 (a year set in the game stays)
+  const day = sel([[0, '—']].concat(Array.from({ length: 31 }, (_, i) => [i + 1, String(i + 1)])), b.day);
+  const month = sel([[0, '—']].concat(Array.from({ length: 12 }, (_, i) => [i + 1, new Date(2000, i, 1).toLocaleString(LOC(), { month: 'long' })])), b.month);
+  const year = sel([[0, '—']].concat(Array.from({ length: year0 - 1899 }, (_, i) => [year0 - i, String(year0 - i)])), b.year);
+  const ageLine = h('div', { class: 'small muted' });
+  const showAge = () => { const a = bioAge(+day.value, +month.value, +year.value); ageLine.textContent = a ? T('Age: {0}', a) : ''; };
+  // a day the month does not have (31 April, 29 February of 2001) becomes its last day, as in the game's own window (PilotProfile.cs):
+  // the server drops a day that does not fit (pilot_bio.clean_date), so 31 April was saved without a day (2026-12-19 review)
+  const fitDay = () => { const m = +month.value, last = m ? new Date(+year.value || 2000, m, 0).getDate() : 31; if (+day.value > last) day.value = String(last); };
+  [day, month, year].forEach(s => s.addEventListener('change', () => { fitDay(); showAge(); })); showAge();
+  const genders = [['', '—'], ...(r.gender || []).map(g => [g, g])];
+  if (b.sex && !genders.some(g => g[0] === b.sex)) genders.push([b.sex, b.sex]);        // a word stored in another language stays
+  const sex = h('select', { class: 'input' }, genders.map(([v, l]) => h('option', { value: v, selected: v === (b.sex || '') }, l)));
+  for (const [key] of BIO_FIELDS) inputs[key] = h('input', { class: 'input', value: b[key] || '', maxlength: key === 'interest' || key === 'contact' ? 200 : 60 });
+  // the avatar: preview in the dossier's frame, choose / remove
+  const lim = { max_bytes: r.max_bytes, max_side: r.max_side };
+  const pic = h('div', { class: 'bio-pic', style: { width: '115px', height: '125px', border: '1px solid var(--line, #345)', borderRadius: '4px', overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(0,0,0,.35)' } });
+  const picInfo = h('div', { class: 'small muted', style: { maxWidth: '260px' } });
+  const removeBtn = btn(T('Remove picture'), () => bioSend(''), 'ghost sm', 'trash');
+  // an error shows under the picture too: the toasts sit behind the open window
+  const bad = msg => { toast(msg, 'err'); picInfo.textContent = msg; picInfo.style.color = 'var(--err)'; };
+  const drawPic = st => {
+    picInfo.style.color = '';
+    pic.replaceChildren(st.png ? h('img', { src: 'data:image/png;base64,' + st.png, alt: '', style: { width: '100%', height: '100%', objectFit: 'cover' } }) : icon('user'));
+    const a = st.avatar;
+    picInfo.textContent = a && a.width ? T('Original: {0} × {1}, {2}', a.width, a.height, fmtBytes(a.bytes)) : T('No avatar: the game shows its default picture.');
+    removeBtn.disabled = !st.png;
+  };
+  async function bioSend(file, png) {
+    const x = await act(() => api('/api/saves/avatar', { id: k.id, file, png })); if (!x) return;
+    if (x.result && x.result.done === false) { bad(bioError(x.result.error, x.result.args, lim)); return; }
+    r = x; drawPic(x); toast(file ? T('Avatar saved.') : T('Avatar removed.'), 'ok');
+  }
+  const fileInput = h('input', { type: 'file', accept: BIO_KINDS, style: { display: 'none' } });
+  fileInput.addEventListener('change', async () => {
+    const f = fileInput.files && fileInput.files[0]; fileInput.value = ''; if (!f) return;
+    if (f.size > lim.max_bytes) { bad(bioError('file_size', { size: f.size }, lim)); return; }
+    const hs = await bioHeaderSize(f).catch(() => null);
+    if (hs && (hs[0] > lim.max_side || hs[1] > lim.max_side)) { bad(bioError('pixels', { w: hs[0], h: hs[1] }, lim)); return; }
+    let img;
+    try { img = await bioDecode(f); } catch (e) { bad(bioError('kind', null, lim)); return; }
+    if (img.width > lim.max_side || img.height > lim.max_side) { bad(bioError('pixels', { w: img.width, h: img.height }, lim)); return; }
+    const d = r.display || [230, 250];
+    let png, file;
+    try { png = bioDisplay(img, d[0], d[1]); file = bioB64(await f.arrayBuffer()); } catch (e) { bad(bioError('', null, lim)); return; }
+    bioSend(file, png);
+  });
+  drawPic(r);
+  const body = h('div', { class: 'stack' },
+    r.in_use ? h('div', { class: 'note' }, T('The game is running: the changes go straight into it.')) : null,
+    h('div', { class: 'row wrap', style: { gap: '18px', alignItems: 'flex-start' } },
+      h('div', { class: 'stack', style: { gap: '8px', alignItems: 'flex-start' } }, h('b', null, T('Avatar')), pic, picInfo,
+        h('div', { class: 'row wrap', style: { gap: '6px' } }, btn(T('Choose picture…'), () => fileInput.click(), 'sm', 'upload'), removeBtn, fileInput),
+        h('div', { class: 'small muted', style: { maxWidth: '260px' } }, T('PNG, JPG, GIF, WebP or BMP · up to {0} · up to {1} × {1} pixels', fmtBytes(lim.max_bytes), lim.max_side))),
+      h('div', { class: 'stack grow', style: { minWidth: '280px' } },
+        field(T('Country'), inputs.country), field(T('City'), inputs.city),
+        field(T('Date of birth'), h('div', { class: 'row', style: { gap: '6px' } }, day, month, year), ageLine),
+        field(T('Gender'), sex), field(T('Interests'), inputs.interest), field(T('Contact'), inputs.contact))));
+  const m = modal({
+    title: T('Pilot profile'), sub: T('{0} · shown in the game: pilot dossier, chat and mail', k.pilot), wide: true, body,
+    foot: [btn(T('Cancel'), () => m.close(), 'ghost'), btn(T('Save'), async () => {
+      const bio = { country: inputs.country.value, city: inputs.city.value, interest: inputs.interest.value, contact: inputs.contact.value,
+        sex: sex.value, day: +day.value, month: +month.value, year: +year.value };
+      const x = await act(() => api('/api/saves/bio', { id: k.id, bio }), T('Pilot profile saved.'));
+      if (x) m.close();
+    }, 'primary', 'check')],
+  });
+}
+
 const statusBadges = k => [k.in_use ? badge(T('IN GAME'), 'ok') : null, k.draft ? badge(T('UNSAVED CHANGES'), 'warn') : null,
   k.corrupt ? badge(T('CORRUPT'), 'err') : null];
 
@@ -141,6 +294,7 @@ function saveScene(k) {
       h('div', { class: 'row wrap se-action' },
         btn(T('Play'), () => { go('play'); act(() => api('/api/play', {})); }, 'orange', 'play', { disabled: k.in_use }),
         btn(T('Character editor'), () => seOpen(k), 'primary', 'edit'),
+        btn(T('Pilot profile'), () => bioModal(k), '', 'user'),
         btn(T('Backups ({0})', k.backup_count), () => backupsModal(k.id), '', 'clock'),
         btn(T('Full reset'), () => saveReset(k), 'danger', 'refresh', k.in_use ? { disabled: true, title: T('Save in use') } : {}),
         h('span', { class: 'spacer' }),
@@ -847,7 +1001,7 @@ function seMaintenance(v) {
       seApply({ operation: 'reset', sections: b });
     }, 'sm', 'refresh', { disabled: ro }))),
     seCard(T('Reset all progress'), 'trash', h('p', { class: 'desc' },
-      T('Starts the pilot over: level 1, starting money, ship and equipment; no clan, quests, history, P.E.T. or drones. The pilot name, ID, company and key bindings stay.')),
+      T('Starts the pilot over: level 1, starting money, ship and equipment; no clan, quests, history, P.E.T. or drones. The pilot name, ID, company, key bindings, pilot profile and avatar stay.')),
       h('div', { class: 'row', style: { justifyContent: 'flex-end' } }, btn(T('Reset all progress'), async () => {
         if (!await confirmBox(T('Reset all progress?'), T('{0} starts over from level 1. If you led a clan, it is dissolved. Until you press Save, the draft can still be discarded; after saving, the previous state stays in the backups.', v.pilot.name), { ok: T('Reset everything') })) return;
         seApply({ operation: 'full_reset' });

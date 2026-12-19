@@ -128,11 +128,12 @@ def handle(m, g, now):
         if channel is None:
             return False
         listener = m.listeners(channel, who)
-        mentioned = [b for b in listener if NS.is_mentioned(b.name, msg)]
+        mentioned = m.named_bots(msg, listener) if hasattr(m, 'named_bots') else [b for b in listener if NS.is_mentioned(b.name, msg)]
     name = who.get('userId', '')
     if not YM.mi(name_=name):
         return False
-    talk = topics(msg)
+    rest = m.names_in(msg).rest if hasattr(m, 'names_in') else msg      # read without the names it writes (a "SpamKing" is no spam warning)
+    talk = topics(rest)
     if talk:
         target = mentioned or listener
         for b in target:
@@ -143,7 +144,7 @@ def handle(m, g, now):
             m.speak(b, channel or 'whisper', SPC.template(b, 'admin_apology', name=name), recipient=name if channel is None else None, now=now,
                     priority=True)
         return True
-    kind, _ = SPC.intent(msg)
+    kind, _ = SPC.intent(rest)
     if kind == 'greeting' and channel is not None and not mentioned and (m.llm is None or not m.llm.ready):
         for b in [b for b in listener if b.r.random() < 0.5 + 0.4 * b.o('sociability')][:3]:
             m.speak(b, channel, SPC.template(b, 'admin_greeting', name=name), now=now, priority=True)

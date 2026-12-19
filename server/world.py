@@ -2721,12 +2721,15 @@ class World:
                     loss = min(int(n.shield), want)
                     taken = to_shield if loss >= want else int(round(loss / kh))
                     dmg, to_shield = dmg - taken + loss, loss
-            had = n.hp + n.shield
+            had, hp0 = n.hp + n.shield, n.hp
             n.shield -= to_shield
             n.hp = max(0, n.hp - (dmg - to_shield))
-            floor = getattr(n, 'hp_floor', 0)                    # Ö4: Guardian "falls" at 1 HP (phase 1-3)
+            floor = getattr(n, 'hp_floor', 0)                    # Ö4: Guardian "falls" at 1 HP (phase 1-3); Zeta Devourer (escort-shield rule)
             if floor and n.hp < floor:
-                n.hp = floor
+                # the floor stops the fall and never raises the HP (one set above it: the rule switched on mid-wave); the hit counts and shows
+                # what it really took: the whole hit showed while the HP stood still (user report 2026-12-16, a Devourer held at 1,714,285)
+                n.hp = min(floor, hp0)
+                dmg = max(0, int(had - n.hp - n.shield))
                 if getattr(n, 'at_floor', None):
                     n.at_floor(n)
             if dmg > 0 and getattr(n, 'damage_hook', None):      # Ö4: the fight's damage counter (progress rewards)
@@ -2760,6 +2763,8 @@ class World:
                                               victimHitpoints=int(n.hp),
                                               victimShield=int(n.shield), victimNanoHull=0, damage=dmg, skilled=atype == 1, strike=strike,
                                               cannonType=cannon))]
+            if immune and not attacker and getattr(n, 'immune_note', None):
+                msgs += n.immune_note(n)            # a gate alien's Insta-Shield: once a wave, why the hit does nothing (galaxy_gates.Run.absorbed)
             if n.hp <= 0:
                 msgs += self.kill(n)
             elif self.target == n.id:

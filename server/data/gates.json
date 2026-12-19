@@ -10218,8 +10218,7 @@
    "hp": 5,
    "kronos_part": 0,
    "panel_only": true,
-   "min_level": 23,
-   "_source": "Hermes Gate (data/h5/galaxygates.json and its gate config: 264 parts, level 23, generator chances); user request 2026-11-27. The client 1.1.119 has no Hermes Gate: built on the panel's Galaxy Gates page (panel_only), its map is the client's unused gate map 56 (MapLooks: name and the Hermes background), its portal the client's design 303 ('19th Gate'); the World Editor shows the original portal 79.",
+   "_source": "Hermes Gate (data/h5/galaxygates.json and its gate config: 264 parts, level 23 there, generator chances); user request 2026-11-27. No pilot level needed here (user request 2026-12-18). The client 1.1.119 has no Hermes Gate: built on the panel's Galaxy Gates page (panel_only), its map is the client's unused gate map 56 (MapLooks: name and the Hermes background), its portal the client's design 303 ('19th Gate'); the World Editor shows the original portal 79.",
    "reward": {
     "ep": 80000000,
     "honor": 1600000,
@@ -11558,7 +11557,7 @@
   2,
   1
  ],
- "_messages": "On-screen messages on the gate map (the client's MessageCommand: caps = large notification + log, short = brief message at the top). English because the client is English; those beginning with \"key:\" are the client's own translation text. {gate} gate name, {wave} wave number, {total} wave count, {sec} seconds, {groups} sub-waves, {remaining} remaining aliens, {name} alien name, {sk} Kronos part singular/plural (s/p; the count is %COUNT%). Countdown and wave start from the footage of the real game (user, 2026-10-28): \"-=- 1 -=-\", \"-=- 0 -=-\", remaining lives (the client's lifes_left text, galaxy_gates.py), \"Map Alpha - Wave 5\". \"wave_remaining\" when 3 or fewer remain after all aliens have spawned; \"remaining\" in the escort group of a shielded boss.",
+ "_messages": "On-screen messages on the gate map (the client's MessageCommand: caps = large notification + log, short = brief message at the top). The built-in English texts are shown in the client's language (server texts.py GATE_TEXT / gate_msg, 8 languages); a text changed in a world stays as typed; those beginning with \"key:\" are the client's own translation text. {gate} gate name, {wave} wave number, {total} wave count, {sec} seconds, {groups} sub-waves, {remaining} remaining aliens, {name} alien name, {sk} Kronos part singular/plural (s/p; the count is %COUNT%). Countdown and wave start from the footage of the real game (user, 2026-10-28): \"-=- 1 -=-\", \"-=- 0 -=-\", remaining lives (the client's lifes_left text, galaxy_gates.py), \"Map Alpha - Wave 5\". \"wave_remaining\" when 3 or fewer remain after all aliens have spawned; \"remaining\" in the escort group of a shielded boss.",
  "messages": {
   "entry": {
    "short": "Galaxy Gate {gate}: {total} attack waves."

@@ -315,8 +315,10 @@ const ITEM_CATEGORY = [['all', N('All')], ['ammunition', N('Ammunition')], ['equ
   ['drone', N('Drones')], ['resource', N('Resources')], ['booster', N('Boosters')], ['currency', N('Currency')], ['other', N('More')]];
 const itemCategory = l => { const p = l.split('_')[0]; return ITEM_CATEGORY.some(k => k[0] === p) ? p : 'other'; };
 
-// the euro jackpot as a box reward (shop.JACKPOT_LOOT, user request 2026-11-23): counted in euro cents. Not a client item: only the box
-// reward pickers offer it (quest rewards and auction lots are drawn by the client's own windows)
+// the euro jackpot as a reward (shop.JACKPOT_LOOT, user request 2026-11-23): counted in euro cents. Not a client item: the box reward
+// pickers offered it first; since 2026-12-18 ("добавь евро джэкпот валюту", the picker's Currency tab) every reward picker does (pickReward:
+// quests, Galaxy Gate and event gate rewards, H.I.T.A.C. tickets, Spaceball boxes; the server pays it as set, shop.prize / world.grant_loot,
+// the quest window shows its name from item_texts.json). Not a shop product, auction lot, Fanshop product, material or quest target
 const WE_JACKPOT = 'currency_jackpot';
 // the most of an amount the server keeps (worlds.BIG; user request 2026-11-28 "везде убери макс лимит в 2.14 лярда"): rewards, prices,
 // item counts, recipe amounts ...; exact in a JavaScript number (below 2^53)
@@ -328,6 +330,22 @@ const weStartCount = l => l === WE_JACKPOT ? 10 : l.startsWith('ammunition_') ? 
 async function pickBoxReward(title) {
   if (!DE.items) { const r = await act(() => api('/api/world/items')); if (!r) return null; DE.items = r.items; }
   return pickItem(title, [WE_JACKPOT, ...DE.items]);
+}
+// a reward picker: the given items (all of the client's when not given) and the euro jackpot first (its Currency tab)
+async function pickReward(title, items = null) {
+  if (!items && !DE.items) { const r = await act(() => api('/api/world/items')); if (!r) return null; DE.items = r.items; }
+  return pickItem(title, [WE_JACKPOT, ...(items || DE.items).filter(l => l !== WE_JACKPOT)]);
+}
+// the first amount of a newly picked reward: the euro jackpot 1.00 € (100 cents), any other item `other`
+const weRewardStart = (l, other) => l === WE_JACKPOT ? 100 : other;
+// a reward's amount field: the euro jackpot's (cents) shows its euro value beside it, updated as it changes
+function weRewardAmount(loot, v, cb, opts) {
+  if (loot !== WE_JACKPOT) return weNumber(v, cb, opts);
+  const hint = h('span', { class: 'small', style: { color: 'var(--ok)', whiteSpace: 'nowrap' } });
+  const show = x => { hint.textContent = '= ' + fmtEuro((+x || 0) / 100); };
+  show(v);
+  return h('span', { style: { display: 'inline-flex', gap: '6px', alignItems: 'center' }, title: T('Cents') },
+    weNumber(v, x => { show(x); cb(x); }, opts), hint);
 }
 
 // items: the list to pick from (all of the client's items when not given)
@@ -879,7 +897,7 @@ async function questDetail(qid, box, updated) {
           sc && sc.target !== c.target && kind !== 'duration' ? weStd(sc.target, c.target, () => save({ conditions: [{ id: c.id, target: sc.target }] })) : null)));
   };
   const reward = ([l, n], i) => h('div', { class: 'we-reward-chip' }, gameIcon(l, 36, null, 'gift'), h('div', { class: 'we-reward-chip-name' }, h('div', { class: 'small ellipsis', title: l }, itemName(l)),
-    weNumber(n, v => { g.rewards[i][1] = Math.max(1, v); delay(() => save({ rewards: g.rewards }, false)); }, { min: 1, max: WE_BIG, width: 110 })),
+    weRewardAmount(l, n, v => { g.rewards[i][1] = Math.max(1, v); delay(() => save({ rewards: g.rewards }, false)); }, { min: 1, max: WE_BIG, width: 110 })),
     btn('', () => { g.rewards.splice(i, 1); save({ rewards: g.rewards }); }, 'sm ghost icon', 'x', { title: T('Remove reward') }));
   const fast = [['currency_credits', 10000], ['currency_uridium', 500], ['currency_experience', 5000], ['currency_honour', 100]];
   fill(box, h('div', { class: 'stack', style: { gap: '14px' } },
@@ -900,7 +918,7 @@ async function questDetail(qid, box, updated) {
     g.conditions.length ? h('div', { class: 'stack', style: { gap: '8px' } }, g.conditions.map(condition)) : h('div', { class: 'small muted' }, T('This quest has no objectives.')),
     h('div', { class: 'we-subtitle' }, T('Rewards')),
     h('div', { class: 'we-rewards' }, g.rewards.map(reward),
-      h('button', { type: 'button', class: 'we-reward-add', onclick: async () => { const l = await pickItem(T('Add reward')); if (!l) return; g.rewards.push([l, l.startsWith('currency_') ? 1000 : 1]); save({ rewards: g.rewards }); } }, icon('plus'), T('Add reward'))),
+      h('button', { type: 'button', class: 'we-reward-add', onclick: async () => { const l = await pickReward(T('Add reward')); if (!l) return; g.rewards.push([l, weRewardStart(l, l.startsWith('currency_') ? 1000 : 1)]); save({ rewards: g.rewards }); } }, icon('plus'), T('Add reward'))),
     h('div', { class: 'chips' }, fast.map(([l, n]) => h('button', { type: 'button', class: 'chip link', onclick: () => { const v = g.rewards.find(o => o[0] === l); if (v) v[1] += n; else g.rewards.push([l, n]); save({ rewards: g.rewards }); } },
       icon('plus'), fmtN(n) + ' ' + itemName(l)))),
     std && JSON.stringify(std.rewards) !== JSON.stringify(g.rewards) ? h('div', null, weStd(std.rewards, g.rewards, () => save({ rewards: std.rewards }), o => T('{0} rewards', o.length))) : null,
@@ -968,8 +986,8 @@ function newQuest() {
       g.targets.length ? h('div', { class: 'stack', style: { gap: '8px', marginTop: '14px' } }, g.targets.map(targetRow)) : null];
     else if (step === 1) iconEl = [h('p', { class: 'desc' }, T('What does the pilot earn when the quest is done?')),
       h('div', { class: 'we-rewards' }, g.rewards.map(([l, n], i) => h('div', { class: 'we-reward-chip' }, gameIcon(l, 36, null, 'gift'), h('div', { class: 'we-reward-chip-name' }, h('div', { class: 'small ellipsis' }, itemName(l)),
-        weNumber(n, v => { g.rewards[i][1] = Math.max(1, v); }, { min: 1, max: WE_BIG, width: 110 })), btn('', () => { g.rewards.splice(i, 1); render(); }, 'sm ghost icon', 'x'))),
-        h('button', { type: 'button', class: 'we-reward-add', onclick: async () => { const l = await pickItem(T('Add reward')); if (l) { g.rewards.push([l, l.startsWith('currency_') ? 1000 : 1]); render(); } } }, icon('plus'), T('Add reward')))];
+        weRewardAmount(l, n, v => { g.rewards[i][1] = Math.max(1, v); }, { min: 1, max: WE_BIG, width: 110 })), btn('', () => { g.rewards.splice(i, 1); render(); }, 'sm ghost icon', 'x'))),
+        h('button', { type: 'button', class: 'we-reward-add', onclick: async () => { const l = await pickReward(T('Add reward')); if (l) { g.rewards.push([l, weRewardStart(l, l.startsWith('currency_') ? 1000 : 1)]); render(); } } }, icon('plus'), T('Add reward')))];
     else iconEl = [field(T('Quest name'), h('input', { class: 'input', value: g.name, maxlength: 60, placeholder: T('e.g. Streuner Hunt'), oninput: e => { g.name = e.target.value; } })),
       h('div', { class: 'we-field-row' }, h('label', null, T('Required level')), weNumber(g.level, v => { g.level = v; }, { min: 1, max: 40, width: 56 })),
       h('div', { class: 'small muted' }, T("The quest is listed at your company's quest giver (station); the name becomes the quest's title in the game."))];
@@ -1000,11 +1018,14 @@ async function weShop(area, b) {
   const render = () => {
     const s = f.q.trim().toLowerCase();
     const l = r.categories[f.multiplier].filter(it => (f.filter_by === 'all' || (f.filter_by === 'changed' ? it.world : it.world?.on_sale === false)) && (!s || itemName(it.lootId).toLowerCase().includes(s) || it.lootId.includes(s)));
-    fill(grid, ...l.map(it => { const d = it.world || {}, closed = d.on_sale === false, changed = d.price != null;
+    fill(grid, ...l.map(it => { const d = it.world || {}, closed = d.on_sale === false, changed = !it.setting && d.price != null;
+      // a product priced by a Game Setting (the Monthly Deluxe Pack, euro: shop.DELUXE_PACKAGE): the active save's value, the world's price does not apply
+      const price = it.setting ? (it.setting_price = (r.setting_prices || {})[it.setting] ?? 10) : changed ? d.price : it.price, cur = it.setting ? 'E' : changed ? d.currency : it.currency;
       return h('button', { type: 'button', class: 'shop-card we-shop-card' + (closed ? ' off' : '') + (it.world ? ' changed' : ''), onclick: () => editProduct(it, render, r.categories[f.multiplier]) },
         gameIcon(it.lootId, 64, null, 'cart'), h('div', { class: 'shop-name', title: it.lootId }, itemName(it.lootId)),
-        h('div', { class: 'shop-price ' + weCurClass(changed ? d.currency : it.currency) }, closed ? T('Not for sale') : priceText(changed ? d.price : it.price, changed ? d.currency : it.currency)),
+        h('div', { class: 'shop-price ' + weCurClass(cur) }, closed ? T('Not for sale') : priceText(price, cur)),
         it.added ? h('div', { class: 'small', style: { color: 'var(--amber)' } }, T('Added in this world'))
+          : it.setting ? h('div', { class: 'small dim' }, T('Game Settings'))
           : changed && !closed ? h('div', { class: 'small dim we-strikethrough' }, priceText(it.price, it.currency)) : null); }),
       !l.length ? h('div', { class: 'empty small muted' }, T('No products.')) : null);
   };
@@ -1081,9 +1102,11 @@ function editProduct(it, refresh, products) {
     onclick: e => { currency = k; seg.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === e.currentTarget)); seg.querySelectorAll('button').forEach(x => x.classList.toggle('info', x === e.currentTarget)); } }, T(name))));
   const m = modal({ title: itemName(it.lootId), sub: it.lootId, body: h('div', { class: 'stack', style: { gap: '14px' } },
     h('div', { class: 'row', style: { gap: '14px' } }, gameIcon(it.lootId, 72, null, 'cart'), h('div', { class: 'small muted' }, it.added
-      ? T('Added in this world: not in the game\'s own shop.') : T('Standard price: {0}', fmtN(it.price) + (it.currency === 'C' ? ' C.' : ' U.')))),
-    fixed ? h('div', { class: 'alert info' }, icon('info'), h('div', null, T("This product's price is calculated by its own rule (drone count, P.E.T. level); you can only remove it from sale."))) : null,
-    h('div', { class: 'we-field-row' }, h('label', null, T('Price')), weNumber(price, v => { price = v; }, { min: 0, max: WE_BIG, step: currency === 'C' ? 1000 : 10, width: 150 }), seg),
+      ? T('Added in this world: not in the game\'s own shop.') : it.setting ? T('Price') + ': ' + fmtN(it.setting_price ?? 10) + ' €'
+      : T('Standard price: {0}', fmtN(it.price) + (it.currency === 'C' ? ' C.' : it.currency === 'E' ? ' €' : ' U.')))),
+    it.setting ? h('div', { class: 'alert info' }, icon('info'), h('div', null, T('The price of the Monthly Deluxe Pack is set in Game Settings > Economy (Monthly Deluxe price), in euro of the bonus-box jackpot, the same in every world; here you can only remove it from sale.')))
+      : fixed ? h('div', { class: 'alert info' }, icon('info'), h('div', null, T("This product's price is calculated by its own rule (drone count, P.E.T. level); you can only remove it from sale."))) : null,
+    it.setting ? null : h('div', { class: 'we-field-row' }, h('label', null, T('Price')), weNumber(price, v => { price = v; }, { min: 0, max: WE_BIG, step: currency === 'C' ? 1000 : 10, width: 150 }), seg),
     h('div', { class: 'we-field-row' }, h('label', null, T('For sale')), h('label', { class: 'switch' }, h('input', { type: 'checkbox', checked: on_sale, onchange: e => { on_sale = e.target.checked; } }), h('span')),
       h('span', { class: 'small muted' }, T("If off, it doesn't appear in the shop and can't be bought."))),
     it.added && products ? h('div', { class: 'we-field-row wrap' }, h('label', null, T('Template')),
@@ -1365,9 +1388,9 @@ function gateDetail(g, f, items) {
     weNumber(g[k], v => { g[k] = v; save(); }, opts), std ? weStd(std[k], g[k], () => { g[k] = std[k]; save(); weRenderSection(); }) : null);
   const ammo = h('div', { class: 'we-rewards' });
   const renderAmmo = () => fill(ammo, ...Object.entries(g.ammunition).map(([l, n]) => h('div', { class: 'we-reward-chip' }, gameIcon(l, 32, null, 'gift'),
-    h('div', { class: 'we-reward-chip-name' }, h('div', { class: 'small ellipsis' }, itemName(l)), weNumber(n, v => { g.ammunition[l] = Math.max(1, v); save(); }, { min: 1, max: 1e8, step: 100, width: 80 })),
+    h('div', { class: 'we-reward-chip-name' }, h('div', { class: 'small ellipsis' }, itemName(l)), weRewardAmount(l, n, v => { g.ammunition[l] = Math.max(1, v); save(); }, { min: 1, max: 1e8, step: 100, width: 80 })),
     btn('', () => { delete g.ammunition[l]; save(); renderAmmo(); }, 'sm ghost icon', 'x'))),
-    h('button', { type: 'button', class: 'we-reward-add', onclick: async () => { const l = await pickItem(T('Add reward')); if (!l) return; g.ammunition[l] = (g.ammunition[l] || 0) + 1000; save(); renderAmmo(); } },
+    h('button', { type: 'button', class: 'we-reward-add', onclick: async () => { const l = await pickReward(T('Add reward')); if (!l) return; g.ammunition[l] = (g.ammunition[l] || 0) + weRewardStart(l, 1000); save(); renderAmmo(); } },
       icon('plus'), T('Add reward')));
   renderAmmo();
   const wave = (w, n) => gateWave(g, f, w, n, save);
@@ -1384,13 +1407,14 @@ function gateDetail(g, f, items) {
       x.package ? icon('gift') : gameIcon(x.item, 32, null, 'gift'), h('div', { class: 'we-box-body' }, h('span', { class: 'we-box-name' },
         x.package ? T('Ore bundle') : x.item === 'design_choice' ? T('Design (one of several)') : itemName(x.item), x.std == null ? badge(T('Added'), 'orange') : null),
         h('div', { class: 'we-box-controls' },
-          typeof x.count === 'number' && !x.package ? [h('span', { class: 'small muted' }, T('Quantity')), weNumber(x.count, v => { x.count = Math.max(1, v); save(); }, { min: 1, max: 1e7, width: 60 })] : null,
+          typeof x.count === 'number' && !x.package ? [h('span', { class: 'small muted' }, x.item === WE_JACKPOT ? T('Cents') : T('Quantity')),
+            weRewardAmount(x.item, x.count, v => { x.count = Math.max(1, v); save(); }, { min: 1, max: 1e7, width: 60 })] : null,
           h('span', { class: 'small muted' }, T('Chance')), h('input', { class: 'input num we-weight', type: 'number', min: 0, max: 100, step: 'any', value: +(x.probability * 100).toFixed(3),
             onchange: e => { x.probability = Math.max(0, Math.min(100, +e.target.value || 0)) / 100; save(); } }), h('span', { class: 'we-percent' }, '%'))),
       btn('', async () => { g.chance.splice(i, 1); await save(); weRenderSection(); }, 'sm ghost icon', 'x', { title: T('Remove reward') }))),
       h('button', { type: 'button', class: 'we-reward-add', onclick: async () => {
-        const l = await pickItem(T('Add lucky reward'), items); if (!l) return;
-        g.chance.push({ item: l, count: 1, probability: 0.1, std: null, package: false }); await save(); weRenderSection(); } },
+        const l = await pickReward(T('Add lucky reward'), items); if (!l) return;
+        g.chance.push({ item: l, count: weRewardStart(l, 1), probability: 0.1, std: null, package: false }); await save(); weRenderSection(); } },
         icon('plus'), T('Add reward'))),
     h('div', { class: 'we-subtitle' }, T('Waves')),
     h('p', { class: 'small muted', style: { margin: 0 } }, T("When the quantity changes, the wave's subgroups are split proportionally. The wave alien multiplier from Game Settings is applied on top of this.")),
@@ -1412,9 +1436,9 @@ function eventGateDetail(g, f, items) {
     weNumber(g.hp, v => { g.hp = v; save(); }, { min: 1, max: 1000000, width: 80 }), std ? weStd(std.hp, g.hp, () => { g.hp = std.hp; save(); weRenderSection(); }) : null);
   const itemsBox = h('div', { class: 'we-rewards' });
   const renderItems = () => fill(itemsBox, ...g.items.map((row, i) => h('div', { class: 'we-reward-chip' }, gameIcon(row[0], 32, null, 'gift'),
-    h('div', { class: 'we-reward-chip-name' }, h('div', { class: 'small ellipsis' }, itemName(row[0])), weNumber(row[1], v => { row[1] = Math.max(1, v); save(); }, { min: 1, max: 1e8, step: 100, width: 80 })),
+    h('div', { class: 'we-reward-chip-name' }, h('div', { class: 'small ellipsis' }, itemName(row[0])), weRewardAmount(row[0], row[1], v => { row[1] = Math.max(1, v); save(); }, { min: 1, max: 1e8, step: 100, width: 80 })),
     btn('', () => { g.items.splice(i, 1); save(); renderItems(); }, 'sm ghost icon', 'x'))),
-    h('button', { type: 'button', class: 'we-reward-add', onclick: async () => { const l = await pickItem(T('Add reward'), items); if (!l) return; g.items.push([l, 1]); save(); renderItems(); } },
+    h('button', { type: 'button', class: 'we-reward-add', onclick: async () => { const l = await pickReward(T('Add reward'), items); if (!l) return; g.items.push([l, weRewardStart(l, 1)]); save(); renderItems(); } },
       icon('plus'), T('Add reward')));
   renderItems();
   return h('div', { class: 'stack', style: { gap: '12px' } },
@@ -1430,13 +1454,14 @@ function eventGateDetail(g, f, items) {
     h('div', { class: 'stack', style: { gap: '6px' } }, g.chance.map((x, i) => h('div', { class: 'we-box-row' },
       gameIcon(x.item, 32, null, 'gift'), h('div', { class: 'we-box-body' }, h('span', { class: 'we-box-name' }, itemName(x.item)),
         h('div', { class: 'we-box-controls' },
-          h('span', { class: 'small muted' }, T('Quantity')), weNumber(x.count, v => { x.count = Math.max(1, v); save(); }, { min: 1, max: 1e7, width: 60 }),
+          h('span', { class: 'small muted' }, x.item === WE_JACKPOT ? T('Cents') : T('Quantity')),
+          weRewardAmount(x.item, x.count, v => { x.count = Math.max(1, v); save(); }, { min: 1, max: 1e7, width: 60 }),
           h('span', { class: 'small muted' }, T('Chance')), h('input', { class: 'input num we-weight', type: 'number', min: 0, max: 100, step: 'any', value: +(x.probability * 100).toFixed(3),
             onchange: e => { x.probability = Math.max(0, Math.min(100, +e.target.value || 0)) / 100; save(); } }), h('span', { class: 'we-percent' }, '%'))),
       btn('', async () => { g.chance.splice(i, 1); await save(); weRenderSection(); }, 'sm ghost icon', 'x', { title: T('Remove reward') }))),
       h('button', { type: 'button', class: 'we-reward-add', onclick: async () => {
-        const l = await pickItem(T('Add lucky reward'), items); if (!l) return;
-        g.chance.push({ item: l, count: 1, probability: 0.1 }); await save(); weRenderSection(); } },
+        const l = await pickReward(T('Add lucky reward'), items); if (!l) return;
+        g.chance.push({ item: l, count: weRewardStart(l, 1), probability: 0.1 }); await save(); weRenderSection(); } },
         icon('plus'), T('Add reward'))),
     h('div', { class: 'we-subtitle' }, T('Waves')),
     h('p', { class: 'small muted', style: { margin: 0 } }, T("When the quantity changes, the wave's subgroups are split proportionally. The wave alien multiplier from Game Settings is applied on top of this.")),
@@ -1583,14 +1608,14 @@ function ddTicket(t, items) {
   const sum = h('span', { class: 'small muted' });
   const showSum = () => { sum.textContent = T('Chances are relative: the generator picks one row by its share of the total ({0}).', +total().toFixed(2)); };
   showSum();
-  const num = (v, cb, opts) => weNumber(v, cb, Object.assign({ width: 78 }, opts));
+  const num = (loot, v, cb, opts) => weRewardAmount(loot, v, cb, Object.assign({ width: 78 }, opts));
   const row = (x, i) => h('div', { class: 'we-box-row' + (JSON.stringify(t.standard[i]) !== JSON.stringify(x) ? ' changed' : '') }, gameIcon(x.loot, 32, null, 'gift'),
     h('div', { class: 'we-box-body' }, h('span', { class: 'we-box-name' }, itemName(x.loot)),
       h('div', { class: 'we-box-controls' },
         h('span', { class: 'small muted' }, T('{0}: chance, %', '')), h('input', { class: 'input num we-weight', type: 'number', min: 0, max: 100, step: 'any', value: x.chance,
           onchange: e => { x.chance = Math.max(0, Math.min(100, +e.target.value || 0)); save(); showSum(); } }),
-        h('span', { class: 'small muted' }, T('from')), num(x.min, v => { x.min = Math.max(1, v); if (x.max < x.min) x.max = x.min; save(); }, { min: 1, max: WE_BIG }),
-        h('span', { class: 'small muted' }, T('to')), num(x.max, v => { x.max = Math.max(x.min, v); save(); }, { min: 1, max: WE_BIG }))),
+        h('span', { class: 'small muted' }, T('from')), num(x.loot, x.min, v => { x.min = Math.max(1, v); if (x.max < x.min) x.max = x.min; save(); }, { min: 1, max: WE_BIG }),
+        h('span', { class: 'small muted' }, T('to')), num(x.loot, x.max, v => { x.max = Math.max(x.min, v); save(); }, { min: 1, max: WE_BIG }))),
     btn('', async () => { if (t.rewards.length <= 1) return; t.rewards.splice(i, 1); await save(); weRenderSection(); }, 'sm ghost icon', 'x', { title: T('Remove reward') }));
   return h('div', { class: 'stack', style: { gap: '12px' } },
     h('div', { class: 'we-detail-head' }, h('img', { src: DD_IMG(t.img), class: 'we-dd-ticket large', alt: '' }),
@@ -1598,8 +1623,8 @@ function ddTicket(t, items) {
         h('div', { class: 'small muted' }, T('Rewards, chances and amounts of the four tickets (H.I.T.A.C. Generator).')))),
     sum, h('div', { class: 'stack', style: { gap: '6px' } }, t.rewards.map(row),
       h('button', { type: 'button', class: 'we-reward-add', onclick: async () => {
-        const l = await pickItem(T('Add reward'), items); if (!l) return;
-        t.rewards.push({ loot: l, chance: 1, min: 1, max: 1 }); await save(); weRenderSection(); } }, icon('plus'), T('Add reward'))),
+        const l = await pickReward(T('Add reward'), items); if (!l) return;
+        t.rewards.push({ loot: l, chance: 1, min: weRewardStart(l, 1), max: weRewardStart(l, 1) }); await save(); weRenderSection(); } }, icon('plus'), T('Add reward'))),
     h('p', { class: 'small muted', style: { margin: 0 } }, T('Changes apply when the game server starts.')),
     t.changed ? btn(T('Reset to standard'), async () => { if (await weRevert('dd_events.json', route)) weRenderSection(); }, 'sm ghost', 'undo') : null);
 }
@@ -1655,12 +1680,12 @@ function ddRules(d, hitac, items) {
             h('div', { class: 'we-box-controls' },
               h('span', { class: 'small muted' }, T('Chance')), h('input', { class: 'input num we-weight', type: 'number', min: 0, max: 100, step: 'any', value: x.chance,
                 onchange: e => { x.chance = Math.max(0, Math.min(100, +e.target.value || 0)); saveSb(); } }), h('span', { class: 'we-percent' }, '%'),
-              h('span', { class: 'small muted' }, T('from')), weNumber(x.min, v => { x.min = Math.max(1, v); if (x.max < x.min) x.max = x.min; saveSb(); }, { min: 1, max: WE_BIG, width: 110 }),
-              h('span', { class: 'small muted' }, T('to')), weNumber(x.max, v => { x.max = Math.max(x.min, v); saveSb(); }, { min: 1, max: WE_BIG, width: 110 }))),
+              h('span', { class: 'small muted' }, T('from')), weRewardAmount(x.loot, x.min, v => { x.min = Math.max(1, v); if (x.max < x.min) x.max = x.min; saveSb(); }, { min: 1, max: WE_BIG, width: 110 }),
+              h('span', { class: 'small muted' }, T('to')), weRewardAmount(x.loot, x.max, v => { x.max = Math.max(x.min, v); saveSb(); }, { min: 1, max: WE_BIG, width: 110 }))),
           btn('', async () => { sb.contents.splice(i, 1); await saveSb(); weRenderSection(); }, 'sm ghost icon', 'x', { title: T('Remove reward') }))),
           h('button', { type: 'button', class: 'we-reward-add', onclick: async () => {
-            const l = await pickItem(T('Add reward'), items); if (!l) return;
-            sb.contents.push({ loot: l, min: 1, max: 1, chance: 100 }); await saveSb(); weRenderSection(); } }, icon('plus'), T('Add reward'))));
+            const l = await pickReward(T('Add reward'), items); if (!l) return;
+            sb.contents.push({ loot: l, min: weRewardStart(l, 1), max: weRewardStart(l, 1), chance: 100 }); await saveSb(); weRenderSection(); } }, icon('plus'), T('Add reward'))));
     }
   }
   out.push(h('p', { class: 'small muted', style: { margin: 0 } }, T('Changes apply when the game server starts.')));
@@ -1725,10 +1750,10 @@ function sbBoxes(s, d, items) {
     h('div', { class: 'we-subtitle' }, T('Prize boxes')),
     h('div', { class: 'we-rewards' }, P.map((x, i) => h('div', { class: 'we-reward-chip' + (JSON.stringify(S0[i]) !== JSON.stringify(x) ? ' changed' : '') },
       gameIcon(x[0], 32, null, 'gift'), h('div', { class: 'we-reward-chip-name' }, h('div', { class: 'small ellipsis' }, itemName(x[0])),
-        weNumber(x[1], v => { x[1] = Math.max(1, v); save(); }, { min: 1, max: WE_BIG, step: 10, width: 110 })),
+        weRewardAmount(x[0], x[1], v => { x[1] = Math.max(1, v); save(); }, { min: 1, max: WE_BIG, step: 10, width: 110 })),
       btn('', async () => { P.splice(i, 1); await save(); weRenderSection(); }, 'sm ghost icon', 'x', { title: T('Remove') }))),
       h('button', { type: 'button', class: 'we-reward-add', onclick: async () => {
-        const l = await pickItem(T('Add reward'), items); if (!l) return; P.push([l, 1]); await save(); weRenderSection(); } }, icon('plus'), T('Add a prize box'))),
+        const l = await pickReward(T('Add reward'), items); if (!l) return; P.push([l, weRewardStart(l, 1)]); await save(); weRenderSection(); } }, icon('plus'), T('Add a prize box'))),
     h('div', { class: 'we-field-row' + (s.box_life_sec !== s.standard.box_life_sec ? ' changed' : '') }, h('label', null, T('Prize boxes stay, s')),
       weNumber(s.box_life_sec, v => { s.box_life_sec = v; wePatch('extra_events.json', '/spaceball/box_life_sec', v); }, { min: 10, max: 3600, step: 10, width: 80 })),
     h('div', { class: 'we-subtitle' }, T('Goal boxes')),

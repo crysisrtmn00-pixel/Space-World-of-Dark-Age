@@ -1003,15 +1003,17 @@ def op_reset(pr, m, o):
 
 
 # kept by the full reset: key bindings, the game's Settings window (display, gameplay, sound, quality, quest, window positions), the window
-# layout, auto-equip, the Auto Mode setup and the tips already shown
-KEEP_ON_RESET = ('key_bindings', 'settings', 'ui', 'auto_equip', 'autopilot', 'tips_shown')
+# layout, auto-equip, the Auto Mode setup, the tips already shown and the dossier profile (pilot_bio: country, city, date of birth, gender,
+# interests, contact, status line, avatar date; personal info, not progress, and the avatar files under the same id stay too: decision
+# 2026-12-19 after the review)
+KEEP_ON_RESET = ('key_bindings', 'settings', 'ui', 'auto_equip', 'autopilot', 'tips_shown', 'pilot_bio')
 
 
 def op_full_reset(pr, m, o):
     """Full progress reset (user request 2026-11-14, like the bots' reset): the save becomes a new pilot from the template (level 1, starting
     money, ship and equipment, no clan, quests, history, P.E.T., drones ...) at the company's home station. Kept: the pilot's name, its id and
-    company (identity, not progress) and the player's settings (KEEP_ON_RESET, premium, system font). The clan the pilot led is gone with it; its bot members become clanless on their
-    own (bot/society.clan_actions: KL.clan_of None)."""
+    company (identity, not progress), the dossier profile and avatar (personal info) and the player's settings (KEEP_ON_RESET, premium, system
+    font). The clan the pilot led is gone with it; its bot members become clanless on their own (bot/society.clan_actions: KL.clan_of None)."""
     import tempfile
     old = pr.d
     pl = old['pilot']

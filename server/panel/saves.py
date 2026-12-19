@@ -392,6 +392,8 @@ class Saves:
                 shutil.copy2(os.path.join(src, 'web_settings.json'), os.path.join(dst, 'web_settings.json'))
             if os.path.isfile(os.path.join(src, 'settings.json')):
                 shutil.copy2(os.path.join(src, 'settings.json'), os.path.join(dst, 'settings.json'))
+            if os.path.isdir(os.path.join(src, 'avatars')):          # the pilot's avatar (pilot_bio.py) goes with the copy
+                shutil.copytree(os.path.join(src, 'avatars'), os.path.join(dst, 'avatars'))
             meta = {'name': label, 'created': time.strftime('%Y-%m-%d %H:%M:%S'), 'not': _('Copied from: %s', self.meta(slot).get('name') or slot)}
             if self.meta(slot).get('world'):              # the default world (World Editor) passes to the copy
                 meta['world'] = self.meta(slot)['world']
@@ -476,6 +478,7 @@ class Saves:
 
     def import_file(self, path, label=None):
         """.zip (exported by the panel) or .json (profile) -> the id of the new slot."""
+        import pilot_bio as PB
         if not os.path.isfile(path):
             raise SaveError(_('File not found.'))
         with self.lock:
@@ -514,6 +517,16 @@ class Saves:
                         rel = _v2_slot_path(nn[len(base):])
                         ok = rel in ('profile.json', 'web_settings.json', 'settings.json') or re.fullmatch(r'backups/(auto|manual|before)_\d{8}_\d{6}(_\d+)?\.json',
                                                                                         rel) or rel == 'backups/notes.json'
+                        if re.fullmatch(r'avatars/\d{1,10}(\.png|_original\.(png|jpg|gif|webp|bmp))', rel):
+                            # the pilot's avatar (pilot_bio.py), checked as an upload is: a save from someone else can carry anything
+                            # there, and the display copy goes to the client as it is (2026-12-19 review)
+                            if z.getinfo(n).file_size <= PB.MAX_FILE:
+                                data = z.read(n)
+                                if PB.check_file(rel.split('/', 1)[1], data):
+                                    os.makedirs(os.path.join(dst, 'avatars'), exist_ok=True)
+                                    with open(os.path.join(dst, *rel.split('/')), 'wb') as fh:
+                                        fh.write(data)
+                            continue
                         if ok:
                             try:
                                 d_ = json.loads(z.read(n).decode('utf8'))
@@ -534,6 +547,72 @@ class Saves:
             _write_json(os.path.join(dst, 'slot.json'), {'name': label[:60], 'created': time.strftime('%Y-%m-%d %H:%M:%S'),
                                                           'not': _('Imported: %s', os.path.basename(path))})
             return sid
+
+    # ------------------------------------------------------------ the pilot's dossier (pilot_bio.py; user report 2026-12-17: every "Player
+    # info" line of the game's dossier said "No info provided", avatars only up to 15 KB): the save card's "Pilot profile"
+    def game_lang(self, slot):
+        """The save's game language (the login screen's choice, web_settings.json) or None."""
+        try:
+            lang = _read_json(os.path.join(self.dir(slot), 'web_settings.json')).get('lang')
+        except (OSError, ValueError, AttributeError):
+            return None
+        return lang if isinstance(lang, str) else None
+
+    def bio(self, slot):
+        """-> {bio: the dossier's fields, avatar: info | None, png: base64 display copy | None, uid, gender: [male, female] in the save's game
+        language, in_use, limits}. While the game runs the profile file can be up to 10 s old: panel.py asks the game server then."""
+        import base64
+        import pilot_bio as PB
+        if not self.exists(slot):
+            raise SaveError(_('Save not found.'))
+        d = _read_json(self.profile(slot))
+        uid = (d.get('pilot') or {}).get('userId')
+        folder = PB.folder_of(self.profile(slot))
+        png = PB.read_display(folder, uid) if uid else None
+        return dict(self.bio_limits(slot), bio=PB.form(d.get('pilot_bio') or {}), uid=uid,
+                    avatar=PB.avatar_info(folder, uid) if uid else None, png=base64.b64encode(png).decode('ascii') if png else None)
+
+    def bio_limits(self, slot):
+        import pilot_bio as PB
+        return {'gender': list(PB.GENDER.get(self.game_lang(slot) or 'en', PB.GENDER['en'])), 'in_use': self.in_use(slot),
+                'max_bytes': PB.MAX_FILE, 'max_side': PB.MAX_SIDE, 'display': [PB.DISPLAY_W, PB.DISPLAY_H]}
+
+    def set_bio(self, slot, fields):
+        """The dossier's fields into the save file (not while the game runs: panel.py sends them to the game server then) -> the form."""
+        import pilot_bio as PB
+        self.guard(slot, 'edit it')
+        if not isinstance(fields, dict):
+            raise SaveError(_('No changes.'))
+        with self.lock:
+            p = self.profile(slot)
+            d = validate_profile(_read_json(p))
+            d['pilot_bio'] = PB.clean({k: v for k, v in fields.items() if k in PB.TEXT_FIELDS + PB.DATE_FIELDS}, d.get('pilot_bio') or {})
+            _write_json(p, d)
+        return PB.form(d['pilot_bio'])
+
+    def set_avatar(self, slot, file_b64, png_b64):
+        """The pilot's avatar: the picture as it is and its 230 x 250 display copy in the save's avatars folder; empty file_b64 removes it.
+        Allowed while the game runs (the server does not write these files; the game shows a new picture when the dossier opens again).
+        -> {done, avatar} or {done: False, error: pilot_bio.AvatarError code, args}."""
+        import base64
+        import pilot_bio as PB
+        if not self.exists(slot):
+            raise SaveError(_('Save not found.'))
+        uid = (_read_json(self.profile(slot)).get('pilot') or {}).get('userId')
+        if not uid:
+            raise SaveError(_('Save not found.'))
+        folder = PB.folder_of(self.profile(slot))
+        if not file_b64:
+            return {'done': True, 'removed': PB.remove_avatar(folder, uid), 'avatar': None}
+        try:
+            original = base64.b64decode(str(file_b64), validate=True)
+            display = base64.b64decode(str(png_b64 or ''), validate=True)
+        except ValueError:
+            raise SaveError(_('The picture could not be read.'))
+        try:
+            return {'done': True, 'avatar': PB.save_avatar(folder, uid, original, display)}
+        except PB.AvatarError as e:
+            return {'done': False, 'error': e.code, 'args': e.kw}
 
     # ------------------------------------------------------------ character editor (draft)
     def draft(self, slot):

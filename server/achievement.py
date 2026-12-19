@@ -4,6 +4,9 @@ Record: AchievementListRequest {displayTitleId} -> AchievementListCommand {list:
 {achievementId, level: completed level, score: that level's target, lastUpdate}), unlockAchievements1: achievements in progress (level:
 next level, score: counter; only those above 0), nextAchievements: 7 of these, unlockAchievements2 [], displayTitleId
 (-1: no title), titleCommandList [AchievementTitleCommand {key, id}]}. The client sums the points from its own XML.
+A level is sent as the XML's grade (grade()): the client keys an achievement's levels by grade (AchievementPattern.Parse: Levels[grade]) and
+builds the level's picture (<achievement>_<grade>_63x63 / _150x150), texts, points and title from it. 81 enabled achievements do not number
+their grades 1..n (Hamster: one level, grade 2); their order number was sent until 2026-12-18 and the pilot page showed white squares for them.
 From the client code: on completion "0|A|ACG|<achievement>_<grade>|<count>" (grade: the XML's grade; effect on the ship and a popup: %COUNT% in
 <key>_name and <key>_description); the title save button on the pilot page sends AchievementListRequest {displayTitleId: selected}
 (0: change ignored). The title on the ship is "0|n|t|<user>|<title id>|<title key>" (record).
@@ -233,6 +236,11 @@ def target(c):
     return len(c['set']) if 'set' in c else c.get('value', 1)
 
 
+def grade(c, n):
+    """The level's number on the client: the XML's grade (the data holds it only when it is not the level's place n, 1-based)."""
+    return c.get('grade', n)
+
+
 def title_id(key):
     """The title's id. Event titles that are not in the achievement table (World Boss, Mimesis, Strike and Exit, Galaxy Trek, BL/Astral
     ranking) get a fixed id from the key: the same on every start, so the selected title in the save resolves again after a restart."""
@@ -357,7 +365,7 @@ class Achievements:
                 done.append((aid, lv))
                 # the client looks up the text and icon by the XML's grade (<achievement>_<grade>_name); for some achievements it differs from the order
                 # (achievement_destroy_centuryfalcon has one level, grade 2): live test H29, an empty notification box appeared
-                msgs.append(legacy('0|A|ACG|%s_%d|%d' % (aid, c.get('grade', lv), target(c))))
+                msgs.append(legacy('0|A|ACG|%s_%d|%d' % (aid, grade(c, lv), target(c))))
                 self.log('   achievement: %s level %d (+%d points%s)' % (aid, lv, c.get('points', 0),
                                                                    ', unvan %s' % c['title'] if c.get('title') else ''))
                 for meta in METAS.get(aid, ()):
@@ -401,11 +409,11 @@ class Achievements:
             if not a['enabled']:
                 continue
             lv = self.level(aid)
-            if lv:
-                done.append(self.info(aid, lv, target(a['levels'][lv - 1])))
+            if lv:                                 # levels by grade (the client's key; see the top): the last one completed, the next one
+                done.append(self.info(aid, grade(a['levels'][lv - 1], lv), target(a['levels'][lv - 1])))
             c = self.current(aid)
             if c and c['class_name'] and self.score(aid, c) > 0:
-                running.append((self.score(aid, c) / max(target(c), 1), self.info(aid, lv + 1, self.score(aid, c))))
+                running.append((self.score(aid, c) / max(target(c), 1), self.info(aid, grade(c, lv + 1), self.score(aid, c))))
         nxt = [x for _, x in sorted(running, key=lambda r: -r[0])[:NEXT]]
         titles = [mod('AchievementTitleCommand', key=k, id=TITLES[k]) for k in st['titles'] if k in TITLES]
         return ('AchievementListCommand', dict(unlockAchievements2=[], nextAchievements=nxt, displayTitleId=st['title'],

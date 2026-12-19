@@ -233,7 +233,7 @@ class PveModes:
     def login_replace(self, name):
         """The profile's login message instead of the one in the recording (None if there is none: as is)."""
         if name == 'RogueLiteInfoCommand':
-            return [self.astral.info_cmd()]
+            return [self.astral.info_cmd(), self.astral.preview_line()]      # + the BOUNTY tab's line (plugin AstralBounty.cs)
         if name == 'RogueLiteRankEventInfoCommand':
             return [self.astral.rank_cmd()]
         if name == 'EternalBlacklightInfoCommand' and self.ebl:

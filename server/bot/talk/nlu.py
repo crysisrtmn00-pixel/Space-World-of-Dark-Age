@@ -149,19 +149,24 @@ def read(text, bot_names=()):
     """-> Msg. bot_names: names that may be mentioned (decorated names are matched by name_style)."""
     m = Msg(text)
     f = m.f
+    said = text                                                 # the line without the bot names in it (2026-12-18)
     if bot_names:
         from .. import name_style as NS
         from . import facts as FA
-        words = [w for w in re.findall(r'[a-z0-9]+', f) if len(w) >= 4 and w not in _stop() and w not in SHIP_OF and w not in ALIEN_OF
-                 and not FA.find(w)]                            # "alpha" is the gate, not AlphaHammer16
-        hit = []
-        m.names = [n for n in bot_names if NS.is_mentioned(n, text)]
-        if not m.names:                                         # a short name only when no full name is written ("akinci" in Yalniz_Akinci)
-            m.names = [n for n in bot_names if _short_mention(n, words, hit)]
-        for n in m.names:                                      # the rest is read without the names in it
-            for v in sorted({fold(str(n)), fold(NS.plain(n) or '')} | set(hit), key=len, reverse=True):
-                if len(v) >= 3:
-                    f = re.sub(r'(?<![a-z0-9])%s(?![a-z0-9])' % re.escape(v), ' ', f)
+        found = NS.find(bot_names, text)        # in the order written, "Dark" not in "Dark Knight, hi" (2026-12-18: names clicked into the chat)
+        m.names = found.names
+        if m.names:
+            said = NS.blank(text, [p for h in found.places.values() for p in h])     # every name found, by its skeleton too (as before)
+            f = fold(said)                                      # the rest is read without the names in it
+        else:                                                   # a short name only when no full name is written ("akinci" in Yalniz_Akinci)
+            words = [w for w in re.findall(r'[a-z0-9]+', f) if len(w) >= 4 and w not in _stop() and w not in SHIP_OF and w not in ALIEN_OF
+                     and not FA.find(w)]                        # "alpha" is the gate, not AlphaHammer16
+            hit = []
+            m.names = [n for n in bot_names if _short_mention(n, words, hit)] if words else []
+            for n in m.names:
+                for v in sorted({fold(str(n)), fold(NS.plain(n) or '')} | set(hit), key=len, reverse=True):
+                    if len(v) >= 3:
+                        f = re.sub(r'(?<![a-z0-9])%s(?![a-z0-9])' % re.escape(v), ' ', f)
     for cue, rows in cues().items():
         for lang, rx in rows:
             if rx.search(f):
@@ -191,10 +196,10 @@ def read(text, bot_names=()):
                     m.fq.add(cue)
     if m.langs:
         m.lang = max(m.langs, key=lambda k: (m.langs[k], k == 'en'))
-    m.question = text.rstrip().endswith('?') or m.qtype is not None or 'ask' in m.acts or \
+    m.question = said.rstrip().endswith('?') or m.qtype is not None or 'ask' in m.acts or \
         ((m.you or m.all) and bool(m.topics & {'age', 'origin', 'job', 'school', 'playtime', 'realname', 'level', 'ship', 'clan', 'doing', 'music',
                                                 'food', 'sleep', 'tired', 'football', 'weather'}))
-    for a, b in MAP.findall(text):
+    for a, b in MAP.findall(said):                            # not 2-4 out of a bot named "GateKeeper 2-4"
         m.maps.append('%s-%s' % (a, b.upper() if b.isalpha() else b))
     m.ships = list(dict.fromkeys(SHIP_OF[x] for x in SHIP_RE.findall(f) if x in SHIP_OF))
     m.lasers = list(dict.fromkeys(('%s-%d' % (a.upper(), int(n))) for a, n in LASER.findall(f)))
@@ -231,10 +236,18 @@ def _stop():
     return _STOP[0]
 
 
+_SHORT = {}             # name -> its letters for _short_mention (a line is read against every bot's name: computed once per name)
+
+
 def _short_mention(name, words, hit=None):
     """A name written the short way players write it: "elif" for elifkasirga, "kasirga" for ==Kasirga_tr==. hit: gets the words used."""
-    from .. import name_style as NS
-    s = re.sub(r'[^a-z0-9]', '', fold(NS.plain(name) or str(name)))
+    s = _SHORT.get(name)
+    if s is None:
+        from .. import name_style as NS
+        s = re.sub(r'[^a-z0-9]', '', fold(NS.plain(name) or str(name)))
+        if len(_SHORT) > 50000:
+            _SHORT.clear()
+        _SHORT[name] = s
     w = [x for x in words if s.startswith(x)] if len(s) >= 5 else []
     if hit is not None:
         hit.extend(w)

@@ -129,11 +129,190 @@ def plain(name):
 
 
 def is_mentioned(name, msg):
-    """Does this name appear in the message: the full name or (for a decorated name) its skeleton, on a word boundary."""
+    """Does this name appear in the message: the full name, the name without a [TAG] written into it (only as an address: "Fox, hi"
+    for [WAR]Fox), or (for a decorated name) its skeleton, on a word boundary."""
+    low, bare, s = _forms(name)
     m = str(msg).lower()
-    if re.search(r'(?<!\w)%s(?!\w)' % re.escape(str(name).lower()), m):
+    if _places(low, m) or _address_places(bare, m):
         return True
-    s = plain(name)
-    if len(s) < 3 or s == str(name).lower():
+    if not s:
         return False
-    return any(plain(w) == s or len(s) >= 5 and plain(w).startswith(s) for w in re.split(r'\s+', m) if w)
+    return any(plain(w) == s or len(s) >= 5 and plain(w).startswith(s) for w in m.split())
+
+
+# ------------------------------------------------------------------------------------------------- names written in a chat line
+# (2026-12-18, player request: a name clicked in the chat window goes into the chat input as "Name, " so that a bot can be addressed)
+# Every line a human writes is read against the names of all the pack's bots (about 3,000): is_mentioned built a regular expression per
+# name (Python keeps 512 of them, so every line compiled them all again) and decoded every name's skeleton again, 0.4-0.5 s per line.
+# A name's forms are kept now (_forms) and find() reads the line once.
+_FORMS = {}
+_BRACKET_TAG = re.compile(r'^\s*\[[^\[\]]{1,8}\]\s*|\s*\[[^\[\]]{1,8}\]\s*$')     # a clan tag written into a name: [WAR]Fox, ᵀᴹFOXᵀᴹ[WAR]
+
+
+def _word_char(c):
+    """A character of a word the way \\w sees it in a regular expression: letters, digits, underscore."""
+    return c.isalnum() or c == '_'
+
+
+def _forms(name):
+    """name -> (the name in lower case, the name without a [TAG] at its start or end in lower case or '', its skeleton when that is
+    another word than the name or '')."""
+    f = _FORMS.get(name)
+    if f is None:
+        s = str(name)
+        low = s.lower()
+        bare = _BRACKET_TAG.sub('', s, count=1).strip().lower()
+        if bare == low or len(bare) < 3 or not any(_word_char(c) for c in bare):
+            bare = ''
+        sk = plain(s)
+        if len(sk) < 3 or sk == low:
+            sk = ''
+        if len(_FORMS) > 50000:
+            _FORMS.clear()
+        f = _FORMS[name] = (low, bare, sk)
+    return f
+
+
+def _places(word, text):
+    """Where `word` stands in `text` with no letter, digit or _ right before or after it (as (?<!\\w)word(?!\\w)) -> [(start, end)]."""
+    out = []
+    if not word:
+        return out
+    n, size = len(word), len(text)
+    i = text.find(word)
+    while i >= 0:
+        j = i + n
+        if (i == 0 or not _word_char(text[i - 1])) and (j >= size or not _word_char(text[j])):
+            out.append((i, j))
+        i = text.find(word, i + 1)
+    return out
+
+
+def _address_places(word, text):
+    """_places where `word` is written as an address, "," or ":" after it ("Lucky, hi": a common word as "Lucky" in "lucky you" is no
+    name; the forms without a [TAG] or trailing spaces are read only so)."""
+    out = []
+    for x, y in _places(word, text):
+        j = y
+        while j < len(text) and text[j].isspace():
+            j += 1
+        if j < len(text) and text[j] in ',:':
+            out.append((x, y))
+    return out
+
+
+def _skeleton_words(m):
+    """The words of a lower-case line by their skeletons -> ({skeleton: [(start, end)]}, {first 5+ letters of a skeleton: [(start, end)]})."""
+    whole, start = {}, {}
+    for w in re.finditer(r'\S+', m):
+        s = plain(w.group())
+        if not s:
+            continue
+        place = w.span()
+        whole.setdefault(s, []).append(place)
+        for k in range(5, len(s) + 1):
+            start.setdefault(s[:k], []).append(place)
+    return whole, start
+
+
+class Found:
+    """The names written in a chat line (find): names, places, rest, lead, after."""
+    __slots__ = ('names', 'places', 'rest', 'lead', 'after')
+
+    def __init__(self, names, places, rest, lead, after):
+        self.names, self.places, self.rest, self.lead, self.after = names, places, rest, lead, after
+
+    def __repr__(self):
+        return 'Found(%r, lead=%r, rest=%r)' % (self.names, self.lead, self.rest)
+
+
+def find(names, msg):
+    """The names (out of `names`) written in a chat line, as is_mentioned finds each one -> Found:
+    .names  in the order they first appear in the line, each once; a name found only inside a longer name found there is left out
+            ("Dark" in "Dark Knight, hi", "Fox" in "[WAR]Fox, hi"), and a name read from its skeleton only ("Ajax" for -»Ajαх«-) is left
+            out where another name is written in full;
+    .places {name: [(start, end)]} in the line;
+    .rest   the line with the names written out blanked (the name, or the name without its [TAG] as an address): what it says besides
+            them. The line's intent is read from it: "Noob Master, hi" is no insult, "-»Helper«-, hi" no call for help, "1v1-King, hi"
+            no duel, and "GateKeeper 2-4, hi" names no map. A name read only from its skeleton stays a word of the line: the user's
+            roster has Nооb, Hello:)) and ɴɪɢʜᴛ, and "you noob", "hello all", "good night" still say it (review 2026-12-19);
+    .lead   the names written out that the line starts with as an address, each followed by "," or ":" ("Nick, Vasya, come 2-3": Nick
+            and Vasya; the chat window writes a clicked name as "Name, "; "hello, come here" is to everyone, not to Hello:));
+    .after  the line after that address ("come 2-3")."""
+    text = str(msg or '')
+    m = text.lower()
+    back = None
+    if len(m) != len(text):                         # "İ" becomes two letters in lower case: places are counted back in the line itself
+        back = [i for i, c in enumerate(text) for _ in c.lower()]
+    full, loose, words = {}, {}, None                # full: name -> (places, found without its [TAG]); loose: name -> places
+    for n in names:
+        low, bare, s = _forms(n)
+        hit = _places(low, m)
+        if hit:
+            full[n] = (hit, False)
+            continue
+        hit = _address_places(bare, m)
+        if hit:
+            full[n] = (hit, True)
+        elif s:
+            if words is None:
+                words = _skeleton_words(m)
+            hit = (words[0] if len(s) < 5 else words[1]).get(s)
+            if hit:
+                loose[n] = hit
+    keep = {}
+    for n, (hit, bare) in full.items():
+        # left out inside another name found there: a longer one, or the same letters that are the other one's full name (in "Fox, hi"
+        # the pilot Fox is meant, not [WAR]Fox)
+        others = [(p, ob) for o, (h, ob) in full.items() if o != n for p in h]
+        if not all(any(a <= x and y <= b and (b - a > y - x or (bare and not ob)) for (a, b), ob in others) for x, y in hit):
+            keep[n] = hit
+    written = [p for h in keep.values() for p in h]
+    for n, hit in loose.items():
+        if not all(any(x < b and a < y for a, b in written) for x, y in hit):
+            keep[n] = hit
+    if back is not None:
+        keep = {n: [(back[x], back[y - 1] + 1) for x, y in hit] for n, hit in keep.items()}
+
+    def own(n):          # its places but those inside a longer name written there ("Dark Knight, Dark, hi": Dark from its own place)
+        out = [(x, y) for x, y in keep[n] if not any(a <= x and y <= b and b - a > y - x for o in keep if o != n for a, b in keep[o])]
+        return out or keep[n]
+    order = sorted(keep, key=lambda n: min(own(n)))
+    spelled = {n: hit for n, hit in keep.items() if n not in loose}      # (not the names read from a skeleton: .rest, .lead)
+    rest = blank(text, [p for h in spelled.values() for p in h])
+    starts = {}                                          # where a name begins -> (its end, name)
+    for n, hit in spelled.items():
+        for x, y in hit:
+            starts.setdefault(x, []).append((y, n))
+    lead, pos, size = [], 0, len(text)
+    while True:
+        i = pos
+        while i < size and text[i].isspace():
+            i += 1
+        if i not in starts:
+            break
+        y, n = max(starts[i])                            # the longest name written there
+        while y < size and text[y].isspace():
+            y += 1
+        if y >= size or text[y] not in ',:':
+            break
+        y += 1
+        if n not in lead:
+            lead.append(n)
+        pos = y
+    return Found(order, {n: keep[n] for n in order}, rest, lead, text[pos:].strip() if lead else text)
+
+
+def blank(text, places):
+    """`text` with the [(start, end)] places blanked, one space for each run of them (find's .rest; talk/nlu.read blanks every name
+    find found, those read from a skeleton too)."""
+    out, last = [], 0
+    for x, y in sorted(places):
+        if y <= last:
+            continue
+        if x >= last:
+            out.append(text[last:x])
+            out.append(' ')
+        last = y
+    out.append(text[last:])
+    return ''.join(out)

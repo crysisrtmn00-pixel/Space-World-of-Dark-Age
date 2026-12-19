@@ -728,9 +728,10 @@ public class ReactorWindow : MonoBehaviour
         float cw = Math.Max(400, Inner.x - 24), ch = Math.Max(300, Inner.y - 76 - 58);
         // tabs
         float tx = 0;
-        foreach (var (id, key) in new[] { ("reactors", "tab_reactors"), ("research", "tab_research"), ("shop", "tab_shop"), ("log", "tab_log") })
+        foreach (var (id, key, en, ru) in new[] { ("reactors", "tab_reactors", "Reactors", "Реакторы"), ("research", "tab_research", "Research", "Исследования"),
+                                                  ("shop", "tab_shop", "Shop", "Магазин"), ("log", "tab_log", "Logbook", "Журнал") })
         {
-            string label = data != null ? T(key) : L(id, id);
+            string label = data != null ? T(key) : L(en, ru);      // before the server's texts came (loading, no connection): the same words
             float w = Math.Max(110, Width(label, 13, true) + 30);
             string sel = id;
             var b = Btn(tabsRt, tx, 0, w, 30, () => { tab = sel; dirty = true; }, ClanArt.Tab(tab == id));
@@ -867,7 +868,7 @@ public class ReactorWindow : MonoBehaviour
                     () => Act(Body(("op", "upgrade"), ("type", t))), true);
                 y += 30;
                 Txt(card, 10, y, w - 20, 30, (have < need ? T("research_needed", need) + "\n" : "") +
-                    $"{T("next_level")}: {Num(D(nx, "hitpoints"))} / {Num(D(nx, "shield"))} · {Num(D(nx, "rate"))}/min · {T("cargo")} {Num(D(nx, "cargo"))}",
+                    $"{T("next_level")}: {Num(D(nx, "hitpoints"))} / {Num(D(nx, "shield"))} · {Num(D(nx, "rate"))}{L("/min", "/мин")} · {T("cargo")} {Num(D(nx, "cargo"))}",
                     10.5f, have < need ? RED : MUTED, TextAlignmentOptions.TopLeft, false, true);
             }
             else
@@ -1064,10 +1065,10 @@ public class ReactorWindow : MonoBehaviour
     static string Ago(double s)
     {
         if (s < 3600)
-            return L($"{Math.Max(1, (int)(s / 60))} min ago", $"{Math.Max(1, (int)(s / 60))} мин назад");
+            return Lang.F("{0} min ago", "{0} мин назад", Math.Max(1, (int)(s / 60)));
         if (s < 86400)
-            return L($"{(int)(s / 3600)} h ago", $"{(int)(s / 3600)} ч назад");
-        return L($"{(int)(s / 86400)} d ago", $"{(int)(s / 86400)} дн назад");
+            return Lang.F("{0} h ago", "{0} ч назад", (int)(s / 3600));
+        return Lang.F("{0} d ago", "{0} дн назад", (int)(s / 86400));
     }
 
     // ------------------------------------------------------------ building blocks (top-left placement in the parent; UI layer of the window)

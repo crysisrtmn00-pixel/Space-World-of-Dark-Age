@@ -377,6 +377,27 @@ def cdn_file(base):
     return CDN_TYPES.get(os.path.splitext(p)[1].lower(), 'application/octet-stream'), open(p, 'rb').read()
 
 
+def avatar_file(base):
+    """The client's avatar request (/uploads/avatar/<instance>/<id[-2:]>/<id>.png: dossier, chat, mail; the plugin points the client's
+    image host, the real server's CDN, here; pilot_bio.py) -> the display copy from the player's save slot, or None (404: the client keeps
+    its default picture; clan pictures /uploads/clan/... too, the client then falls back to its own address). The main player's slot, then
+    the slot of an extra client (multi-client) known here under that id (_extra: it logged in through this server). Not any other save:
+    saves share the seed's pilot id, and the main pilot showed another save's picture, also after removing its own (2026-12-19 review)."""
+    import pilot_bio as PB
+    uid = PB.url_uid(base)
+    if uid is None:
+        return None
+    data = PB.read_display(PB.folder_of(PROFILE_PATH or default_profile()), uid)
+    if data is None:
+        with lock:
+            routes = [v['route'] for _t, v in list(_extra.values()) if v and v.get('uid') == uid]
+        for route in routes:
+            data = PB.read_display(PB.folder_of(route), uid)
+            if data is not None:
+                break
+    return data
+
+
 def redirect_page(sid=None):
     """The embedded browser's first page: the session cookie and the redirect to the game login (sid: the extra client's ?session= key; a warning
     on an unknown key, it does not fall to the main player). If there is a saved login language, the client first gets the message
@@ -425,6 +446,10 @@ class H(BaseHTTPRequestHandler):
                 with lock:
                     _browser[o[0]] = time.time()
             ctype, out = 'text/plain', o[0] if o else 'gecersiz'
+        elif base.lstrip('/').startswith('uploads/'):     # avatars / clan pictures (the plugin points the client's image host here)
+            out = avatar_file(base)
+            ctype, status = ('image/png', 200) if out is not None else ('text/plain', 404)
+            out = out if out is not None else ''
         elif cdn_file(base):
             ctype, out = cdn_file(base)
         else:                    # the client's known endpoints are above; an unknown request gets 404 instead of an empty 200 (visible in http.log)

@@ -1277,6 +1277,22 @@
      1,
      false,
      1000
+    ],
+    [
+     "equipment_extra_cpu_rg-sl",
+     "extra",
+     "week",
+     1,
+     false,
+     1000
+    ],
+    [
+     "equipment_xenoresonator_ul-strike-resonator",
+     "special",
+     "week",
+     1,
+     false,
+     1000
     ]
    ]
   },
@@ -2138,7 +2154,7 @@
     "on_sale": false
    },
    "/products/package_event-deal-returnee-xl": {
-    "price": 6500000,
+    "price": 10000000,
     "currency": "U"
    },
    "/products/package_event-deal-permit-ultimate": {
@@ -2283,7 +2299,7 @@
     "currency": "U"
    },
    "/products/resource_booty-key": {
-    "price": 5000000,
+    "price": 20000000,
     "currency": "C"
    },
    "/products/resource_gold-pass": {
@@ -2411,7 +2427,7 @@
     "on_sale": false
    },
    "/products/package_event-deal-lf5al-l": {
-    "price": 3000000,
+    "price": 4000000,
     "currency": "U"
    },
    "/products/package_event-deal-lf5al-m": {
@@ -2535,7 +2551,7 @@
     "currency": "U"
    },
    "/products/package_event-deal-resistance": {
-    "price": 1500000,
+    "price": 3500000,
     "currency": "U"
    },
    "/products/package_event-deal-aa-feature-sent-2023": {
@@ -2651,7 +2667,7 @@
     "currency": "U"
    },
    "/products/package_event-deal-special-gear-xl": {
-    "price": 2500000,
+    "price": 5000000,
     "currency": "U"
    },
    "/products/package_event-deal-unstable-shard-xl": {
@@ -4862,7 +4878,7 @@
     "category": "laser"
    },
    "/products/equipment_weapon_cannon_leg-helios": {
-    "price": 10000,
+    "price": 1500000,
     "currency": "U",
     "category": "laser"
    },
@@ -5057,6 +5073,27 @@
     "price": 6000000,
     "currency": "U",
     "category": "laser"
+   },
+   "/products/ship_g-champion_design_g-champion-legend": {
+    "price": 500000,
+    "currency": "U",
+    "category": "shipdesign"
+   },
+   "/products/equipment_generator_speed_g3n-6900": {
+    "price": 250000,
+    "currency": "C"
+   },
+   "/products/equipment_generator_speed_g3n-7900": {
+    "price": 5000,
+    "currency": "U"
+   },
+   "/products/equipment_extra_cpu_rg-sl": {
+    "price": 250000,
+    "currency": "U"
+   },
+   "/products/equipment_extra_cpu_ags-x": {
+    "price": 250000,
+    "currency": "U"
    }
   },
   "npc.json": {
@@ -16038,7 +16075,7 @@
    "/rockets/ammunition_specialammo_rc-100/cooldown_sec": 30,
    "/laser_ammo/ammunition_laser_rcb-140/interval_sec": 1.1,
    "/laser_ammo/ammunition_laser_rsb-75/interval_sec": 1.1,
-   "/laser_ammo/ammunition_laser_cbo-100/npc_hp_leech": 0.2,
+   "/laser_ammo/ammunition_laser_cbo-100/npc_hp_leech": 0.1,
    "/laser_ammo/ammunition_laser_cbo-100/shield_multiplier": 2,
    "/laser_ammo/ammunition_laser_job-100/multiplier": 7,
    "/laser_ammo/ammunition_laser_pib-100/multiplier": 8,
@@ -16113,7 +16150,7 @@
     0.01,
     0.02,
     0.03,
-    0.1
+    0.15
    ],
    "/pet/protocols/equipment_aiprotocol_ai-r1/range": [
     0.03,
@@ -16342,7 +16379,19 @@
    },
    "/pet/design_bonus/pet_designs_pet-retiarus-wyvern": {
     "speed": 0.05
-   }
+   },
+   "/speed_generators/equipment_generator_speed_g3n-7900/speed": 15,
+   "/speed_generators/equipment_generator_speed_g3n-6900/speed": 9,
+   "/speed_generators/equipment_generator_speed_g3n-1010/speed": 4,
+   "/speed_generators/equipment_generator_speed_g3n-2010/speed": 5,
+   "/speed_generators/equipment_generator_speed_g3n-3210/speed": 6,
+   "/speed_generators/equipment_generator_speed_g3n-3310/speed": 7,
+   "/pet/gears/equipment_petgear_g-rl1/range": [
+    2000,
+    3000,
+    5000,
+    10000
+   ]
   },
   "map_layout.json": {
    "/maps/307": {
@@ -18351,7 +18400,7 @@
     },
     "portal": 74,
     "part": 45,
-    "hp": 5,
+    "hp": 3,
     "kronos_part": 0,
     "waves": [
      {
@@ -18777,7 +18826,8 @@
      "honor": 200000,
      "uridium": 20000,
      "ammunition": {
-      "ammunition_laser_ucb-100": 15000
+      "ammunition_laser_ucb-100": 15000,
+      "currency_jackpot": 250
      },
      "xenomit": 0,
      "log_disk": 2800,
@@ -20091,7 +20141,8 @@
      "honor": 200000,
      "uridium": 35000,
      "ammunition": {
-      "ammunition_laser_ucb-100": 25000
+      "ammunition_laser_ucb-100": 25000,
+      "currency_jackpot": 400
      },
      "xenomit": 0,
      "log_disk": 1000,
@@ -21204,7 +21255,8 @@
      "honor": 325000,
      "uridium": 15000,
      "ammunition": {
-      "ammunition_laser_ucb-100": 30000
+      "ammunition_laser_ucb-100": 30000,
+      "currency_jackpot": 500
      },
      "xenomit": 0,
      "log_disk": 800,
@@ -21872,7 +21924,8 @@
      "honor": 100000,
      "uridium": 15000,
      "ammunition": {
-      "ammunition_laser_ucb-100": 10000
+      "ammunition_laser_ucb-100": 10000,
+      "currency_jackpot": 350
      },
      "xenomit": 0,
      "log_disk": 500,
@@ -21962,7 +22015,7 @@
     "sizes": {},
     "portal": 82,
     "part": 100,
-    "hp": 5,
+    "hp": 3,
     "kronos_part": 0,
     "waves": [
      {
@@ -23031,7 +23084,10 @@
      "ep": 2000000,
      "honor": 150000,
      "uridium": 15000,
-     "ammunition": {},
+     "ammunition": {
+      "currency_jackpot": 400,
+      "ammunition_laser_sbl-100": 5000
+     },
      "xenomit": 0,
      "log_disk": 2800,
      "voucher": 0,
@@ -23119,7 +23175,7 @@
       {
        "item": "equipment_weapon_laser_lf-4-unstable",
        "count": 1,
-       "probability": 0.01
+       "probability": 0.1
       }
      ]
     }
@@ -23715,7 +23771,8 @@
      "honor": 100000,
      "uridium": 20000,
      "ammunition": {
-      "ammunition_laser_ucb-100": 20000
+      "ammunition_laser_ucb-100": 20000,
+      "currency_jackpot": 100
      },
      "xenomit": 200,
      "log_disk": 200,
@@ -24385,7 +24442,8 @@
      "honor": 200000,
      "uridium": 40000,
      "ammunition": {
-      "ammunition_laser_ucb-100": 40000
+      "ammunition_laser_ucb-100": 40000,
+      "currency_jackpot": 200
      },
      "xenomit": 400,
      "log_disk": 400,
@@ -25055,7 +25113,8 @@
      "honor": 300000,
      "uridium": 60000,
      "ammunition": {
-      "ammunition_laser_ucb-100": 60000
+      "ammunition_laser_ucb-100": 60000,
+      "currency_jackpot": 300
      },
      "xenomit": 600,
      "log_disk": 600,
@@ -26007,7 +26066,8 @@
      "honor": 225000,
      "uridium": 45000,
      "ammunition": {
-      "ammunition_laser_ucb-100": 45000
+      "ammunition_laser_ucb-100": 45000,
+      "currency_jackpot": 350
      },
      "xenomit": 450,
      "log_disk": 700,
@@ -26988,7 +27048,8 @@
      "honor": 150000,
      "uridium": 25000,
      "ammunition": {
-      "ammunition_laser_ucb-100": 20000
+      "ammunition_laser_ucb-100": 20000,
+      "currency_jackpot": 400
      },
      "xenomit": 0,
      "log_disk": 800,
@@ -27079,7 +27140,7 @@
     "sizes": {},
     "portal": 72,
     "part": 21,
-    "hp": 5,
+    "hp": 3,
     "kronos_part": 0,
     "waves": [
      {
@@ -28446,7 +28507,9 @@
       "ammunition_laser_ucb-100": 25000,
       "ammunition_laser_rsb-75": 5000,
       "ammunition_rocketlauncher_ubr-100": 500,
-      "resource_collectable_ggeu": 2
+      "resource_collectable_ggeu": 2,
+      "currency_jackpot": 2000,
+      "ammunition_laser_idb-125": 5000
      },
      "xenomit": 0,
      "log_disk": 15000,
@@ -28556,18 +28619,21 @@
     "picture": 79,
     "look": "hermes_gate.jpg",
     "part": 264,
-    "hp": 5,
+    "hp": 3,
     "kronos_part": 0,
     "panel_only": true,
-    "min_level": 23,
-    "_source": "Hermes Gate (data/h5/galaxygates.json and its gate config: 264 parts, level 23, generator chances); user request 2026-11-27. The client 1.1.119 has no Hermes Gate: built on the panel's Galaxy Gates page (panel_only), its map is the client's unused gate map 56 (MapLooks: name and the Hermes background), its portal the client's design 303 ('19th Gate'); the World Editor shows the original portal 79.",
+    "_source": "Hermes Gate (data/h5/galaxygates.json and its gate config: 264 parts, level 23 there, generator chances); user request 2026-11-27. No pilot level needed here (user request 2026-12-18). The client 1.1.119 has no Hermes Gate: built on the panel's Galaxy Gates page (panel_only), its map is the client's unused gate map 56 (MapLooks: name and the Hermes background), its portal the client's design 303 ('19th Gate'); the World Editor shows the original portal 79.",
     "reward": {
      "ep": 80000000,
      "honor": 1600000,
      "uridium": 100000,
      "ammunition": {
       "ammunition_laser_ucb-100": 80000,
-      "ammunition_laser_rsb-75": 35000
+      "ammunition_laser_rsb-75": 35000,
+      "ammunition_laser_idb-125": 10000,
+      "currency_jackpot": 1000,
+      "ammunition_rocketlauncher_obr-100": 1000,
+      "ammunition_specialammo_sp-100x": 200
      },
      "xenomit": 0,
      "log_disk": 10000,
@@ -41545,14 +41611,20 @@
     "loot": "resource_ore_xenomit",
     "resource": {
      "en": "Xenomit",
-     "ru": "Ксеномит"
+     "ru": "Ксеномит",
+     "tr": "Xenomit",
+     "de": "Xenomit",
+     "es": "Xenomit",
+     "fr": "Xénomit",
+     "pl": "Xenomit",
+     "pt": "Xenomit"
     },
     "pilot_level": 20,
     "order": {
      "cost": {
       "resource_ore_promerium": 100000
      },
-     "hours": 24
+     "hours": 1
     },
     "buy": {
      "currency_uridium": 1024000
@@ -41566,14 +41638,20 @@
     "loot": "resource_ore_seprom",
     "resource": {
      "en": "Seprom",
-     "ru": "Сепром"
+     "ru": "Сепром",
+     "tr": "Seprom",
+     "de": "Seprom",
+     "es": "Seprom",
+     "fr": "Seprom",
+     "pl": "Seprom",
+     "pt": "Seprom"
     },
     "pilot_level": 21,
     "order": {
      "cost": {
       "resource_ore_xenomit": 500000
      },
-     "hours": 36
+     "hours": 1
     },
     "buy": {
      "currency_uridium": 2560000
@@ -41587,14 +41665,20 @@
     "loot": "resource_ore_osmium",
     "resource": {
      "en": "Osmium",
-     "ru": "Осмий"
+     "ru": "Осмий",
+     "tr": "Osmiyum",
+     "de": "Osmium",
+     "es": "Osmio",
+     "fr": "Osmium",
+     "pl": "Osm",
+     "pt": "Ósmio"
     },
     "pilot_level": 22,
     "order": {
      "cost": {
       "resource_ore_seprom": 1000000
      },
-     "hours": 48
+     "hours": 1
     },
     "buy": {
      "currency_uridium": 5120000
@@ -49290,6 +49374,6 @@
    }
   }
  },
- "update": "2026-12-15 18:41:21",
+ "update": "2026-12-19 09:19:16",
  "version": 1
 }

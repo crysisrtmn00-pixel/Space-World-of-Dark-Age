@@ -12,6 +12,8 @@
 // others only under the shop deal that holds exactly one of the item (event-deal-vog-vanguard_30x30); SAME gives them those. Whole names only:
 // an alias is a part of the deal's own picture name ("vog-vanguard_30x30" in "event-deal-vog-vanguard_30x30"), and replacing a part of a
 // name would break the shop tiles of those deals.
+// Achievement pictures (user report 2026-12-18: white squares in the pilot dossier's ДОСТИЖЕНИЯ): the AchievementIcon atlas goes through
+// the same loader; see ACHIEVEMENTS.
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -55,7 +57,76 @@ static class MissingIcons
         // same answer have no client picture to borrow: the panel ships its own drawn ones (ui/images/items/access-scg / access-hsg, item_icons)
         ["bonusbox-doppler-week-1_30x30"] = "bb-01_30x30",
         ["bonusbox-doppler-week-1_100x100"] = "bb-01_100x100",
+        // achievement pictures (2026-12-18, see ACHIEVEMENTS): the Summer Mutation's first grade has no small picture (the completion
+        // popup's): its own list picture, drawn smaller in the popup's place
+        ["achievement_event_summer-mutation_1_30x30"] = "achievement_event_summer-mutation_1_63x63",
     };
+
+    // Achievement pictures (user report 2026-12-18: white squares in the pilot dossier's ДОСТИЖЕНИЯ, "Хомяк" among them). The client names a
+    // level's picture <achievement>_<grade>_63x63 (the lists), _150x150 (the tip) and _30x30 (the completion popup) after the level number
+    // the server sends, and keys an achievement's levels by the XML's grade (AchievementPattern.Parse: Levels[grade]); the server sent the
+    // level's place instead (Hamster: one level, grade 2, sent as 1), fixed in achievement.py. Every grade of an enabled achievement has its
+    // three pictures in the AchievementIcon atlas, but the one in SAME. The achievements the client's own XML switches off (enabled="false";
+    // the server never sends them) have none at all: each gets the pictures of a fitting other achievement (exact names, all three sizes),
+    // so switching one on later brings no white square either.
+    static readonly (string id, int grade, string donor)[] ACHIEVEMENTS =
+    {
+        ("achievement_collect_ammunition-shop", 2, "achievement_collect_ammunition-box_2"),             // ammunition
+        ("achievement_discover_equip-generator-shield", 1, "achievement_ability_shield-recharge_1"),    // a shield
+        ("achievement_discover_equip-generator-speed", 1, "achievement_ability_travel-mode_1"),        // speed
+        ("achievement_discover_equip-laser", 1, "achievement_lasershots_1"),                           // lasers
+        ("achievement_discover_equip-shipdesign", 1, "achievement_misc_destroy-shiptype_2"),           // ships
+        ("achievement_discover_equip-shipdesigns", 1, "achievement_misc_destroy-player-shiptype_2"),
+        ("achievement_discover_extras", 1, "achievement_discover_homemaps_1"),                         // discovery
+        ("achievement_discover_shipdesigns", 1, "achievement_misc_destroy-shiptype_2"),
+        ("achievement_factory_build-techs", 1, "achievement_factory_chaindestroyer_1"),                // techs
+        ("achievement_factory_tech-usage", 2, "achievement_factory_chaindestroyer_1"),
+        ("achievement_misc_booster", 1, "achievement_misc_lasershow_1"),                               // power
+        ("achievement_misc_booster-event", 1, "achievement_misc_whizzed_1"),
+        ("achievement_misc_destroy-admin", 2, "achievement_pvp_destroy-player_2"),                     // a player destroyed
+        ("achievement_misc_destroy-player-mines", 2, "achievement_mines_2"),                           // mines
+        ("achievement_misc_destroyed-by-radiation", 1, "achievement_misc_destroy-npc-radiation_1"),    // radiation
+        ("achievement_misc_destroyed-by-streuner", 1, "achievement_misc_galaxy-gate-streuner_1"),      // Streuner
+        ("achievement_misc_one-hit-wonder", 3, "achievement_player-cloaked_3"),                        // while cloaked
+        ("achievement_misc_petkiller", 1, "achievement_petlevel_1"),                                   // the P.E.T.
+        ("achievement_misc_skill-harmony", 2, "achievement_experience_2"),                             // skills
+        ("achievement_misc_softie", 1, "achievement_pet_playtime_1"),                                  // the P.E.T.'s heart
+        ("achievement_pet_equip-aiprotocol", 1, "achievement_petlevel_1"),
+        ("achievement_pet_equip-gear", 1, "achievement_petlevel_1"),
+        ("achievement_pet_equip-pet", 1, "achievement_petlevel_1"),
+        ("achievement_pet_kamikaze", 1, "achievement_pvp_destroy-player_1"),
+        ("achievement_pet_prometium", 1, "achievement_pet_bonusboxes_1"),                              // the P.E.T. collecting
+        ("achievement_pvp_destroy-player-timed", 2, "achievement_pvp_destroy-player_2"),
+        ("achievement_pvp_destroy-player-timed", 3, "achievement_pvp_destroy-player_3"),
+        ("achievement_skylab_maxout", 1, "achievement_playerlevel_1"),                                 // levels
+        ("achievement_skylab_robot-boost", 1, "achievement_drone_formation-drones_1"),                 // robots
+        ("achievement_skylab_seprom", 1, "achievement_collect_uridium_1"),                             // a resource
+        ("achievement_skylab_transport", 1, "achievement_dispatch_retriever_1"),                       // transport
+        ("achievement_social_clan-create", 1, "achievement_social_group-founder_1"),                   // a group
+        ("achievement_social_clan-join", 1, "achievement_social_group-friend_2"),
+        ("achievement_social_clan-member", 1, "achievement_social_group-founder_1"),
+        ("achievement_social_clan-member", 2, "achievement_social_group-playtime_2"),
+        ("achievement_social_clan-member", 3, "achievement_social_group-playtime_3"),
+        ("achievement_social_dailylogin", 1, "achievement_playtime_1"),                                // time
+        ("achievement_social_friend-invites", 1, "achievement_social_friendinvites_1"),                // friends
+        ("achievement_social_friend-invites", 2, "achievement_social_friendinvites_2"),
+        ("achievement_social_friendlist", 1, "achievement_social_friendinvites_1"),
+        ("achievement_social_friendlist", 2, "achievement_social_group-friend_2"),
+        ("achievement_social_friendlist-member", 1, "achievement_social_group-friend_2"),
+        ("achievement_social_profile-likes", 1, "achievement_pet_playtime_1"),                         // a heart: a like
+        ("achievement_social_profile-views", 1, "achievement_honor_1"),                                // renown
+        ("achievement_social_profile-views", 2, "achievement_honor_2"),
+        ("achievement_test-dummy", 1, "event_title_icon"),             // the client's own picture of an achievement it does not know
+    };
+    static readonly string[] ACHIEVEMENT_SIZES = { "63x63", "150x150", "30x30" };
+
+    static MissingIcons()
+    {
+        foreach (var (id, grade, donor) in ACHIEVEMENTS)
+            foreach (var size in ACHIEVEMENT_SIZES)
+                SAME[$"{id}_{grade}_{size}"] = $"{donor}_{size}";
+    }
+
     static readonly HashSet<string> said = new(StringComparer.Ordinal);       // aliases already in the log (each once)
     static readonly char[] SLASHES = { '/', '\\' };
 

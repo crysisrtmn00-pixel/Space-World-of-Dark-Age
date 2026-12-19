@@ -421,7 +421,7 @@ public class EventWindow : MonoBehaviour
                 {
                     var got = A(r, "rewards");
                     msg = got.Count == 1 ? L("You received ", "Вы получили ") + Num(D(got[0], "amount")) + " " + ItemName(S(got[0], "loot")) + "."
-                        : L($"{got.Count} rewards: ", $"Наград: {got.Count} — ") + string.Join(", ", got.Take(10).Select(x => Num(D(x, "amount")) + " " + ItemName(S(x, "loot"))));
+                        : Lang.F("{0} rewards: ", "Наград: {0} — ", got.Count) + string.Join(", ", got.Take(10).Select(x => Num(D(x, "amount")) + " " + ItemName(S(x, "loot"))));
                     result = msg;
                     var last = O(r, "reward");
                     popLoot = S(last, "loot");
@@ -893,7 +893,7 @@ public class EventWindow : MonoBehaviour
             y += rowH;
         }
         if (rows.Count > maxRows)
-            Txt(right, 12, y, rw - 24, 16, L($"+ {rows.Count - (int)maxRows} more (the panel's Event Center shows all)", $"+ ещё {rows.Count - (int)maxRows} (все — в «Центре событий» панели)"),
+            Txt(right, 12, y, rw - 24, 16, Lang.F("+ {0} more (the panel's Event Center shows all)", "+ ещё {0} (все — в «Центре событий» панели)", rows.Count - (int)maxRows),
                 10.5f, MUTED, TextAlignmentOptions.MidlineLeft);
         float ly = Math.Max(y + 22, ch * 0.6f);
         Img(right, 12, ly - 8, rw - 24, 1, null, LINE);
@@ -988,7 +988,7 @@ public class EventWindow : MonoBehaviour
         {
             float py = ch - 28;
             Button(content, cw / 2 - 120, py, 60, 26, "◀", TEXT, () => { page--; dirty = true; }, page > 0);
-            Txt(content, cw / 2 - 56, py, 112, 26, L($"page {page + 1} / {pages}", $"стр. {page + 1} / {pages}"), 12, MUTED, TextAlignmentOptions.Center);
+            Txt(content, cw / 2 - 56, py, 112, 26, Lang.F("page {0} / {1}", "стр. {0} / {1}", page + 1, pages), 12, MUTED, TextAlignmentOptions.Center);
             Button(content, cw / 2 + 60, py, 60, 26, "▶", TEXT, () => { page++; dirty = true; }, page < pages - 1);
         }
     }
@@ -1011,8 +1011,9 @@ public class EventWindow : MonoBehaviour
             im.preserveAspect = true;
         }
         Txt(c, 60, 8, w - 68, 44, ItemName(loot), 12.5f, Color.white, TextAlignmentOptions.MidlineLeft, true, true);
-        string priceText = once ? L($"Price: {Num(price)} Coins", $"Цена: {Num(price)} мон.") : batch ? L($"Price: {Num(price)} Coin = {Num(step)} shots", $"Цена: {Num(price)} мон. = {Num(step)} выстр.")
-            : L($"Price: {Num(price)} Coins = 1", $"Цена: {Num(price)} мон. = 1");
+        string priceText = once ? Lang.F("Price: {0} Coins", "Цена: {0} мон.", Num(price))
+            : batch ? Lang.F("Price: {0} Coin = {1} shots", "Цена: {0} мон. = {1} выстр.", Num(price), Num(step))
+            : Lang.F("Price: {0} Coins = 1", "Цена: {0} мон. = 1", Num(price));
         Txt(c, 10, 56, w - 20, 18, priceText, 11.5f, TEXT, TextAlignmentOptions.MidlineLeft, true);
         // amount: - / + (x10 with the right button), the total
         if (!once)
@@ -1025,7 +1026,7 @@ public class EventWindow : MonoBehaviour
         }
         else
             Txt(c, 10, 80, w - 20, 26, owned ? L("Already yours", "Уже есть") : L("Once per pilot", "Один раз"), 11.5f, owned ? GREEN : MUTED, TextAlignmentOptions.Center, true);
-        Txt(c, 10, 110, w - 20, 16, L($"Total: {Num(cost)} Coins", $"Итого: {Num(cost)} мон."), 11, cost > coins ? RED : TOTAL, TextAlignmentOptions.Center, true);
+        Txt(c, 10, 110, w - 20, 16, Lang.F("Total: {0} Coins", "Итого: {0} мон.", Num(cost)), 11, cost > coins ? RED : TOTAL, TextAlignmentOptions.Center, true);
         int n = once ? 1 : q;
         Button(c, w / 2 - 66, h - 40, 132, 30, owned ? L("Owned", "Уже есть") : L("Buy", "Купить"), GREEN, () => Buy(key, n), !owned && cost <= coins && !acting);
     }

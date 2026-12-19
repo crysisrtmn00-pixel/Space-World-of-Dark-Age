@@ -54,12 +54,15 @@ def violation(y, name, msg, now):
     messages."""
     k = _registry(y, name)
     k['last'] = [x for x in k['last'] if now - x[0] < 60] + [(now, str(msg).strip().lower())]
-    letters = [c for c in str(msg) if c.isalpha()]
-    if y.setting('rule_ads', True) and _LINK.search(msg):
+    # (2026-12-18) the rules read the line without the bots' names in it: a name clicked into the chat ("-»NOOBMASTER«-, hi") is no
+    # insult, no caps and no link
+    rest = y.names_in(msg).rest if hasattr(y, 'names_in') else str(msg)
+    letters = [c for c in rest if c.isalpha()]
+    if y.setting('rule_ads', True) and _LINK.search(rest):
         return 'ads'
     if y.setting('rule_insult', True):
         from . import llm as LLM
-        if LLM.harmful(msg) or SPC.intent(_NOT_INSULT.sub(' ', str(msg)))[0] == 'insult':
+        if LLM.harmful(rest) or SPC.intent(_NOT_INSULT.sub(' ', rest))[0] == 'insult':
             return 'insult'
     if y.setting('rule_flood', True) and (sum(1 for t, m in k['last'] if m == k['last'][-1][1]) >= 3
                                        or sum(1 for t, m in k['last'] if now - t < 10) >= 5):

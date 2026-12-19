@@ -2983,10 +2983,11 @@ async function renderGates() {
     h('div', { class: 'gg-grid' }, v.gates.map(g => ggCard(g, v)))));
 }
 
-// the builder of a gate the client's Galaxy Gates window does not have (Hermes Gate, user request 2026-11-27): the
-// generator (energy first, then uridium; parts, duplicates -> multiplier), Prepare jump (its portal next to your base in X-1), lives;
-// galaxy_gates.Gates.builder_state / builder_action through panel_channel /gates/build
-const GG_BUILD_ERROR = { money: N('Not enough uridium.'), level: N('This gate needs pilot level {0}.'), not_built: N('Collect all parts first.'),
+// the builder of the Hermes Gate (user request 2026-11-27; since 2026-11-28 also the 12th button of the game's Galaxy Gates
+// window, GateTwelve.cs): the generator (energy first, then uridium; parts, duplicates -> multiplier), Prepare jump (its portal next to your
+// base in X-1), lives; galaxy_gates.Gates.builder_state / builder_action through panel_channel /gates/build. No pilot level needed and no
+// "not in the game's window" note (user request 2026-12-18: both lines crossed out)
+const GG_BUILD_ERROR = { money: N('Not enough uridium.'), not_built: N('Collect all parts first.'),
   other: N('Could not do that.'), gate: N('Unknown gate.') };
 const GG_GOT = { part: N('new parts'), duplicate: N('duplicates (multiplier)'), nano_hull: N('Nano hull') };
 
@@ -2994,16 +2995,14 @@ function ggBuilder(b) {
   const pct = Math.min(100, Math.round(b.parts * 100 / Math.max(1, b.part_total)));
   const mult = h('input', { type: 'checkbox' });
   const spin = n => btn('x' + fmtN(n), e => ggBuild(b, 'spin', n, mult.checked, e.currentTarget), 'sm primary', null,
-    { disabled: b.built && !b.ready || !b.level_ok, title: T('{0} energy: free energy first, then {1} U. each', fmtN(n), fmtN(b.energy_price)) });
+    { disabled: b.built && !b.ready, title: T('{0} energy: free energy first, then {1} U. each', fmtN(n), fmtN(b.energy_price)) });
   const R = b.rewards || { fixed: [], lucky: [] };
   const waves = {};
   for (const [name, n] of b.wave_list || []) waves[name] = (waves[name] || 0) + n;
   return h('div', { class: 'card gg-card gg-builder' + (b.ready ? ' ready' : '') },
     h('img', { class: 'gg-pic', src: 'images/gates/portal_' + b.picture + '.png', alt: '' }),
     h('div', { class: 'stack', style: { gap: '10px' } },
-      h('div', { class: 'row', style: { gap: '10px', alignItems: 'baseline', flexWrap: 'wrap' } }, h('div', { class: 'gg-title' }, b.name),
-        h('span', { class: 'small muted' }, T('Not in the game\'s Galaxy Gates window: built here, its portal appears next to your base in X-1.'))),
-      !b.level_ok ? h('div', { class: 'small', style: { color: 'var(--err)' } }, T('This gate needs pilot level {0}.', b.min_level)) : null,
+      h('div', { class: 'row', style: { gap: '10px', alignItems: 'baseline', flexWrap: 'wrap' } }, h('div', { class: 'gg-title' }, b.name)),
       h('div', { class: 'gg-stats' },
         h('span', null, T('Parts'), ': ', h('b', null, fmtN(b.parts) + ' / ' + fmtN(b.part_total))),
         h('span', null, T('Multiplier'), ': ', h('b', null, 'x' + (b.multiplier + 1))),
@@ -3019,14 +3018,15 @@ function ggBuilder(b) {
               { disabled: b.life_price < 0 || b.lives_bought >= b.max_lives_bought }),
             b.next_parts ? h('span', { class: 'small muted' }, T('Parts for the next gate: {0}', fmtN(b.next_parts))) : null)
         : b.built
-          ? btn(T('Prepare jump'), e => ggBuild(b, 'prepare', 1, false, e.currentTarget), 'primary', 'check', { disabled: !b.level_ok })
+          ? btn(T('Prepare jump'), e => ggBuild(b, 'prepare', 1, false, e.currentTarget), 'primary', 'check')
           : null,
       h('div', { class: 'row', style: { gap: '6px', alignItems: 'center', flexWrap: 'wrap' } },
         h('span', { class: 'small muted' }, T('Generator')), (b.spin_amounts || [1, 10, 100]).map(spin),
         h('label', { class: 'row small', style: { gap: '4px', alignItems: 'center' } }, mult, T('Use multiplier'))),
       h('div', { class: 'small muted' }, T('Rewards for completing the gate')),
+      // the euro jackpot (World Editor reward in cents, 2026-12-18) in euro, as on the auto-complete cards (ggCard)
       h('div', { class: 'gg-rewards' }, R.fixed.map(([l, n]) => h('div', { class: 'gg-reward', title: l }, ggIcon(l, 26),
-        h('div', { class: 'grow' }, h('div', { class: 'small muted ellipsis' }, ggName(l)), h('b', null, fmtN(n)))))),
+        h('div', { class: 'grow' }, h('div', { class: 'small muted ellipsis' }, ggName(l)), h('b', null, l === 'currency_jackpot' ? fmtEuro(n / 100) : fmtN(n)))))),
       R.lucky.length ? h('div', { class: 'gg-lucky' }, T('Lucky rewards: {0}', R.lucky.map(([l, n, pr]) =>
         itemName(l) + ' (' + +(pr * 100).toFixed(2) + '%)').join(' · '))) : null,
       h('div', { class: 'gg-waves small muted' }, T('{0} waves: {1}', b.waves, Object.entries(waves).map(([n, c]) => n + ' x' + fmtN(c)).join(', ')))));
@@ -3061,7 +3061,7 @@ function ggCard(g, v) {
     h('div', { class: 'row', style: { gap: '8px', alignItems: 'center' } }, h('span', { class: 'small muted' }, T('Price')), gameIcon(v.token, 28, null, 'star'), h('b', null, 'x1')),
     h('div', { class: 'small muted' }, T('Rewards for gate auto-complete')),
     h('div', { class: 'gg-rewards' }, R.fixed.map(([l, n]) => h('div', { class: 'gg-reward', title: l }, ggIcon(l, 26),
-      h('div', { class: 'grow' }, h('div', { class: 'small muted ellipsis' }, ggName(l)), h('b', null, fmtN(n)))))),
+      h('div', { class: 'grow' }, h('div', { class: 'small muted ellipsis' }, ggName(l)), h('b', null, l === 'currency_jackpot' ? fmtEuro(n / 100) : fmtN(n)))))),
     R.part ? h('div', { class: 'small muted' }, T('+{0} part(s) for your next {1}', R.part, label)) : null,
     lucky,
     R.double ? h('div', { class: 'small', style: { color: 'var(--ok)' } }, T('Double Rewards Day: x2')) : null,
@@ -3100,6 +3100,8 @@ const DDE = { tab: 'hitac', ticket: 'BlueTicket', qty: {}, busy: false, msg: '',
 const ddeImg = n => 'images/ddevents/' + n;
 const ddeName = l => l === 'currency_uridium' ? T('Uridium') : itemName(l);
 const ddeIcon = (l, size) => l === 'currency_uridium' ? art('source_uridium', 'dd-ico') : gameIcon(l, size, null, 'gift');
+// an amount: the euro jackpot's are cents (World Editor reward, 2026-12-18), shown in euro
+const ddeAmount = (l, n) => l === 'currency_jackpot' ? fmtEuro((+n || 0) / 100) : fmtN(n);
 
 async function renderDDEvents() {
   await loadGameImages();
@@ -3138,7 +3140,7 @@ function ddeHitac(v) {
     onclick: () => ddeSpin(sel, n) }, n === 1 ? T('Spin') : T('Spin x{0}', n));
   const log = h('div', { class: 'dd-log' }, h('div', { class: 'dd-sub' }, T('Logbook (last 10)')),
     h('div', { class: 'dd-log-list' }, v.log.length ? v.log.map(x => h('div', { class: 'dd-log-item' }, ddeIcon(x.loot, 30),
-      h('div', { class: 'grow' }, h('b', null, fmtN(x.amount) + ' ' + ddeName(x.loot)),
+      h('div', { class: 'grow' }, h('b', null, ddeAmount(x.loot, x.amount) + ' ' + ddeName(x.loot)),
         h('div', { class: 'dd-log-meta' }, ((info.find(t => t.key === x.ticket) || {}).name || x.ticket) + ' · ' + new Date(x.ts * 1000).toLocaleString(LOC())))))
       : h('div', { class: 'small muted' }, T('No rewards yet.'))));
   const rewards = h('div', { class: 'dd-rewards' }, h('div', { class: 'dd-sub' }, T('Rewards & Chances') + ' · ' + sel.name),
@@ -3147,7 +3149,7 @@ function ddeHitac(v) {
         h('td', null, h('span', { class: 'dd-cell' }, ddeIcon(r.loot, 24), ddeName(r.loot), r.loot.startsWith('ship_') ? h('span', { class: 'small muted', title:
           T('Already owned: {0} uridium instead.', fmtN(v.owned_ship_uridium)) }, ' *') : null)),
         h('td', null, +(r.chance / total * 100).toFixed(2) + '%'),
-        h('td', null, r.min === r.max ? fmtN(r.min) : fmtN(r.min) + ' – ' + fmtN(r.max)))))));
+        h('td', null, r.min === r.max ? ddeAmount(r.loot, r.min) : ddeAmount(r.loot, r.min) + ' – ' + ddeAmount(r.loot, r.max)))))));
   return [h('div', { class: 'dd-hitac-head' }, T('H.I.T.A.C. Generator')),
     h('div', { class: 'dd-hint' }, T('Select a ticket') + ' · ' + T('Tickets come from the boxes of a destroyed H.I.T.A.C. (Hitac event); each next one gives x{0}.', v.mult)),
     tickets, gen, h('div', { class: 'dd-spin-row' }, (v.spins || [1, 10]).map(spin)), h('div', { class: 'dd-result' }, DDE.msg || ''),
@@ -3175,8 +3177,8 @@ async function ddeSpin(t, n) {
   DDE.v = r;
   if (!r.ok) { DDE.msg = r.msg; ddeDraw(); return toast(r.msg, 'err'); }
   const last = r.reward || {};
-  DDE.msg = r.rewards.length === 1 ? T('You received {0} {1}.', fmtN(last.amount), ddeName(last.loot))
-    : T('{0} rewards: {1}', r.rewards.length, r.rewards.map(x => fmtN(x.amount) + ' ' + ddeName(x.loot)).join(', '));
+  DDE.msg = r.rewards.length === 1 ? T('You received {0} {1}.', ddeAmount(last.loot, last.amount), ddeName(last.loot))
+    : T('{0} rewards: {1}', r.rewards.length, r.rewards.map(x => ddeAmount(x.loot, x.amount) + ' ' + ddeName(x.loot)).join(', '));
   ddeDraw();
   const item = document.getElementById('dde-anim-item');
   if (item && last.loot) { item.replaceChildren(ddeIcon(last.loot, 63)); ddeAnim('dde-anim-item', 'dd-pop-out'); }

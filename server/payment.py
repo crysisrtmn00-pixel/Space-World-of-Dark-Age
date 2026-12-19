@@ -55,6 +55,8 @@ def open_shop():
 
 
 def money(cur, n):
+    if cur == 'jackpot':                     # the bonus-box euro (shop.WORLD_CURRENCY E; Monthly Deluxe: settings monthly_deluxe_price)
+        return ('{:,.2f}'.format(n)).rstrip('0').rstrip('.') + ' €'
     return '{:,} {}'.format(int(round(n)), 'U' if cur == 'uridium' else 'C')
 
 

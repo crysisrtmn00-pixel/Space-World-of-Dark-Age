@@ -133,6 +133,17 @@ SCHEMA = [
                                                              'non-aggression pact): forbidden on the X-1 and X-2 maps; destroying your own company\'s '
                                                              'pilots brings a penalty. Your own clan and group are never attacked. When off, you cannot '
                                                              'attack them (except clans at war).', default=True),
+    # 2026-12-18 "пусть боты станут агрессивнее друг к другу на всех картах": bot/abstract_sim.BOT_PVP (ship.pvp_target on your map,
+    # manager.pvp_tick on the others); 0 is the behaviour before that day
+    dict(key='bot_pvp', name='Bots fight each other', group='combat', type='level', default=1,
+         options=['Rarely', 'Often', 'Very often', 'All the time'], colors=['', 'info', 'err', 'err'], apply_mode='instant',
+         option_description=['As before December 18: two enemy bots that meet seldom fight.',
+                           'Enemy bots that meet start a fight about four times as readily and take on a slightly stronger one.',
+                           'Ten times as readily, also against a clearly stronger bot.',
+                           'An enemy bot in sight is attacked within seconds unless it is far stronger.'],
+         description='How readily bots attack the bots of the other companies, on every map: the one you are on and the ones you do '
+                     'not see. From Often up a bot also leaves a box for a fight with an enemy in sight. They still never attack their '
+                     'own company, clan or allies, nor a bot in its safe zone, and they judge whether to attack you as before.'),
     _c('radiation', 'Radiation damage', 'combat', 'Hull damage from radiation outside the map border. 0: radiation does no harm.', lo=0.0, hi=5.0, limit=100.0),
     _c('cbs_hp', 'Clan Battle Station HP', 'combat', "Health and shield of every Clan Battle Station module (yours, bot clans' and rival clans'). When "
                                                      "changed, the modules' current health scales proportionally; in-game bars refresh when you re-enter "
@@ -250,6 +261,12 @@ SCHEMA = [
                                                  'Trinity, Echoes). Guarding bosses stay single.', lo=0.1, hi=5.0, limit=20.0),
     _c('wave_wait', 'Pause between waves', 'gate', 'Start, sub-wave and break times of gate and mode waves (Galaxy Gate: start 6 s, break 30 s). 0: no '
                                                    'waiting.', hi=5.0, limit=100.0),
+    # user report 2026-12-16 (the Zeta Devourer took hits but its HP never went down): off by default, the old rule as an option (galaxy_gates.py)
+    _b('devourer_escort_shield', 'Devourer escort shield (Zeta Gate)', 'gate',
+       "The Zeta Gate's original rule for the Devourer: while one of its escort groups is alive, an Insta-Shield absorbs all damage (the hits show "
+       "0); when the group is destroyed the shield drops for a few seconds (Pause between waves), and the Devourer's hull cannot fall below the "
+       'share of the groups still to come, so it can only be destroyed after the last group. Off: the Devourer takes damage like any other '
+       'alien; its escort groups still come one after another and the wave ends when they and the Devourer are destroyed.'),
     _b('no_entry_limit', 'No gate and mode entry limits', 'gate', 'Event gates have no daily, yearly or one-time entry limits and no cooldowns; the free entries of '
                                                                   'Voyagers and Trinity never run out.'),
     _n('gate_bonus_count', 'Galaxy Gates with a bonus', 'gate', 'Number of gates in the gate window that have a timed bonus reward at the same time. Gates and '
@@ -262,6 +279,13 @@ SCHEMA = [
     # ---------------------------------------------------------------- economy
     _c('shop_price', 'Shop prices', 'economy', 'Price of everything sold in the shop for credits and uridium.', lo=0.0,
        hi=5.0, limit=1000.0),
+    # the client's "Monthly Deluxe" (VIP pack of the month) window, bought with the bonus-box euro jackpot (user request 2026-12-18):
+    # the package's price in every world, whatever the World Editor's shop says (shop.Shop.world_price); daily_rewards.DELUXE_DAYS
+    _n('monthly_deluxe_price', 'Monthly Deluxe price', 'economy', 'Price of the Monthly Deluxe Pack (the VIP pack of the month window) in euro of '
+                                                                  'the bonus-box jackpot (the € in the User window). The pack gives 10,000 '
+                                                                  'uridium and a daily login reward for 30 days; one bought while it runs '
+                                                                  'adds 30 days. 0: free.', lo=0, hi=100, default=10, unit='€',
+       limit=100000),
     _b('event_looks_in_shop', 'Event designs in the shop', 'economy', "Ship, drone and P.E.T. designs from events (Galactic Strife's Arios and Neikos, Trial of Terrors' "
                                                                       "Dusklight, past seasons' designs …) are sold in the shop. If turned off they are hidden in the shop "
                                                                       "and can't be bought; they are earned only in their own events: Battle Pass key exchange, event and "
@@ -285,6 +309,13 @@ SCHEMA = [
                                                           "game is running."),
     _c('legacy_upgrade_price', 'Old upgrade prices', 'economy', 'Uridium price of upgrades in the old system (the Upgrade Hour discount still applies). 0: free.',
        lo=0.0, hi=5.0, limit=1000.0, condition='legacy_upgrade'),
+    # the Assembly's Disassembly tab (user report 2026-12-18: «Разборка» was empty; upgrades.dis_table, plugin Disassembly.cs)
+    _b('disassembly_plain', 'Disassembly of never-upgraded items', 'economy', "The Assembly's Disassembly tab also lists items that were never "
+       "upgraded (the game itself lists only upgraded ones). They give back half of the resources of their Assembly recipe and the first "
+       "upgrade material of their class, with no fee.", default=True),
+    _n('disassembly_refund', 'Disassembly refund', 'economy', "Share of what an item's upgrades cost (credits, uridium, materials) that "
+       "disassembling it gives back, on top of its other returns. Above 45% upgrading and disassembling while discounts run earns uridium.",
+       lo=0, hi=45, default=40, unit='%', limit=100),
     _c('pet_fuel', 'P.E.T. fuel use', 'economy', "The P.E.T.'s fuel use per minute. 0: it uses no fuel.", lo=0.0, hi=5.0,
        limit=100.0),
     _c('skylab_production', 'Skylab production', 'economy', 'Hourly output of Skylab collectors and refineries.', hi=20.0),

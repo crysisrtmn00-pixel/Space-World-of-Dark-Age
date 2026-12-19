@@ -102,6 +102,11 @@ static class BigNumbers
             BuffPanel.Take(text.Substring(BUFFS.Length));          // the buff timers (BuffPanel.cs; server/buff_panel.py)
             return false;
         }
+        if (text != null && text.StartsWith(AstralBounty.TAG, StringComparison.Ordinal))
+        {
+            AstralBounty.Take(text.Substring(AstralBounty.TAG.Length));   // the Astral BOUNTY tab (AstralBounty.cs; server/astral.py preview_line)
+            return false;
+        }
         if (text == null || !text.StartsWith(TAG, StringComparison.Ordinal))
             return true;
         try

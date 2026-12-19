@@ -16,6 +16,7 @@ from . import speech as SPC
 from . import moderation as MOD
 from . import admin_warnings as AW
 from . import talk as TALK
+from . import fight_record as FR
 
 EVENT_SEC = 5.0
 RECRUIT_CLAN_SEC = 7200.0                   # between recruitment ads of the same clan (two hours)
@@ -86,6 +87,23 @@ class ChatEngine:
 
     def pending_texts(self):
         return [x[3] for x in self.outgoing]
+
+    def names_in(self, msg):
+        """The bots' names written in a chat line (name_style.find over the whole pack: a bot is addressed as "Name, ..." since the chat
+        window puts a clicked name into the input, 2026-12-18). Kept for the line's other readers (moderation, the model, templates)."""
+        cache = self.__dict__.setdefault('_names_seen', {})
+        key = (str(msg), len(self.bots))
+        found = cache.get(key)
+        if found is None:
+            if len(cache) > 64:
+                cache.clear()
+            found = cache[key] = NS.find([b.name for b in self.bots], key[0])
+        return found
+
+    def named_bots(self, msg, bots):
+        """Those of `bots` whose name the line writes, in the order they are written (names_in)."""
+        order = {n.lower(): i for i, n in enumerate(self.names_in(msg).names)}
+        return sorted((b for b in bots if b.name.lower() in order), key=lambda b: order[b.name.lower()])
 
     def chat_tick(self, now):
         """Due lines are sent; incoming messages and events turn into chat; occasional spontaneous chat."""
@@ -201,20 +219,21 @@ class ChatEngine:
         name = who.get('userId', '')
         if channel is None or name.lower() in self.name_index:
             return
-        kind, game_map = SPC.intent(msg)
+        said = self.names_in(msg).rest        # the request is read without the names in it: "-»Helper«-, hi" is no call for help (2026-12-18)
+        kind, game_map = SPC.intent(said)
         listener = self.listeners(channel, who)
         if kind not in IX.INTENTS and kind != 'assist':
             TALK.on_human(self, channel, msg, who, self.listeners(channel, who, alive=False), now, route=route)      # chat: greetings, questions, small talk, insults
             return
-        mentioned = [b for b in listener if NS.is_mentioned(b.name, msg)]
+        mentioned = self.named_bots(msg, listener)
         for b in mentioned:
             b.memory.event(name, 'chat', now)
             if kind in IX.INTENTS and kind != 'assist':
-                self.answer_request(b, kind, name, who, game_map, msg, channel, now)
+                self.answer_request(b, kind, name, who, game_map, said, channel, now)
             elif kind == 'insult':
                 b.memory.event(name, 'insult', now)
-                if b.r.random() < b.o('aggression') * RUDE_FACTOR[self.rude()]:
-                    self.speak(b, channel, SPC.template(b, self.banter(b, 'reply_insult'), name=name), now=now)
+                if b.r.random() < b.o('aggression') * RUDE_FACTOR[self.rude()]:     # (no win it never had: fight_record.py)
+                    self.speak(b, channel, FR.honest(b, name, SPC.template(b, self.banter(b, 'reply_insult'), name=name), now), now=now)
             elif kind == 'assist':
                 self.help_call(name, who, game_map, [b], channel, now)
             elif b.r.random() < 0.85:
@@ -225,9 +244,9 @@ class ChatEngine:
         if kind == 'assist' and game_map:
             self.help_call(name, who, game_map, listener, channel, now)
         elif kind in ('group', 'clan', 'quest', 'duel', 'special', 'gate'):
-            called = self.open_call(kind, name, who, game_map, msg, listener, now)
+            called = self.open_call(kind, name, who, game_map, said, listener, now)
             for b in called:
-                self.answer_request(b, kind, name, who, game_map, msg, channel, now)
+                self.answer_request(b, kind, name, who, game_map, said, channel, now)
             if not called and kind == 'clan':                # no clan bot here: someone may still talk about clans
                 TALK.on_human(self, channel, msg, who, self.listeners(channel, who, alive=False), now, route=route)
             elif not called and kind in ('group', 'quest') and listener and random.random() < 0.5:     # nobody takes it: "busy, later"
@@ -235,7 +254,7 @@ class ChatEngine:
                 TALK.say(self, b, 'group_busy', channel, now, meta=dict(kind='react', reply_to=name))
         elif kind == 'followup' and channel == 'group':              # in a group chat "follow me / come 2-4": the group's bots
             for b in listener[:3]:
-                self.answer_request(b, kind, name, who, game_map, msg, channel, now)
+                self.answer_request(b, kind, name, who, game_map, said, channel, now)
         elif kind == 'greeting':
             for b in [b for b in listener if b.r.random() < 0.3 * b.o('sociability')][:2]:
                 self.speak(b, channel, SPC.template(b, 'reply_greeting', name=name), now=now)
@@ -370,14 +389,15 @@ class ChatEngine:
 
     def template_whisper(self, b, msg, who, now):
         name = who.get('userId', '')
-        kind, game_map = SPC.intent(msg)
-        kind = IX.offer_reply(b, name, msg, now) or kind       # "shall we group?" -> "sure": group request
+        said = self.names_in(msg).rest                         # without the names: "Noob Master, hi" to Noob Master is no insult
+        kind, game_map = SPC.intent(said)
+        kind = IX.offer_reply(b, name, said, now) or kind      # "shall we group?" -> "sure": group request
         if kind not in IX.INTENTS and kind != 'assist':
             TALK.on_human(self, 'whisper', msg, who, [b], now, whisper_bot=b)
             return
         b.memory.event(name, 'chat', now)
         if kind in IX.INTENTS and kind != 'assist':
-            self.answer_request(b, kind, name, who, game_map, msg, 'whisper', now)
+            self.answer_request(b, kind, name, who, game_map, said, 'whisper', now)
         elif kind == 'assist':
             if self.help_call(name, who, game_map, [b], 'company', now):
                 self.outgoing = [x for x in self.outgoing if not (x[1] is b and x[2] == 'company')]
@@ -386,8 +406,9 @@ class ChatEngine:
                 self.speak(b, 'whisper', SPC.template(b, 'reply_no'), recipient=name, now=now)
         elif kind == 'insult':
             b.memory.event(name, 'insult', now)
-            if b.r.random() < 0.6 * RUDE_FACTOR[self.rude()]:
-                self.speak(b, 'whisper', SPC.template(b, self.banter(b, 'reply_insult'), name=name), recipient=name, now=now)
+            if b.r.random() < 0.6 * RUDE_FACTOR[self.rude()]:             # (no win it never had: fight_record.py)
+                self.speak(b, 'whisper', FR.honest(b, name, SPC.template(b, self.banter(b, 'reply_insult'), name=name), now), recipient=name,
+                           now=now)
         else:
             self.speak(b, 'whisper', SPC.template(b, {'greeting': 'reply_greeting', 'thanks': 'thanks'}.get(kind, 'reply_question'), name=name),
                        recipient=name, now=now)

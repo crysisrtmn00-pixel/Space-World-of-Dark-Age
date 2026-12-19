@@ -553,9 +553,12 @@ def generator_texts(slot):
 MISSING_ITEM_TEXTS = {
     'resource_ext-gold-pass': ('Extra Gold Pass', 'Opens the Extra Gold reward track of the running Season Pass season once it has the Gold Pass. '
                                                   'More passes wait in storage for the next seasons.'),
-    'resource_monthly-deluxe': ('Monthly Deluxe', 'Daily Deluxe login rewards for 28 days from the day it is bought. One bought while another '
-                                                  'runs starts the day that one ends.'),
+    'resource_monthly-deluxe': ('Monthly Deluxe', 'Daily Deluxe login rewards for 30 days from the day it is bought. One bought while another '
+                                                  'runs adds 30 days to it.'),
 }
+# the World Editor's euro jackpot reward (currency_jackpot, euro cents; user request 2026-12-18: in every reward picker) is no client item:
+# windows that write a reward's name (the quest window's reward list, the Event Center's generator) ask the client for this text
+JACKPOT_NAME_KEY = 'key:items_currency_jackpot_fullname'
 
 
 def missing_item_texts():
@@ -623,6 +626,7 @@ def write_item_texts(folder, slot):
             m['short:' + loot] = kind       # the shop's line under the name, the client's own "Shield generator" (AmmoNames _short)
     # the Upgrade tab's hit points line (plugin UpgradeHpBuff.cs, buff type HITPOINTS): its tooltip, a client text it has none of
     m['key:crafting_hitpoints_buff_tooltip'] = _('Ship hit points bonus')
+    m[JACKPOT_NAME_KEY] = _('Euro jackpot (cents)')      # a quest's or a ticket's euro reward: its amount is in cents
     p = os.path.join(folder, 'BepInEx', 'openorbit', 'item_texts.json')
     os.makedirs(os.path.dirname(p), exist_ok=True)
     with open(p + '.tmp', 'w', encoding='utf8') as fh:
@@ -760,8 +764,11 @@ def ensure_game_server(wait_sec=60):
     raise Error(_('The game server did not start in time.'))
 
 
-def game_channel(route, body=None):
-    k = ensure_game_server()
+def game_channel(route, body=None, start=True):
+    """start=False: only a game server that is already running (the save card's "Pilot profile" while the save is in the game)."""
+    k = ensure_game_server() if start else (read_json(os.path.join(PTH.LOGS, 'panel_channel.json'), None) if MANAGER.running() else None)
+    if not k:
+        raise Error(_('Could not connect to the game server.'))
     req = Request('http://127.0.0.1:%d%s' % (k['port'], route), data=None if body is None else json.dumps(body).encode('utf8'),
                   headers={'X-Anahtar': k['key'], 'Content-Type': 'application/json'})
     try:
@@ -773,6 +780,26 @@ def game_channel(route, body=None):
         raise Error(_('The game server refused the request (%s).', e.code))
     except OSError:
         raise Error(_('Could not connect to the game server.'))
+
+
+def in_main_game(sid):
+    """Is this save the main game's (its server's channel is the one in the log folder)? An extra client's or the friend server's save is
+    in use too, but through another server: the Pilot profile reads its file then and set_bio refuses (SAV.guard)."""
+    return bool(MANAGER.running() and MANAGER.slot == sid)
+
+
+def saves_bio(sid):
+    """The save card's "Pilot profile" (server/pilot_bio.py: the game's dossier fields and the avatar): from the save file, or from the
+    running game server while the save is in the main game (its file can be 10 s old then)."""
+    out = None
+    if in_main_game(sid):
+        try:
+            out = dict(SAV.bio_limits(sid), **game_channel('/pilot/bio', start=False))
+        except Error:
+            pass
+    out = out or SAV.bio(sid)
+    out['in_use'] = in_main_game(sid)           # the dialog's "the changes go straight into the game" (not for an extra client's save)
+    return out
 
 
 IMAGES = os.path.join('BepInEx', 'openorbit', 'images')       # the plugin's picture dump inside a client folder (plugin/Images.cs)
@@ -2059,6 +2086,11 @@ def write_legacy_upgrade(folder=None, slot=None):
         WLD._write_file(os.path.join(folder, 'BepInEx', 'openorbit', 'legacy_upgrade.json'), t)
     except OSError as e:
         log('old upgrade costs could not be written: %s' % e)
+    try:                       # the Disassembly tab's numbers follow these settings too (the plugin's Disassembly patch; 2026-12-18)
+        slot = slot or SAV.active()
+        WLD.write_disassembly(folder, world_id(slot, bool(MANAGER.running() and MANAGER.friend)) if slot else None, v)
+    except (OSError, ValueError, KeyError) as e:
+        log('disassembly returns could not be written: %s' % e)
 
 
 def api_settings():
@@ -2164,7 +2196,10 @@ def world_get(path, q):
         if section == 'quests':
             return {'quests': WLD.quests(did)}
         if section == 'shop':
-            return {'categories': WLD.shop(did), 'visual': bool(game_image('dizin.json')), 'sellable': WLD.sellable_items()}
+            # setting_prices: the products priced by a Game Setting (the Monthly Deluxe Pack in euro, shop.DELUXE_PACKAGE): the active save's value
+            gs = game_settings()
+            return {'categories': WLD.shop(did), 'visual': bool(game_image('dizin.json')), 'sellable': WLD.sellable_items(),
+                    'setting_prices': {k: gs.get(k, SET.DEFAULTS[k]) for k in ('monthly_deluxe_price',)}}
         if section == 'auction':
             return WLD.auction(did)
         if section == 'boxes':
@@ -2494,6 +2529,8 @@ def h_get(path, q):
         return season_banners()
     if path == '/api/saves':
         return {'entries': SAV.list(), 'active': SAV.active(), 'trash': SAV.deleted(), 'companies': COMPANIES}
+    if path == '/api/saves/bio':                    # the save card's "Pilot profile": the game's dossier fields and avatar (pilot_bio.py)
+        return saves_bio(slot_arg(q))
     if path == '/api/editor':                       # character editor: the save's draft (save_editor.py)
         return SAV.editor_open(slot_arg(q))
     if path == '/api/editor/catalog':               # the character editor's item catalog
@@ -2775,6 +2812,17 @@ def h_post(path, b):
         return SAV.set_note(slot_arg(b), b.get('note'))
     if path == '/api/saves/copy':
         return {'id': SAV.duplicate(slot_arg(b), b.get('name'))}
+    if path == '/api/saves/bio':                     # "Pilot profile": the dossier's fields (into the running game while the save is in it)
+        sid = slot_arg(b)
+        if in_main_game(sid):
+            r = game_channel('/pilot/bio', {'bio': b.get('bio')}, start=False)
+            return dict(saves_bio(sid), bio=r.get('bio'))
+        SAV.set_bio(sid, b.get('bio'))
+        return saves_bio(sid)
+    if path == '/api/saves/avatar':                  # "Pilot profile": the avatar (files beside the save; also while the game runs)
+        sid = slot_arg(b)
+        r = SAV.set_avatar(sid, b.get('file'), b.get('png'))
+        return dict(saves_bio(sid), result=r)
     if path == '/api/saves/reset':                   # the save card's full reset (2026-12-13): a backup first, then a new pilot
         sid = slot_arg(b)
         safety = SAV.full_reset(sid)

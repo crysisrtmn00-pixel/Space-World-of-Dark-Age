@@ -390,6 +390,59 @@ def name(map_id):
     return NAMES.get(int(map_id), str(map_id))
 
 
+def label(map_id, custom=None):
+    """The map's name for players (clan window, logs), as the game shows it: a custom map's own name (the world's, or custom {id: name} of
+    another world: the panel runs without OO_WORLD), the name the game gives an event or gate map (own_names: "The Breach (Easy)", the
+    Frozen Labyrinth's "ATLAS A", "Hermes Gate"), the client's maps-config.xml name (the minimap's: "GG ε", "1-BL", the modes' maps), the
+    server's name, then the id. Display only: name() keeps the id fallback that company()/map_class()/parked() rely on (2026-12-17;
+    2026-12-18 user report "Карта" 70 / 77 in the clan window)."""
+    try:
+        m = int(map_id)
+    except (TypeError, ValueError):
+        return str(map_id or '')
+    return ((custom or {}).get(m) or (NAMES.get(m) if m in CUSTOM else None) or own_names().get(m) or client_map_name(m) or NAMES.get(m)
+            or str(m))
+
+
+_OWN = {}
+
+
+def own_names():
+    """Maps the game names otherwise than the client's maps-config.xml -> {map id: name} (2026-12-18): the event gates' and the Frozen
+    Labyrinth's own names (event_gates.json with the world's patches: 77 "The Breach (Easy)" for the client's "GG Cold Wave (Easy)", 430-445
+    "ATLAS A" ... "Maia" for "Escort VRU 1" ...) and the gates the plugin renames on the client (gates.json panel_only with a look: 56 "Hermes
+    Gate" for "GG Orb", as panel/worlds.write_map_looks writes them for MapLooks.cs)."""
+    if not _OWN:
+        out = {}
+        try:
+            E = DATA.load('event_gates.json')
+        except (OSError, ValueError):
+            E = {}
+        for g in (E.get('gates') or {}).values():
+            for m in g.get('maps') or ():
+                if g.get('name') and str(m).isdigit():
+                    out.setdefault(int(m), str(g['name']))
+        # the Frozen Labyrinth's 16 maps each by its own name (430 "ATLAS A", 431 "ATLAS B", 432 "ATLAS C", 433 "Cygni" ... 445 "Maia"): the
+        # names the game's labyrinth messages and Synk info use (labyrinth.py) and the original minimap's (the commented-out FrozenLabyrinth
+        # block of maps-config.xml); the labyrinth's name only for a map without one (2026-12-19: all 16 read "Frozen Labyrinth")
+        lab = E.get('labyrinth') or {}
+        maps = lab.get('maps') or {}
+        for m in maps:
+            own = maps[m].get('name') if isinstance(maps, dict) and isinstance(maps[m], dict) else None
+            if str(m).isdigit() and (own or lab.get('name')):
+                out.setdefault(int(m), str(own or lab['name']))
+        try:
+            G = DATA.load('gates.json')
+        except (OSError, ValueError):
+            G = {}
+        for g in (G.get('gates') or {}).values():
+            if g.get('panel_only') and g.get('look') and g.get('name'):
+                for m in g.get('maps') or ():
+                    out[int(m)] = str(g['name'])
+        _OWN.update(out or {0: ''})
+    return _OWN
+
+
 def company(map_id):
     """The map's company (1 MMO, 2 EIC, 3 VRU: X-n and n-BL) or None (4-X, 5-X, gates: common)."""
     n = name(map_id)
@@ -495,7 +548,7 @@ def client_map_name(map_id):
     """The map name in the client's maps-config.xml (the hint's type 6 value comes from here) or None."""
     if not _CLIENT_MAPS:
         p = os.path.join(HERE, 'data', 'maps-config.xml')
-        t = open(p, encoding='utf8').read() if os.path.exists(p) else ''
+        t = re.sub(r'<!--.*?-->', '', open(p, encoding='utf8').read(), flags=re.S) if os.path.exists(p) else ''
         _CLIENT_MAPS.update({int(i): n for i, n in re.findall(r'<map id="(\d+)"[^>]*?\bname="([^"]*)"', t)} or {0: None})
     return _CLIENT_MAPS.get(int(map_id or 0))
 

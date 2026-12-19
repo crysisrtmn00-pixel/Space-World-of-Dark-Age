@@ -11,9 +11,9 @@ Assembly window (the AssemblyRecipeContentModule in the save has 17 upgrade_ and
       spent, the timer runs -> AssemblyRecipeStatusUpdateCommand {targetItemId, Build (buildAmount is also the target level)}
   AssemblyCollectRequest / CollectAll / Skip {recipeLootId, targetItemId}: when the time is up the level rises (InventoryItemModule.upgradeLevel;
       for a drone SingleDroneEquipmentMsg damage/shieldUpgradeLevel); if equipped, damage/shield are recomputed
-  DisassemblyRequest {recipeLootId disassemble_..., itemId}: an upgraded, unequipped item is taken apart; the fee in the row of its level
-      is paid, negative amounts are given back (the client's text: "Do you want to disassemble this item?" / "You cannot disassemble an
-      equipped item.")
+  DisassemblyRequest {recipeLootId disassemble_..., itemId}: an unequipped item is taken apart (a never-upgraded one too since 2026-12-18,
+      setting disassembly_plain); the fee of its level is paid, the returns are given back (dis_table below; the client's text: "Do you
+      want to disassemble this item?" / "You cannot disassemble an equipped item.")
 In the profile: upgrade_level {itemId: level}; for a drone the record field "upgrade"; running upgrades assembly.upgrade {"recipe|target": ...}.
 Upgrade Hour (items.json upgrade_hour): in that hour upgrades cost 25% less uridium; a HUD message when it starts.
 Old upgrade system (panel: legacy_upgrade, user request 2026-10-31): the 2013-2019 Skylab > Tech Factory > Item Upgrading
@@ -107,13 +107,17 @@ OLD_RATIO = {'upgrade_upgrade-class0': 0.25, 'upgrade_upgrade-class0-drone': 0.2
              'upgrade_upgrade-class3-cbs': 268500 / 104250.0, 'upgrade_upgrade-class4-cbs': 402750 / 104250.0}
 
 
+def legacy_step(k, i, m):
+    """The old system's uridium for step i (from 0) of upgrade class k at price multiplier m."""
+    return int(round((OLD_FIRST + OLD_INCREASE * i) * OLD_RATIO.get(k, 1.0) * m))
+
+
 def legacy_table(is_open=None, multiplier=None):
     """The old system's uridium cost per level {class: [U. per row]} ({} if off); the panel writes it to the client too."""
     if not (SET.get('legacy_upgrade') if is_open is None else is_open):
         return {}
     m = SET.multiplier('legacy_upgrade_price') if multiplier is None else multiplier
-    return {k: [int(round((OLD_FIRST + OLD_INCREASE * i) * OLD_RATIO.get(k, 1.0) * m)) for i in range(len(c['levels']))]
-            for k, c in UP.items()}
+    return {k: [legacy_step(k, i, m) for i in range(len(c['levels']))] for k, c in UP.items()}
 
 
 def row_cost(key, i):
@@ -143,15 +147,36 @@ def badge(loot, level):
     return ['%s,%d' % (BADGE[u['type']], level + 1) for u in ITEMS.get(loot, {}).get('upgrade', []) if u['type'] in BADGE] if level else []
 
 
-def spent(p, iid):
-    """Materials spent on the item's upgrades (recycling and Synthesis refund; the Upgrade Hour discount is not counted). Levels collected after
-    the payment was recorded (upgrade_paid) refund what was paid then; the rest is computed with the current settings."""
+def paid_parts(p, iid):
+    """What the item's upgrades cost -> (charged, unsure) {loot: amount}. charged: what the upgrades took (since 2026-12-19 Upgrade.build
+    records the charge: Upgrade Hour, Premium and Shop Discount applied, nothing under Free Assembly). unsure: levels whose charge is not
+    known, at the rows' price: a record written before (it holds the rows' price whatever was charged), an upgrade started before and
+    collected after, levels without a record (set in the panel, older saves: the rows' price with the current settings). A record above the
+    item's level (lowered in the panel) is left out: all levels are unsure then."""
     k = UP_OF.get(p.d['items'].get(str(iid), ''))
     lv = item_level(p, iid) if k else 0
     rec = p.d.get('upgrade_paid', {}).get(str(iid))
-    out, start = (dict(rec['cost']), rec['levels']) if rec and rec['levels'] <= lv else ({}, 0)
+    charged, unsure, start = {}, {}, 0
+    if rec and rec['levels'] <= lv:
+        start = rec['levels']
+        if 'unsure' in rec:
+            charged, unsure = dict(rec['cost']), dict(rec['unsure'])
+        else:
+            unsure = dict(rec['cost'])
     for i in range(start, lv):
         for loot, a in row_cost(k, i).items():
+            unsure[loot] = unsure.get(loot, 0) + a
+    return charged, unsure
+
+
+def spent(p, iid):
+    """Materials spent on the item's upgrades; recycling and Synthesis pay a share of them back (particle.upgrade_returns): what the upgrades
+    charged, plus the unsure part (paid_parts) unless Free Assembly is on (upgrades cost nothing then, and as in the Disassembly's returns,
+    dis_table, none of it comes back). Review 2026-12-19: free and discounted upgrades were paid back at the rows' full price (a C-Helios
+    upgraded to level 10 under Free Assembly gave 880,000 U back when recycled; an Upgrade Hour upgrade gave back more than it cost)."""
+    out, unsure = paid_parts(p, iid)
+    if not SET.get('assembly_free'):
+        for loot, a in unsure.items():
             out[loot] = out.get(loot, 0) + a
     return out
 
@@ -179,6 +204,127 @@ def drone_level(x):
 def bonus_hour(now=None):
     """The uridium discount (0.25) if Upgrade Hour is running, otherwise 0 (event_calendar.py: upgrade_hour, in local time)."""
     return HOUR['discount'] if CAL.is_active('upgrade_hour', now) else 0.0
+
+
+# ------------------------------------------------------------ Disassembly returns
+# User report 2026-12-18 (the Assembly window's «Разборка» tab: «Нет предметов»): the client lists only upgraded, unequipped items of its 8
+# Disassembly classes (DisassemblyTypeModel.IsVisibleTarget: an upgradable item, UpgradeLevel > 0, not equipped) and the user had upgraded
+# none. With disassembly_plain (on by default) the plugin (Disassembly.cs) lists never-upgraded ones too. What an item gives back and costs
+# (dis_table; the panel writes the same table to the client's BepInEx/openorbit/disassembly.json, so the window shows these numbers):
+#   item part    half of the resources (resource_*) of the item's own Assembly recipe in the world, rounded down (an always usable recipe
+#                first); items without one have none
+#   level 0      the item part + the class's first material in the client's own data (1 ABR, 2 ABR for drives and lenses, 450 Plasmatic
+#                Equalization Plates, 9 Neutron Shards); no fee
+#   level L > 0  the item part + the client's own row L (its fee in credits / uridium and its material back; above its last row the last
+#                row) + disassembly_refund % of what the world's upgrades of the item's class cost up to level L (the old system's uridium
+#                while that is on). Above 45 % the discounts that can meet on an upgrade (Upgrade Hour 25 %, Premium 5 %, Shop Discount 25 %)
+#                would let upgrading and disassembling earn uridium.
+# The same loot in the fee and the returns is netted, as the client does (TargetItemRecipeModel.JoinBuildParts adds parts of one loot).
+# Free Assembly: no fee and no refund share (its upgrades cost nothing). upgrade_levels.json extra_items (UGS-HP01 with LF-5's class) belong
+# to the Disassembly class of the same number.
+DIS_NO_SOURCE = {'resource_collectable_flower-token'}     # as assembly.NO_SOURCE: recipes with a material that has no source are hidden
+DIS_TEST = 'recipe_recipe-test'
+
+
+def dis_up_class(key):
+    """The upgrade class of a Disassembly class (disassemble_disassemble-class6 -> upgrade_upgrade-class6)."""
+    return 'upgrade_upgrade-' + key.split('disassemble_disassemble-', 1)[-1]
+
+
+def recipe_part(loot, recipes):
+    """Half of the resources of the item's own Assembly recipe, rounded down ({} without one): an always usable recipe first, then one in
+    the save's list, then by id; test recipes and ones with a material that has no source are left out."""
+    found = [(k, r) for k, r in (recipes or {}).items() if (r.get('result') or {}).get(loot) and not k.startswith(DIS_TEST)
+             and not set(r.get('parts') or {}) & DIS_NO_SOURCE]
+    if not found:
+        return {}
+    k, r = min(found, key=lambda kr: (kr[1].get('usage') != 'ALWAYS_USABLE', 'recorded' not in kr[1], kr[0]))
+    n = max(1, int(r['result'][loot]))
+    out = {l: int(a) // (2 * n) for l, a in r['parts'].items() if l.startswith('resource_') and l in ITEMS}      # the client knows it
+    return {l: a for l, a in sorted(out.items()) if a > 0}
+
+
+def dis_table(up_rows, recipes, legacy=False, legacy_price=1.0, free=False, refund=40, plain=True, extra=None):
+    """The Disassembly tab's numbers -> {'plain': bool, 'classes': {class: {'rows': [[level, [[loot, n] ...]] ...], 'items': {loot: [[loot,
+    n] ...]}, 'targets': [loot ...]}}}: n < 0 is given back, n > 0 is the fee; an item at a level gets the row plus its own part (summed by
+    loot). up_rows: the upgrade classes' rows ({class: UP levels}); recipes: the world's Assembly recipes; extra: upgrade_levels.json
+    extra_items. The server (dis_cost) and the panel (worlds.write_disassembly -> the plugin) use the same table."""
+    # Free Assembly: the upgrades cost nothing (Upgrade.cost), so no share of them comes back: a free LF-3 upgrade to level 10 taken apart
+    # paid 47,322,000 credits (23,450 uridium in the old system) out of nothing (review 2026-12-19)
+    share = 0.0 if free else max(0.0, float(refund or 0)) / 100.0
+    out = {}
+    for key, c in DIS.items():
+        up = dis_up_class(key)
+        steps = up_rows.get(up) or []
+        own = sorted(c['levels'], key=lambda r: r['level'])
+        rows, paid = [], {}
+        if plain:
+            rows.append([0, [[l, a] for l, a in (own[0]['cost'] if own else {}).items() if a < 0]])
+        for lv in range(1, len(steps) + 1):
+            for l, a in (({'currency_uridium': legacy_step(up, lv - 1, legacy_price)} if legacy else
+                          {l: a for l, a in steps[lv - 1]['cost'].items() if a > 0})).items():
+                if a > 0:
+                    paid[l] = paid.get(l, 0) + a
+            row = next((r for r in reversed(own) if r['level'] <= lv), None)
+            total = {}
+            for l, a in ((row or {}).get('cost') or {}).items():
+                if a < 0 or not free:
+                    total[l] = total.get(l, 0) + a
+            for l, a in sorted(paid.items()):
+                if int(a * share) > 0 and (l.startswith('currency_') or l in ITEMS):     # a loot the client can draw
+                    total[l] = total.get(l, 0) - int(a * share)
+            rows.append([lv, [[l, a] for l, a in total.items() if a]])
+        more = [str(l) for l in (extra or {}).get(up, []) if str(l) not in c['items'] and str(l) in ITEMS]
+        items = {}
+        for loot in list(c['items']) + more:
+            part = recipe_part(loot, recipes)
+            if part:
+                items[loot] = [[l, -a] for l, a in part.items()]
+        out[key] = {'rows': rows, 'items': items, 'targets': more}
+    return {'plain': bool(plain), 'classes': out}
+
+
+def dis_options(get):
+    """dis_table's settings from a getter (the server's settings.get; the panel reads the save's settings file)."""
+    return dict(legacy=bool(get('legacy_upgrade')), legacy_price=float(get('legacy_upgrade_price')), free=bool(get('assembly_free')),
+                refund=float(get('disassembly_refund')), plain=bool(get('disassembly_plain')))
+
+
+_DIS_TABLES = {}
+
+
+def server_dis_table():
+    """dis_table with this server's world (UP levels, assembly recipes: both fixed while it runs) and the save's current settings (a table
+    per settings, ~30 ms to build)."""
+    import assembly as ASM
+    o = dis_options(SET.get)
+    key = tuple(sorted(o.items()))
+    if key not in _DIS_TABLES:
+        _DIS_TABLES.clear()
+        _DIS_TABLES[key] = dis_table({k: c['levels'] for k, c in UP.items()}, ASM.T, extra=TABLE.get('extra_items'), **o)
+    return _DIS_TABLES[key]
+
+
+def dis_items(key, table=None):
+    """The items of a Disassembly class (the client's own and the world's extra ones)."""
+    t = (table or server_dis_table())['classes'].get(key) or {}
+    return list(DIS.get(key, {}).get('items', [])) + list(t.get('targets', []))
+
+
+def dis_cost(key, loot, level, table=None):
+    """(fee, back) {loot: amount} of disassembling loot at upgrade level `level` (protocol, from 0) with class key, or None when that level
+    has no row (never upgraded while disassembly_plain is off). Above the table's top level (an item upgraded before max_level was lowered):
+    the top row."""
+    c = (table or server_dis_table())['classes'].get(key)
+    rows = {lv: parts for lv, parts in (c or {}).get('rows', [])}
+    if not rows or (level not in rows and level <= 0):
+        return None
+    if level not in rows:
+        level = max(rows)
+    total = {}
+    for l, a in rows[level] + (c.get('items') or {}).get(loot, []):
+        total[l] = total.get(l, 0) + a
+    return {l: a for l, a in total.items() if a > 0}, {l: -a for l, a in total.items() if a < 0}
 
 
 class Upgrade:
@@ -296,12 +442,11 @@ class Upgrade:
             self.log('   upgrade: not enough materials %s (missing %s)' % (loot, miss))
             return [self.update(key, tid, now)]
         removed = INV.spend(self.p, need, reason='buy_SPECIAL', detail=key)
-        paid = {}                                        # the rows' price now (refunded later even if the old system is switched meanwhile)
-        for i in range(cur, cur + n):
-            for l, a in row_cost(key, i).items():
-                paid[l] = paid.get(l, 0) + a
+        # 'charged': what this upgrade took (discounts applied, nothing under Free Assembly); recycling and Synthesis pay a share of it back
+        # (spent), even if the old system or Free Assembly is switched meanwhile. Until 2026-12-19 'paid' held the rows' full price whatever
+        # was charged, so free upgrades were paid back (review)
         with self.p.lock:
-            self.st['%s|%d' % (key, tid)] = dict(count=n, end_time=now + secs, target=tid, level=cur + n, paid=paid)
+            self.st['%s|%d' % (key, tid)] = dict(count=n, end_time=now + secs, target=tid, level=cur + n, charged=dict(need))
             self.p.dirty = True
         self.log('   upgrade started: %s %d -> %d (%d s, %s)' % (loot, cur, cur + n, secs, need))
         return INV.update_msgs(self.m, self.p, list(need), removed) + [self.update(key, tid, now)]
@@ -320,11 +465,15 @@ class Upgrade:
         if not t:
             return [self.update(key, tid, now)]
         kind, loot, ref = t
-        if kind == 'item' and 'paid' in b:
-            before = spent(self.p, ref)
+        if kind == 'item' and ('charged' in b or 'paid' in b):
+            # the record (paid_parts): cost = what the upgrades charged, unsure = the rows' price of the levels whose charge is not known
+            # (an older record, levels without one, an upgrade started before 2026-12-19: its 'paid' is the rows' price)
+            charged, unsure = paid_parts(self.p, ref)
+            add, part = (b['charged'], charged) if 'charged' in b else (b['paid'], unsure)
+            for l, a in add.items():
+                part[l] = part.get(l, 0) + a
             with self.p.lock:
-                self.p.d.setdefault('upgrade_paid', {})[str(ref)] = dict(levels=b['level'], cost={
-                    l: before.get(l, 0) + b['paid'].get(l, 0) for l in set(before) | set(b['paid'])})
+                self.p.d.setdefault('upgrade_paid', {})[str(ref)] = dict(levels=b['level'], cost=charged, unsure=unsure)
         self.set_level(kind, ref, b['level'])
         self.p.ach('upgrade', item=loot, level=b['level'])
         RT.note(self.p, 'upgraded_item', loot, b['level'])     # logbook: log_message_upgrade_finished (%item% from info, %level%)
@@ -388,46 +537,61 @@ class Upgrade:
 
     # ------------------------------------------------------------ Disassembly
     def disassemble(self, f, now=None):
+        """DisassemblyRequest {recipeLootId, itemId} from the Disassembly tab (the client sends it after its own confirmation and waits for
+        no answer: it shows its button again after 1.5 s; the item's InventoryItemRemovedCommand redraws the list). Returns and fee: dis_cost.
+        No AssemblyRecipeStatusUpdateCommand: one with the item as target made the client keep a recipe model per disassembled item
+        (DisassemblyComponentSystem.HandleRecipeAdded -> UpgradeTypeModel.AddState)."""
         key, iid = f.get('recipeLootId', ''), int(f.get('itemId') or 0)
         loot = self.p.d['items'].get(str(iid))
         import resonator as RS
         if key == RS.RECYCLE_RECIPE and self.m:            # 1.1.119 Xeno Resonator window: recycled into Xeno-Tech Fragments
             return RS.recycle(self.m, iid)
-        if key not in DIS or not loot or loot not in DIS[key]['items']:
+        table = server_dis_table()
+        if key not in DIS or not loot or loot not in dis_items(key, table):
             self.log('   no Disassembly: %s item %s' % (key, iid))
-            return [self.update(key, iid)] if key in DIS else []
+            return []
         if busy(self.p, iid):
             self.log('   no Disassembly: item %s is being upgraded' % iid)               # forum 150401
-            return [self.update(key, iid)]
+            return []
         if iid in self.p.equipped_ids():
             from legacy_protocol import legacy
-            return [legacy('0|A|STM|msg_cannot_disassemble_equipped_item'), self.update(key, iid)]
+            return [legacy('0|A|STM|msg_cannot_disassemble_equipped_item')]
+        if iid in INV.on_loan(self.p)[1]:                  # Astral's rented items: the run's end deletes them
+            self.log('   no Disassembly: %s is rented (Astral)' % loot)
+            return []
         lv = item_level(self.p, iid)
-        row = next((r for r in DIS[key]['levels'] if r['level'] == lv), None)
-        if not row and lv > 0:      # above the client's table (upgrades go to 30 since 2026-11-27): its top row
-            row = max((r for r in DIS[key]['levels'] if r['level'] <= lv), key=lambda r: r['level'], default=None)
-        if not row:
-            self.log('   Disassembly: %s level %d cannot be disassembled' % (loot, lv))
-            return [self.update(key, iid)]
-        fee = {} if SET.get('assembly_free') else {l: a for l, a in row['cost'].items() if a > 0}
-        back = {l: -a for l, a in row['cost'].items() if a < 0}
-        if INV.missing(self.p, fee):
+        cost = dis_cost(key, loot, lv, table)
+        if cost is None:
+            self.log('   Disassembly: %s level %d cannot be disassembled (never-upgraded items are off: disassembly_plain)' % (loot, lv))
+            return []
+        fee, back = cost
+        removed = INV.spend(self.p, fee, reason='buy_SPECIAL', detail=key)
+        if removed is None:
             self.log('   Disassembly: not enough for the fee %s' % fee)
-            return [self.update(key, iid)]
-        INV.spend(self.p, fee, reason='buy_SPECIAL', detail=key)
+            return []
         with self.p.lock:
             del self.p.d['items'][str(iid)]
-            self.p.d.get('upgrade_level', {}).pop(str(iid), None)
-            self.p.d.get('item_level', {}).pop(str(iid), None)
+            INV.forget(self.p, iid)                        # upgrade, payment, module/particle records go with it (as on a sale)
             self.p.dirty = True
         msgs = INV.update_msgs(self.m, self.p, list(fee), [iid])
         for l, n in back.items():
-            msgs += self.m.reward(l, n) if self.m else []
-            if not self.m:
-                self.p.add_resource(l, n)
+            msgs += self.give(l, n)
         self.log('   Disassembly: %s (level %d) disassembled, fee %s, back %s' % (loot, lv, fee, back))
         RT.note(self.p, 'disassembled_item', loot, lv)          # logbook: log_message_disassembly_finished (%item% from info)
-        return msgs + [self.update(key, iid)]
+        return msgs
+
+    def give(self, loot, n):
+        """A return: through the shop's reward path (money, resource counters and the client's log line); without a shop into the profile."""
+        if self.m:
+            return self.m.reward(loot, n) or []
+        if loot in ('currency_credits', 'currency_uridium'):
+            with self.p.lock:
+                f = loot.split('_', 1)[1]
+                self.p.d['pilot'][f] = self.p.d['pilot'].get(f, 0) + n
+                self.p.dirty = True
+        else:
+            self.p.add_resource(loot, n)
+        return []
 
     # ------------------------------------------------------------ requests
     def handles(self, name, f):

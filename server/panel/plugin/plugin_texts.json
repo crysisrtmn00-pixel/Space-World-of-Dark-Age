@@ -89,6 +89,24 @@
   "ru": "(вы во вратах)",
   "tr": "(kapının içindesin)"
  },
+ "+ {0} more (the panel's Event Center shows all)": {
+  "de": "+ {0} weitere (alle im Eventcenter des Panels)",
+  "es": "+ {0} más (todos en el Centro de eventos del panel)",
+  "fr": "+ {0} de plus (tous dans le Centre d'événements du panneau)",
+  "pl": "+ jeszcze {0} (wszystkie w Centrum wydarzeń panelu)",
+  "pt": "+ mais {0} (todos na Central de eventos do painel)",
+  "ru": "+ ещё {0} (все — в «Центре событий» панели)",
+  "tr": "+ {0} tane daha (tümü panelin Etkinlik Merkezi'nde)"
+ },
+ "/min": {
+  "de": "/Min.",
+  "es": "/min",
+  "fr": "/min",
+  "pl": "/min",
+  "pt": "/min",
+  "ru": "/мин",
+  "tr": "/dk"
+ },
  "Accept": {
   "de": "Annehmen",
   "es": "Aceptar",
@@ -179,6 +197,15 @@
   "ru": "Уже есть",
   "tr": "Zaten senin"
  },
+ "Ammunition gate": {
+  "de": "Munitions-Tor",
+  "es": "Portal de munición",
+  "fr": "Portail de munitions",
+  "pl": "Brama amunicji",
+  "pt": "Portal de munição",
+  "ru": "Врата боеприпасов",
+  "tr": "Cephane kapısı"
+ },
  "Amount": {
   "de": "Betrag",
   "es": "Cantidad",
@@ -223,6 +250,24 @@
   "pt": "Atribuir patente…",
   "ru": "Назначить ранг…",
   "tr": "Rütbe ver…"
+ },
+ "Atlas Shards with the panel's reward multiplier (x{0}).": {
+  "de": "Atlas-Fragmente mit dem Belohnungsmultiplikator des Panels (x{0}).",
+  "es": "Fragmentos de Atlas con el multiplicador de recompensas del panel (x{0}).",
+  "fr": "Éclats Atlas avec le multiplicateur de récompenses du panneau (x{0}).",
+  "pl": "Fragmenty Atlasa z mnożnikiem nagród z panelu (x{0}).",
+  "pt": "Cristais Atlas com o multiplicador de recompensas do painel (x{0}).",
+  "ru": "Осколки Атласа — с множителем наград из панели (x{0}).",
+  "tr": "Atlas Parçaları paneldeki ödül çarpanıyla (x{0})."
+ },
+ "Avatar saved: {0} x {1}": {
+  "de": "Avatar gespeichert: {0} x {1}",
+  "es": "Avatar guardado: {0} x {1}",
+  "fr": "Avatar enregistré : {0} x {1}",
+  "pl": "Awatar zapisany: {0} x {1}",
+  "pt": "Avatar salvo: {0} x {1}",
+  "ru": "Аватар сохранён: {0} x {1}",
+  "tr": "Avatar kaydedildi: {0} x {1}"
  },
  "Battle Station": {
   "de": "Kampfstation",
@@ -269,6 +314,15 @@
   "ru": "Статистики боевой станции",
   "tr": "Savaş istasyonu istatistikleri"
  },
+ "Booster gate": {
+  "de": "Booster-Tor",
+  "es": "Portal de potenciadores",
+  "fr": "Portail de boosters",
+  "pl": "Brama powielaczy",
+  "pt": "Portal de propulsores",
+  "ru": "Врата бустеров",
+  "tr": "Destek kapısı"
+ },
  "Build stations": {
   "de": "Stationen bauen",
   "es": "Construir estaciones",
@@ -313,6 +367,15 @@
   "pt": "Trocar imagem",
   "ru": "Сменить",
   "tr": "Resmi değiştir"
+ },
+ "Choose the avatar picture": {
+  "de": "Avatarbild wählen",
+  "es": "Elige la imagen del avatar",
+  "fr": "Choisis l'image de l'avatar",
+  "pl": "Wybierz obraz awatara",
+  "pt": "Escolha a imagem do avatar",
+  "ru": "Выберите картинку для аватара",
+  "tr": "Avatar resmini seç"
  },
  "Choose the clan picture": {
   "de": "Clanbild wählen",
@@ -511,6 +574,15 @@
   "pt": "Construção iniciada",
   "ru": "Строительство начато",
   "tr": "Yapım başladı"
+ },
+ "Contact:": {
+  "de": "Kontakt:",
+  "es": "Contacto:",
+  "fr": "Contact :",
+  "pl": "Kontakt:",
+  "pt": "Contato:",
+  "ru": "Контакт:",
+  "tr": "İletişim:"
  },
  "Costs {0} uridium; the new company recognizes half of your honor; only on your company's X-1 map and without an active quest. You are taken to the X-1 station of {1}.": {
   "de": "Kostet {0} Uridium; die neue Firma erkennt die Hälfte deiner Ehre an; nur auf der X-1-Karte deiner Firma und ohne aktive Quest. Du wirst zur X-1-Station von {1} gebracht.",
@@ -755,6 +827,15 @@
   "ru": "Потяните, чтобы изменить размер",
   "tr": "Boyutlandırmak için sürükle"
  },
+ "EXTEND · {0}": {
+  "de": "VERLÄNGERN · {0}",
+  "es": "AMPLIAR · {0}",
+  "fr": "PROLONGER · {0}",
+  "pl": "PRZEDŁUŻ · {0}",
+  "pt": "PROLONGAR · {0}",
+  "ru": "ПРОДЛИТЬ · {0}",
+  "tr": "UZAT · {0}"
+ },
  "Edit": {
   "de": "Bearbeiten",
   "es": "Editar",
@@ -908,6 +989,15 @@
   "ru": "От",
   "tr": "Kimden"
  },
+ "Generator gate": {
+  "de": "Generator-Tor",
+  "es": "Portal de generadores",
+  "fr": "Portail de générateurs",
+  "pl": "Brama generatorów",
+  "pt": "Portal de geradores",
+  "ru": "Врата генераторов",
+  "tr": "Jeneratör kapısı"
+ },
  "H.I.T.A.C. Generator": {
   "de": "H.I.T.A.C.-Generator",
   "es": "Generador H.I.T.A.C.",
@@ -916,6 +1006,15 @@
   "pt": "Gerador H.I.T.A.C.",
   "ru": "Генератор H.I.T.A.C.",
   "tr": "H.I.T.A.C. Jeneratörü"
+ },
+ "HP gate": {
+  "de": "Hitpoint-Tor",
+  "es": "Portal de vida",
+  "fr": "Portail de vie",
+  "pl": "Brama życia",
+  "pt": "Portal de vida",
+  "ru": "Врата прочности",
+  "tr": "Can kapısı"
  },
  "Hand the clan leadership over to {0}? You stay in the clan as a member.": {
   "de": "Die Clanleitung an {0} übergeben? Du bleibst als Mitglied im Clan.",
@@ -998,6 +1097,15 @@
   "ru": "Вступил",
   "tr": "Katıldı"
  },
+ "Large pictures are scaled down automatically": {
+  "de": "Große Bilder werden automatisch verkleinert",
+  "es": "Las imágenes grandes se reducen automáticamente",
+  "fr": "Les grandes images sont réduites automatiquement",
+  "pl": "Duże obrazy są zmniejszane automatycznie",
+  "pt": "Imagens grandes são reduzidas automaticamente",
+  "ru": "Большие картинки уменьшаются сами",
+  "tr": "Büyük resimler otomatik olarak küçültülür"
+ },
  "Latest news": {
   "de": "Neueste Nachrichten",
   "es": "Últimas noticias",
@@ -1070,6 +1178,15 @@
   "ru": "Ур.",
   "tr": "Svy."
  },
+ "Level: {0}": {
+  "de": "Stufe: {0}",
+  "es": "Nivel: {0}",
+  "fr": "Niveau : {0}",
+  "pl": "Poziom: {0}",
+  "pt": "Nível: {0}",
+  "ru": "Уровень: {0}",
+  "tr": "Seviye: {0}"
+ },
  "Loading…": {
   "de": "Wird geladen…",
   "es": "Cargando…",
@@ -1081,6 +1198,15 @@
  },
  "Log": {
   "de": "Protokoll",
+  "es": "Registro",
+  "fr": "Journal",
+  "pl": "Dziennik",
+  "pt": "Registro",
+  "ru": "Журнал",
+  "tr": "Kayıt"
+ },
+ "Logbook": {
+  "de": "Logbuch",
   "es": "Registro",
   "fr": "Journal",
   "pl": "Dziennik",
@@ -1150,6 +1276,15 @@
   "pt": "Máximo",
   "ru": "Максимум",
   "tr": "En fazla"
+ },
+ "Max. file size: 10 MB": {
+  "de": "Max. Dateigröße: 10 MB",
+  "es": "Tamaño máx. del archivo: 10 MB",
+  "fr": "Taille max. du fichier : 10 Mo",
+  "pl": "Maks. rozmiar pliku: 10 MB",
+  "pt": "Tamanho máx. do arquivo: 10 MB",
+  "ru": "Макс. размер файла: 10 МБ",
+  "tr": "En büyük dosya boyutu: 10 MB"
  },
  "Member": {
   "de": "Mitglied",
@@ -1250,6 +1385,15 @@
   "ru": "Модуль",
   "tr": "Modül"
  },
+ "Module gate": {
+  "de": "Modul-Tor",
+  "es": "Portal de módulos",
+  "fr": "Portail de modules",
+  "pl": "Brama modułów",
+  "pt": "Portal de módulos",
+  "ru": "Врата модулей",
+  "tr": "Modül kapısı"
+ },
  "Module removed": {
   "de": "Modul entfernt",
   "es": "Módulo retirado",
@@ -1276,6 +1420,15 @@
   "pt": "Mais",
   "ru": "Ещё",
   "tr": "Daha fazla"
+ },
+ "More cards: mouse wheel or drag.": {
+  "de": "Weitere Karten: Mausrad oder Ziehen.",
+  "es": "Más tarjetas: rueda del ratón o arrastrar.",
+  "fr": "Autres cartes : molette de la souris ou glisser.",
+  "pl": "Więcej kart: kółko myszy lub przeciąganie.",
+  "pt": "Mais cartões: roda do mouse ou arrastar.",
+  "ru": "Остальные карточки — колесом мыши или перетаскиванием.",
+  "tr": "Diğer kartlar: fare tekerleği veya sürükleme."
  },
  "Most stations at once:": {
   "de": "Meiste Stationen gleichzeitig:",
@@ -1331,6 +1484,15 @@
   "ru": "Записей пока нет.",
   "tr": "Henüz kayıt yok."
  },
+ "No larger than 10 MB": {
+  "de": "Nicht größer als 10 MB",
+  "es": "No más de 10 MB",
+  "fr": "Pas plus de 10 Mo",
+  "pl": "Nie większy niż 10 MB",
+  "pt": "No máximo 10 MB",
+  "ru": "Не больше 10 МБ",
+  "tr": "En fazla 10 MB"
+ },
  "No messages.": {
   "de": "Keine Nachrichten.",
   "es": "No hay mensajes.",
@@ -1366,6 +1528,15 @@
   "pt": "Sem permissões",
   "ru": "Нет прав",
   "tr": "Yetki yok"
+ },
+ "No run yet. A run's rifts can give these bounties: after a weapon, generator, module or booster rift you pick 1 of 3; an ammunition rift gives 2 kinds of ammo, a resource rift Atlas Shards (paid when the run ends), an HP rift repairs 50% of the hull. Frenzied gates: +3 levels, 1.5x amounts.": {
+  "de": "Noch kein Lauf. Die Risse eines Laufs können diese Belohnungen geben: nach einem Waffen-, Generator-, Modul- oder Booster-Riss wählst du 1 von 3; ein Munitions-Riss gibt 2 Munitionsarten, ein Ressourcen-Riss Atlas-Fragmente (ausgezahlt am Ende des Laufs), ein Hitpoint-Riss repariert 50 % der Hülle. Rasende Tore: +3 Stufen, 1,5-fache Mengen.",
+  "es": "Aún no hay partida. Las grietas de una partida pueden dar estas recompensas: tras una grieta de armas, generadores, módulos o potenciadores eliges 1 de 3; una grieta de munición da 2 tipos de munición, una de recursos Fragmentos de Atlas (se entregan al terminar la partida), una de vida repara el 50 % del casco. Portales frenéticos: +3 niveles, cantidades x1,5.",
+  "fr": "Pas encore de partie. Les failles d'une partie peuvent donner ces récompenses : après une faille d'armes, de générateurs, de modules ou de boosters, vous en choisissez 1 sur 3 ; une faille de munitions donne 2 types de munitions, une faille de ressources des Éclats Atlas (versés à la fin de la partie), une faille de vie répare 50 % de la coque. Portails frénétiques : +3 niveaux, quantités x1,5.",
+  "pl": "Brak rozgrywki. Szczeliny rozgrywki mogą dać te nagrody: po szczelinie broni, generatorów, modułów lub powielaczy wybierasz 1 z 3; szczelina amunicji daje 2 rodzaje amunicji, szczelina zasobów Fragmenty Atlasa (wypłacane na koniec rozgrywki), szczelina życia naprawia 50% kadłuba. Szalone bramy: +3 poziomy, ilości x1,5.",
+  "pt": "Ainda não há corrida. As fendas de uma corrida podem dar estas recompensas: após uma fenda de armas, geradores, módulos ou propulsores você escolhe 1 de 3; uma fenda de munição dá 2 tipos de munição, uma de recursos Cristais Atlas (pagos no fim da corrida), uma de vida repara 50% do casco. Portais frenéticos: +3 níveis, quantidades x1,5.",
+  "ru": "Забег не начат. Рифты забега могут дать эти награды: после рифта оружия, генераторов, модулей или бустеров вы выбираете 1 из 3; рифт боеприпасов даёт 2 вида боеприпасов, рифт ресурсов — осколки Атласа (выдаются в конце забега), рифт прочности чинит 50% корпуса. Неистовые врата: уровень +3, количество в 1,5 раза больше.",
+  "tr": "Henüz bir koşu yok. Bir koşunun yarıkları şu ödülleri verebilir: silah, jeneratör, modül veya destek yarığından sonra 3 seçenekten 1'ini seçersin; cephane yarığı 2 tür cephane, kaynak yarığı Atlas Parçaları (koşu bitince verilir) verir, can yarığı gövdenin %50'sini onarır. Çılgın kapılar: +3 seviye, 1,5 kat miktar."
  },
  "No tickets in this world.": {
   "de": "In dieser Welt gibt es keine Tickets.",
@@ -1465,6 +1636,15 @@
   "pt": "Já possui",
   "ru": "Уже есть",
   "tr": "Sahipsin"
+ },
+ "PNG or JPG": {
+  "de": "PNG oder JPG",
+  "es": "PNG o JPG",
+  "fr": "PNG ou JPG",
+  "pl": "PNG lub JPG",
+  "pt": "PNG ou JPG",
+  "ru": "PNG или JPG",
+  "tr": "PNG ya da JPG"
  },
  "Pact": {
   "de": "Pakt",
@@ -1601,6 +1781,15 @@
   "ru": "Очки",
   "tr": "Puan"
  },
+ "Possible bounties": {
+  "de": "Mögliche Belohnungen",
+  "es": "Recompensas posibles",
+  "fr": "Récompenses possibles",
+  "pl": "Możliwe nagrody",
+  "pt": "Recompensas possíveis",
+  "ru": "Возможные награды",
+  "tr": "Olası ödüller"
+ },
  "Post news": {
   "de": "Nachricht verfassen",
   "es": "Publicar noticia",
@@ -1609,6 +1798,42 @@
   "pt": "Publicar notícia",
   "ru": "Написать новость",
   "tr": "Haber yaz"
+ },
+ "Price: {0} Coin = {1} shots": {
+  "de": "Preis: {0} Münze = {1} Schuss",
+  "es": "Precio: {0} moneda = {1} disparos",
+  "fr": "Prix : {0} pièce = {1} tirs",
+  "pl": "Cena: {0} mon. = {1} strz.",
+  "pt": "Preço: {0} moeda = {1} disparos",
+  "ru": "Цена: {0} мон. = {1} выстр.",
+  "tr": "Fiyat: {0} para = {1} atış"
+ },
+ "Price: {0} Coins": {
+  "de": "Preis: {0} Münzen",
+  "es": "Precio: {0} monedas",
+  "fr": "Prix : {0} pièces",
+  "pl": "Cena: {0} mon.",
+  "pt": "Preço: {0} moedas",
+  "ru": "Цена: {0} мон.",
+  "tr": "Fiyat: {0} para"
+ },
+ "Price: {0} Coins = 1": {
+  "de": "Preis: {0} Münzen = 1",
+  "es": "Precio: {0} monedas = 1",
+  "fr": "Prix : {0} pièces = 1",
+  "pl": "Cena: {0} mon. = 1",
+  "pt": "Preço: {0} moedas = 1",
+  "ru": "Цена: {0} мон. = 1",
+  "tr": "Fiyat: {0} para = 1"
+ },
+ "Price: {0} from the euro jackpot.": {
+  "de": "Preis: {0} aus dem Euro-Jackpot.",
+  "es": "Precio: {0} del bote de euros.",
+  "fr": "Prix : {0} du jackpot en euros.",
+  "pl": "Cena: {0} z jackpota w euro.",
+  "pt": "Preço: {0} do jackpot de euros.",
+  "ru": "Цена: {0} из евро-джекпота.",
+  "tr": "Fiyat: euro jackpotundan {0}."
  },
  "Promerium": {
   "de": "Promerium",
@@ -1627,6 +1852,15 @@
   "pt": "Publicar",
   "ru": "Опубликовать",
   "tr": "Yayınla"
+ },
+ "REWARDS": {
+  "de": "BELOHNUNGEN",
+  "es": "RECOMPENSAS",
+  "fr": "RÉCOMPENSES",
+  "pl": "NAGRODY",
+  "pt": "RECOMPENSAS",
+  "ru": "НАГРАДЫ",
+  "tr": "ÖDÜLLER"
  },
  "Racing for the asteroid:": {
   "de": "Im Rennen um den Asteroiden:",
@@ -1799,6 +2033,33 @@
   "ru": "Запросы",
   "tr": "İstekler"
  },
+ "Research": {
+  "de": "Forschung",
+  "es": "Investigación",
+  "fr": "Recherche",
+  "pl": "Badania",
+  "pt": "Pesquisa",
+  "ru": "Исследования",
+  "tr": "Araştırma"
+ },
+ "Resolution: up to 4096 x 4096 pixels": {
+  "de": "Auflösung: bis 4096 x 4096 Pixel",
+  "es": "Resolución: hasta 4096 x 4096 píxeles",
+  "fr": "Résolution : jusqu'à 4096 x 4096 pixels",
+  "pl": "Rozdzielczość: do 4096 x 4096 pikseli",
+  "pt": "Resolução: até 4096 x 4096 pixels",
+  "ru": "Разрешение: до 4096 x 4096 пикс.",
+  "tr": "Çözünürlük: en fazla 4096 x 4096 piksel"
+ },
+ "Resource gate": {
+  "de": "Ressourcen-Tor",
+  "es": "Portal de recursos",
+  "fr": "Portail de ressources",
+  "pl": "Brama zasobów",
+  "pt": "Portal de recursos",
+  "ru": "Врата ресурсов",
+  "tr": "Kaynak kapısı"
+ },
  "Rewards & Chances": {
   "de": "Belohnungen & Chancen",
   "es": "Recompensas y probabilidades",
@@ -1807,6 +2068,87 @@
   "pt": "Recompensas e chances",
   "ru": "Награды и шансы",
   "tr": "Ödüller ve şanslar"
+ },
+ "Rift {0} has no bounty. When it is cleared two gates open: the gate you take decides the next rift's bounty, one of these.": {
+  "de": "Riss {0} hat keine Belohnung. Danach öffnen sich zwei Tore: das gewählte Tor bestimmt die Belohnung des nächsten Risses, eine von diesen.",
+  "es": "La grieta {0} no tiene recompensa. Al superarla se abren dos portales: el que elijas decide la recompensa de la siguiente grieta, una de estas.",
+  "fr": "La faille {0} n'a pas de récompense. Une fois terminée, deux portails s'ouvrent : celui que vous prenez décide de la récompense de la faille suivante, l'une de celles-ci.",
+  "pl": "Szczelina {0} nie daje nagrody. Po jej ukończeniu otworzą się dwie bramy: wybrana brama decyduje o nagrodzie następnej szczeliny, jednej z tych.",
+  "pt": "A fenda {0} não tem recompensa. Ao concluí-la, dois portais se abrem: o portal escolhido decide a recompensa da próxima fenda, uma destas.",
+  "ru": "За рифт {0} награды нет. После него откроются двое врат: от выбранных врат зависит награда следующего рифта — одна из этих.",
+  "tr": "{0}. yarığın ödülü yok. Temizlendiğinde iki kapı açılır: seçtiğin kapı sonraki yarığın ödülünü belirler; bunlardan biri."
+ },
+ "Rift {0} is next. Gate 1: {1}. Gate 2: {2}. The gate you take decides its bounty.": {
+  "de": "Als Nächstes Riss {0}. Tor 1: {1}. Tor 2: {2}. Das gewählte Tor bestimmt seine Belohnung.",
+  "es": "Sigue la grieta {0}. Portal 1: {1}. Portal 2: {2}. El portal que elijas decide su recompensa.",
+  "fr": "Prochaine faille : {0}. Portail 1 : {1}. Portail 2 : {2}. Le portail que vous prenez décide de sa récompense.",
+  "pl": "Następna szczelina: {0}. Brama 1: {1}. Brama 2: {2}. Wybrana brama decyduje o jej nagrodzie.",
+  "pt": "A próxima é a fenda {0}. Portal 1: {1}. Portal 2: {2}. O portal escolhido decide a recompensa.",
+  "ru": "Следующий — рифт {0}. Врата 1: {1}. Врата 2: {2}. От выбранных врат зависит его награда.",
+  "tr": "Sıradaki yarık {0}. Kapı 1: {1}. Kapı 2: {2}. Seçtiğin kapı ödülünü belirler."
+ },
+ "Rift {0} is next. The gate you take decides its bounty, one of these.": {
+  "de": "Als Nächstes Riss {0}. Das gewählte Tor bestimmt seine Belohnung, eine von diesen.",
+  "es": "Sigue la grieta {0}. El portal que elijas decide su recompensa, una de estas.",
+  "fr": "Prochaine faille : {0}. Le portail que vous prenez décide de sa récompense, l'une de celles-ci.",
+  "pl": "Następna szczelina: {0}. Wybrana brama decyduje o jej nagrodzie, jednej z tych.",
+  "pt": "A próxima é a fenda {0}. O portal escolhido decide a recompensa, uma destas.",
+  "ru": "Следующий — рифт {0}. От выбранных врат зависит его награда — одна из этих.",
+  "tr": "Sıradaki yarık {0}. Seçtiğin kapı ödülünü belirler; bunlardan biri."
+ },
+ "Rift {0} is the final boss: no bounty. The run ends with the payout of the {1} tab.": {
+  "de": "Riss {0} ist der Endboss: keine Belohnung. Der Lauf endet mit der Auszahlung des Tabs \"{1}\".",
+  "es": "La grieta {0} es el jefe final: sin recompensa. La partida termina con el pago de la pestaña «{1}».",
+  "fr": "La faille {0} est le boss final : pas de récompense. La partie se termine par le paiement de l'onglet « {1} ».",
+  "pl": "Szczelina {0} to ostatni boss: bez nagrody. Rozgrywka kończy się wypłatą z zakładki \"{1}\".",
+  "pt": "A fenda {0} é o chefe final: sem recompensa. A corrida termina com o pagamento da aba «{1}».",
+  "ru": "Рифт {0} — финальный босс, награды за рифт нет. Забег закончится выплатой со вкладки «{1}».",
+  "tr": "Yarık {0} son boss: ödül yok. Koşu, «{1}» sekmesindeki ödemeyle biter."
+ },
+ "Rift {0}: {1}. Clear it for Atlas Shards (paid when the run ends).": {
+  "de": "Riss {0}: {1}. Schließe ihn ab für Atlas-Fragmente (ausgezahlt am Ende des Laufs).",
+  "es": "Grieta {0}: {1}. Supérala para obtener Fragmentos de Atlas (se entregan al terminar la partida).",
+  "fr": "Faille {0} : {1}. Terminez-la pour des Éclats Atlas (versés à la fin de la partie).",
+  "pl": "Szczelina {0}: {1}. Ukończ ją, a dostaniesz Fragmenty Atlasa (wypłacane na koniec rozgrywki).",
+  "pt": "Fenda {0}: {1}. Conclua-a para receber Cristais Atlas (pagos no fim da corrida).",
+  "ru": "Рифт {0}: {1}. Пройдите его и получите осколки Атласа (выдаются в конце забега).",
+  "tr": "Yarık {0}: {1}. Temizle ve Atlas Parçaları kazan (koşu bitince verilir)."
+ },
+ "Rift {0}: {1}. Clear it to get 2 of these kinds of ammo.": {
+  "de": "Riss {0}: {1}. Schließe ihn ab und erhalte 2 dieser Munitionsarten.",
+  "es": "Grieta {0}: {1}. Supérala y obtén 2 de estos tipos de munición.",
+  "fr": "Faille {0} : {1}. Terminez-la pour obtenir 2 de ces types de munitions.",
+  "pl": "Szczelina {0}: {1}. Ukończ ją, a dostaniesz 2 z tych rodzajów amunicji.",
+  "pt": "Fenda {0}: {1}. Conclua-a para receber 2 destes tipos de munição.",
+  "ru": "Рифт {0}: {1}. Пройдите его и получите 2 из этих видов боеприпасов.",
+  "tr": "Yarık {0}: {1}. Temizle ve bu cephane türlerinden 2'sini al."
+ },
+ "Rift {0}: {1}. Clear it to pick 1 of 3 of these.": {
+  "de": "Riss {0}: {1}. Schließe ihn ab und wähle 1 von 3 dieser Belohnungen.",
+  "es": "Grieta {0}: {1}. Supérala y elige 1 de 3 de estas recompensas.",
+  "fr": "Faille {0} : {1}. Terminez-la pour choisir 1 de ces récompenses sur 3.",
+  "pl": "Szczelina {0}: {1}. Ukończ ją i wybierz 1 z 3 tych nagród.",
+  "pt": "Fenda {0}: {1}. Conclua-a e escolha 1 de 3 destas recompensas.",
+  "ru": "Рифт {0}: {1}. Пройдите его и выберите 1 из 3 этих наград.",
+  "tr": "Yarık {0}: {1}. Temizle ve bunlardan 3 seçenekten 1'ini seç."
+ },
+ "Rift {0}: {1}. Clearing it repairs 50% of your hull; no item bounty.": {
+  "de": "Riss {0}: {1}. Danach wird deine Hülle zu 50 % repariert; keine Gegenstände als Belohnung.",
+  "es": "Grieta {0}: {1}. Al superarla se repara el 50 % del casco; no hay objetos de recompensa.",
+  "fr": "Faille {0} : {1}. La terminer répare 50 % de votre coque ; pas d'objet en récompense.",
+  "pl": "Szczelina {0}: {1}. Po jej ukończeniu kadłub naprawi się w 50%; bez przedmiotów w nagrodę.",
+  "pt": "Fenda {0}: {1}. Ao concluí-la, 50% do casco é reparado; sem itens de recompensa.",
+  "ru": "Рифт {0}: {1}. После него корпус восстановится на 50%; предметов в награду нет.",
+  "tr": "Yarık {0}: {1}. Temizlenince gövdenin %50'si onarılır; eşya ödülü yok."
+ },
+ "Rift {0}: {1}. The panel's reward multiplier is 0: no Atlas Shards are paid.": {
+  "de": "Riss {0}: {1}. Der Belohnungsmultiplikator im Panel ist 0: es gibt keine Atlas-Fragmente.",
+  "es": "Grieta {0}: {1}. El multiplicador de recompensas del panel es 0: no se entregan Fragmentos de Atlas.",
+  "fr": "Faille {0} : {1}. Le multiplicateur de récompenses du panneau vaut 0 : aucun Éclat Atlas n'est versé.",
+  "pl": "Szczelina {0}: {1}. Mnożnik nagród w panelu wynosi 0: Fragmenty Atlasa nie są wypłacane.",
+  "pt": "Fenda {0}: {1}. O multiplicador de recompensas do painel é 0: nenhum Cristal Atlas é pago.",
+  "ru": "Рифт {0}: {1}. Множитель наград в панели равен 0: осколки Атласа не выдаются.",
+  "tr": "Yarık {0}: {1}. Paneldeki ödül çarpanı 0: Atlas Parçası verilmez."
  },
  "Rights": {
   "de": "Rechte",
@@ -1879,6 +2221,15 @@
   "pt": "Definir o imposto",
   "ru": "Устанавливать налог",
   "tr": "Vergi belirleme"
+ },
+ "Shop": {
+  "de": "Shop",
+  "es": "Tienda",
+  "fr": "Boutique",
+  "pl": "Sklep",
+  "pt": "Loja",
+  "ru": "Магазин",
+  "tr": "Mağaza"
  },
  "Since": {
   "de": "Seit",
@@ -2087,6 +2438,15 @@
   "ru": "Действие не выполнено.",
   "tr": "İşlem başarısız."
  },
+ "The avatar could not be saved: the game server did not answer.": {
+  "de": "Der Avatar wurde nicht gespeichert: Der Spielserver hat nicht geantwortet.",
+  "es": "No se pudo guardar el avatar: el servidor del juego no respondió.",
+  "fr": "L'avatar n'a pas été enregistré : le serveur du jeu n'a pas répondu.",
+  "pl": "Nie zapisano awatara: serwer gry nie odpowiedział.",
+  "pt": "O avatar não foi salvo: o servidor do jogo não respondeu.",
+  "ru": "Аватар не сохранён: сервер игры не ответил.",
+  "tr": "Avatar kaydedilemedi: oyun sunucusu yanıt vermedi."
+ },
  "The clan has no diplomatic relations.": {
   "de": "Der Clan hat keine diplomatischen Beziehungen.",
   "es": "El clan no tiene relaciones diplomáticas.",
@@ -2132,6 +2492,15 @@
   "ru": "Уридий в казну идёт с налога на заработанный участниками уридий (пришельцы, игроки, задания, врата, ящики).",
   "tr": "Klanın uridiumu, üyelerin kazandığı uridium üzerindeki vergiden gelir (uzaylılar, oyuncular, görevler, kapılar, kutular)."
  },
+ "The file is too big (over 10 MB).": {
+  "de": "Die Datei ist zu groß (über 10 MB).",
+  "es": "El archivo es demasiado grande (más de 10 MB).",
+  "fr": "Le fichier est trop gros (plus de 10 Mo).",
+  "pl": "Plik jest za duży (ponad 10 MB).",
+  "pt": "O arquivo é grande demais (mais de 10 MB).",
+  "ru": "Файл слишком большой (больше 10 МБ).",
+  "tr": "Dosya çok büyük (10 MB'den fazla)."
+ },
  "The file is too big (over 64 MB).": {
   "de": "Die Datei ist zu groß (über 64 MB).",
   "es": "El archivo es demasiado grande (más de 64 MB).",
@@ -2149,6 +2518,24 @@
   "pt": "Não foi possível ler a imagem (PNG ou JPG).",
   "ru": "Не удалось прочитать картинку (нужен PNG или JPG).",
   "tr": "Resim okunamadı (PNG ya da JPG)."
+ },
+ "The picture is larger than 4096 x 4096 pixels.": {
+  "de": "Das Bild ist größer als 4096 x 4096 Pixel.",
+  "es": "La imagen es mayor de 4096 x 4096 píxeles.",
+  "fr": "L'image dépasse 4096 x 4096 pixels.",
+  "pl": "Obraz jest większy niż 4096 x 4096 pikseli.",
+  "pt": "A imagem é maior que 4096 x 4096 pixels.",
+  "ru": "Картинка больше 4096 x 4096 пикс.",
+  "tr": "Resim 4096 x 4096 pikselden büyük."
+ },
+ "The picture is {0} x {1} pixels: at most 4096 x 4096.": {
+  "de": "Das Bild hat {0} x {1} Pixel: höchstens 4096 x 4096.",
+  "es": "La imagen mide {0} x {1} píxeles: como máximo 4096 x 4096.",
+  "fr": "L'image fait {0} x {1} pixels : 4096 x 4096 au maximum.",
+  "pl": "Obraz ma {0} x {1} pikseli: najwyżej 4096 x 4096.",
+  "pt": "A imagem tem {0} x {1} pixels: no máximo 4096 x 4096.",
+  "ru": "Картинка {0} x {1} пикс.: не больше 4096 x 4096.",
+  "tr": "Resim {0} x {1} piksel: en fazla 4096 x 4096."
  },
  "The request goes to the other clan's leadership; they accept or decline it.": {
   "de": "Die Anfrage geht an die Leitung des anderen Clans; sie nimmt sie an oder lehnt sie ab.",
@@ -2213,6 +2600,15 @@
   "ru": "Кому",
   "tr": "Kime"
  },
+ "Total: {0} Coins": {
+  "de": "Gesamt: {0} Münzen",
+  "es": "Total: {0} monedas",
+  "fr": "Total : {0} pièces",
+  "pl": "Razem: {0} mon.",
+  "pt": "Total: {0} moedas",
+  "ru": "Итого: {0} мон.",
+  "tr": "Toplam: {0} para"
+ },
  "Treasury": {
   "de": "Clankasse",
   "es": "Tesorería",
@@ -2276,6 +2672,15 @@
   "ru": "До",
   "tr": "Bitiş"
  },
+ "Up to 4096 x 4096 pixels, shown at 115 x 125": {
+  "de": "Bis 4096 x 4096 Pixel, angezeigt in 115 x 125",
+  "es": "Hasta 4096 x 4096 píxeles, se muestra en 115 x 125",
+  "fr": "Jusqu'à 4096 x 4096 pixels, affichée en 115 x 125",
+  "pl": "Do 4096 x 4096 pikseli, wyświetlany w 115 x 125",
+  "pt": "Até 4096 x 4096 pixels, exibida em 115 x 125",
+  "ru": "До 4096 x 4096 пикс., в досье 115 x 125",
+  "tr": "En fazla 4096 x 4096 piksel, 115 x 125 olarak gösterilir"
+ },
  "Uridium": {
   "de": "Uridium",
   "es": "Uridio",
@@ -2329,6 +2734,15 @@
   "pt": "A guerra é declarada na hora: custa {0} créditos da tesouraria do clã e dura {1} dias.",
   "ru": "Война объявляется сразу: она стоит {0} кредитов из казны клана и длится {1} дней.",
   "tr": "Savaş hemen ilan edilir: klan hazinesinden {0} krediye mal olur ve {1} gün sürer."
+ },
+ "Weapon gate": {
+  "de": "Waffen-Tor",
+  "es": "Portal de armas",
+  "fr": "Portail d'armes",
+  "pl": "Brama broni",
+  "pt": "Portal de armas",
+  "ru": "Врата оружия",
+  "tr": "Silah kapısı"
  },
  "Welcome to {0}": {
   "de": "Willkommen bei {0}",
@@ -2474,6 +2888,15 @@
   "ru": "и ещё {0}",
   "tr": "ve {0} tane daha"
  },
+ "{0}–{1} of {2}": {
+  "de": "{0}–{1} von {2}",
+  "es": "{0}–{1} de {2}",
+  "fr": "{0}–{1} sur {2}",
+  "pl": "{0}–{1} z {2}",
+  "pt": "{0}–{1} de {2}",
+  "ru": "{0}–{1} из {2}",
+  "tr": "{0}–{1} / {2}"
+ },
  "bot": {
   "de": "Bot",
   "es": "bot",
@@ -2546,6 +2969,15 @@
   "ru": "исходящий",
   "tr": "giden"
  },
+ "page {0} / {1}": {
+  "de": "Seite {0} / {1}",
+  "es": "página {0} / {1}",
+  "fr": "page {0} / {1}",
+  "pl": "strona {0} / {1}",
+  "pt": "página {0} / {1}",
+  "ru": "стр. {0} / {1}",
+  "tr": "sayfa {0} / {1}"
+ },
  "private": {
   "de": "privat",
   "es": "privado",
@@ -2590,5 +3022,50 @@
   "pt": "você",
   "ru": "вы",
   "tr": "sen"
+ },
+ "{0} (frenzied)": {
+  "de": "{0} (rasend)",
+  "es": "{0} (frenético)",
+  "fr": "{0} (frénétique)",
+  "pl": "{0} (szalona)",
+  "pt": "{0} (frenético)",
+  "ru": "{0} (неистовые)",
+  "tr": "{0} (çılgın)"
+ },
+ "{0} d ago": {
+  "de": "vor {0} Tg.",
+  "es": "hace {0} d",
+  "fr": "il y a {0} j",
+  "pl": "{0} dn. temu",
+  "pt": "há {0} d",
+  "ru": "{0} дн назад",
+  "tr": "{0} gün önce"
+ },
+ "{0} h ago": {
+  "de": "vor {0} Std.",
+  "es": "hace {0} h",
+  "fr": "il y a {0} h",
+  "pl": "{0} godz. temu",
+  "pt": "há {0} h",
+  "ru": "{0} ч назад",
+  "tr": "{0} saat önce"
+ },
+ "{0} min ago": {
+  "de": "vor {0} Min.",
+  "es": "hace {0} min",
+  "fr": "il y a {0} min",
+  "pl": "{0} min temu",
+  "pt": "há {0} min",
+  "ru": "{0} мин назад",
+  "tr": "{0} dk önce"
+ },
+ "{0} rewards: ": {
+  "de": "{0} Belohnungen: ",
+  "es": "{0} recompensas: ",
+  "fr": "{0} récompenses : ",
+  "pl": "Nagrody ({0}): ",
+  "pt": "{0} recompensas: ",
+  "ru": "Наград: {0} — ",
+  "tr": "{0} ödül: "
  }
 }

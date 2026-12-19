@@ -16,6 +16,7 @@ import json
 import map_links as H
 import player_profile as PF
 from . import memories as MEM
+from . import fight_record as FR
 from . import agent_tools as TL
 from . import brain as B
 from . import catalog as K
@@ -212,7 +213,7 @@ def observe_notebook(y, b, arg):
 def observe_memories(y, b, arg):
     who = str(arg.get('name') or arg.get('who') or '').strip()
     if who:
-        return MEM.text(b, who, y.now).strip() or 'You remember nothing about %s.' % who
+        return (FR.note(b, who, y.now, always=False) + MEM.text(b, who, y.now)).strip() or 'You remember nothing about %s.' % who
     mems = MEM.important(b, y.now, 6)
     return ('Strongest memories: %s.' % '; '.join('%s (%s)' % (a['summary'], MEM.time_ago(y.now - a['t'])) for a in mems)) if mems else \
         'No strong memories.'
@@ -373,6 +374,10 @@ def run(br, y, b, tool, arg):
             return 'failed: you just wrote there; wait for an answer before writing again'
     if tool in ('whisper', 'write_chat', 'send_mail'):
         text = br._text(b, arg.get('text')) if tool != 'send_mail' else ' '.join(str(arg.get('text') or '').split())
+        if tool == 'whisper':
+            text = FR.honest(b, arg.get('name'), text, y.now)        # no win it never had (fight_record.py)
+        elif tool == 'send_mail' and FR.contradicts(b, arg.get('name'), text, y.now):
+            text = ''
         if not text:
             return 'failed: the message was not sent (too long, stats or numbers, or repeats what was said)'
         arg = dict(arg, text=text)

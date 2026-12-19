@@ -33,9 +33,13 @@ Gate-specific rules:
   Zeta (3 maps) and Kuiper (5 maps): after the map's last wave the left portal leads to the next map; the gate portal in X-1
   leads to the map of the wave you were on.
   Zeta Devourer ("kalici"): comes at the start of the wave; the escort groups are around it, the species of one family (normal, Boss, Uber)
-  spawn together; while a group is alive its Insta-Shield is on and it takes no damage, when the group ends the shield drops for shield_gap_sec (10), then the next group
-  (fandom Galaxy Gates); in the gap its HP stops at the next group's share (7 groups: 6/7, 5/7 ...) and reaching it brings the next group at
-  once, so it dies only after the last group (forum 127323: "you must destroy all 7 groups"; Run.boss_floor).
+  spawn together, the next one shield_gap_sec (10) after the previous one is destroyed; the wave ends when every group and every Devourer is
+  destroyed. Since 2026-12-18 it takes damage like any alien (user report 2026-12-16: "стреляю в мобов но полоска здоровья не меняется"):
+  the original rule is the Game Setting devourer_escort_shield (off by default): while a group is alive its Insta-Shield is on and it takes
+  no damage (the hits show 0), when the group ends the shield drops for shield_gap_sec, then the next group (fandom Galaxy Gates); in the gap
+  its HP stops at the next group's share (7 groups: 6/7, 5/7 ...) and reaching it brings the next group at once, so it dies only after the
+  last group (forum 127323: "you must destroy all 7 groups"; Run.boss_floor). Every Devourer of the wave follows the rule (the Dark Age world
+  has three in wave X: only the first one's floor went down, the other two stood at 6/7 forever while their hits showed full numbers).
   Kronos: no spin in the builder; its parts come from completing the other gates (1 per completion, 2 on Saturday; at most the number in the wiki per gate:
   Alpha 4, Beta 3, Gamma 1, Delta 1, Epsilon 4, Zeta 1, Kappa 2, Lambda 5 = 21). Progress per gate in the builder window
   (GalaxyGateBuilderMultiGateProgressModule). "Evil Clone Of Your Ship" comes with the player's own look.
@@ -67,6 +71,9 @@ HOME_MAP = {1: 1, 2: 5, 3: 9}
 # aliens 70%, npc.json savas.npc_kalkan_emme); with the Moth formation they die before their shield runs out. No number in the source
 GATE_ABSORB = 0.5
 ABG = ('alpha', 'beta', 'gamma')        # shared spin in the builder: the part drops to one of the three (Kapilar.draw)
+# the World Editor's euro jackpot reward in euro cents (shop.JACKPOT_LOOT): paid exactly as set, no panel multiplier, no Double Rewards Day
+# (user request 2026-12-18: the euro in every reward picker; like the box rows)
+JACKPOT_LOOT = 'currency_jackpot'
 MAP_W, MAP_H = 21000, 13100
 # Gate rings (ShipInitializationCommand / ShipCreateCommand galaxyGatesDone): the client reads a 7-bit mask
 # (UnitDataComponentSystem.UpdateIcons: if bit i is set the ith ring on the name plate; icons alphaToDelta_gg x4, epsilonZeta_gg x2,
@@ -89,6 +96,9 @@ def rings(profile):
 DISPLAY_LOG, DISPLAY_SCREEN, DISPLAY_BOTH = 0, 1, 2   # MessageCommand.DisplayTarget (the client's enum DisplayTarget: LOG, SCREEN, BOTH)
 STYLE_BIG, STYLE_NORMAL = 0, 1                        # MessageCommand.DisplayStyle (the client's enum DisplayStyle: BIG, NORMAL)
 VM_SHIELD = 33                                        # VisualModifier INVINCIBILITY: the shielded boss's Insta-Shield (Kosu.shield)
+ISH_SEC = 2.5             # the client's Insta-Shield bubble (InstaShieldEffect3D: LiveTime 2.5 s): at most one at a time per alien (Run.bubble)
+ISH_NEAR = 1000           # a shielded alien within this of the pilot shows the bubble when its shield goes up or it comes near (about the
+                          # screen at the default zoom; boxes show at ~1,000): one far away would only play the Insta-Shield sound
 
 
 def screen(text, big=False, *, display=DISPLAY_BOTH, **wild):
@@ -745,7 +755,7 @@ class Gates:
         price = self.life_price(key) if key else -1
         if price >= 0 and self.gate(key)['lives_bought'] >= len(K['life_prices']):
             G = self.gate(key)                       # wiki: five lives can be bought (5,000 ... 80,000 U)
-            return [screen('You cannot buy more lives for this gate.'),
+            return [screen(TX.gate_msg('You cannot buy more lives for this gate.', TX.lang_of(self.world()))),
                     ('GalaxyGateBuilderBuyLifeCommand', dict(samples=self.d['energy'], multiplier=self.mult(key) if key else 0, gateId=gid or 0,
                                                              errorCode=ERR_NONE, lifePrice=price, money=self.money(), gateMode=key,
                                                              livesLeft=G['hp']))]
@@ -866,12 +876,18 @@ class Gates:
         pet = getattr(self.m, 'pet', None) if self.m else None
         msgs += (pet.gain_xp(ep) or []) if pet and not dispatch else []      # forum 127074: the P.E.T. also earns 5% of the gate EP
         q = lambda v: SET.amount('mode_reward', int(round(v * multiplier)), 'gate')      # panel: gate/mode reward multiplier; Dispatch Day x1.5
-        grants = {k: q(v * (1 if k == 'ammunition_laser_ucb-100' else x2)) for k, v in R['ammunition'].items()}
+        grants = {k: q(v * (1 if k == 'ammunition_laser_ucb-100' else x2)) for k, v in R['ammunition'].items() if k.startswith('ammunition_')}
+        # the World Editor's "Ammo and item reward" offers every item (resources, equipment, currencies, the euro jackpot): give() pays
+        # only ammunition, the rest was dropped (2026-12-18). They go the shop's prize way (its panel multiplier); the euro as it is set
+        others = [(k, v) for k, v in R['ammunition'].items() if not k.startswith('ammunition_')]
         grants.update(xenomit=q(R['xenomit'] * x2), voucher=q(R['voucher'] * x2), log_disk=q(R['log_disk'] * x2), energy=q(R['energy'] * x2),
                       booty={k: q(v * (x2 if k == 'green_key' else 1)) for k, v in (R['booty'] or {}).items()})
         if not dispatch and key in K.get('schism', {}) and 'AllGatesSchism' in CAL.ALWAYS:   # Booty Day Schism on top of the fixed amount (forum 160341)
             grants['booty']['schism'] = grants['booty'].get('schism', 0) + q(random.randint(*K['schism'][key]))
         msgs += self.give(grants)
+        for loot, n in others if self.m else []:
+            n = n if loot == JACKPOT_LOOT else int(round(n * multiplier)) * (1 if loot.startswith('ship_') else x2)
+            msgs += self.m.prize(loot, n, 'gate')
         for loot, n in R.get('items', []) if self.m else []:      # Delta 450 Promerium (forum, in-game window)
             msgs += self.m.prize(loot, q(n * x2), 'gate')
         got = []
@@ -891,7 +907,7 @@ class Gates:
         if not hit:
             hit = fallback
         for s in hit:
-            factor = 1 if s['item'].startswith('ship_') or s['item'] == 'design_choice' else x2   # ship and ship design 1; the others x2
+            factor = 1 if s['item'].startswith('ship_') or s['item'] in ('design_choice', JACKPOT_LOOT) else x2   # ship, ship design, euro 1; the others x2
             if s['item'] == 'ore_pack':                 # forum 129125: Kyhalon 5% / Tetrathrin 25% / Bifenon 70%, count x2 on a double day
                 u = random.random() * sum(r[2] for r in s['package'])
                 l, n, _ = next((r for r in s['package'] if (u := u - r[2]) < 0), s['package'][-1])
@@ -951,9 +967,9 @@ class Gates:
         msgs += bm
         if g.get('title') and self.titles:             # Kappa All-Star, Lambda Boss of Bosses, Hades Emperor of Hades
             msgs += self.titles(g['title'])
-        self.log('   %s gate completed: +%d EP, +%d honor, +%d U, %s%s%s' % (
-            g['name'], R['ep'], R['honor'], R['uridium'], grants, ', lucky: %s' % got if got else '',
-            ', wave aliens: %s' % extra if extra else ''))
+        self.log('   %s gate completed: +%d EP, +%d honor, +%d U, %s%s%s%s' % (
+            g['name'], R['ep'], R['honor'], R['uridium'], grants, ', items: %s' % dict(others) if others else '',
+            ', lucky: %s' % got if got else '', ', wave aliens: %s' % extra if extra else ''))
         return msgs, dict(new=new, kronos=kronos, chance=got, bonus=bonus, bonus_ship=ship,
                           currency=dict(ep=ep, honor=honor, credits=credits, uridium=uri))
 
@@ -1007,7 +1023,8 @@ class Gates:
                  ['currency_honour', SET.amount('honor', int(R['honor'] * x2 * (1 + mods.get('honor', 0))), 'gate') + W['honor']],
                  ['currency_credits', W['credits']],
                  ['currency_uridium', SET.amount('uridium', int(R['uridium']), 'gate') + W['uridium']]]
-        fixed += [[l, q(v * (1 if l == 'ammunition_laser_ucb-100' else x2))] for l, v in R['ammunition'].items()]
+        fixed += [[l, v if l == JACKPOT_LOOT else q(v * (1 if l == 'ammunition_laser_ucb-100' or l.startswith('ship_') else x2))]
+                  for l, v in R['ammunition'].items()]
         fixed += [[REWARD_LOOT[k], q(R[k] * x2)] for k in ('xenomit', 'log_disk', 'voucher', 'energy')]
         fixed += [[LOOT_IDS.get(k, k), q(v * (x2 if k == 'green_key' else 1))] for k, v in (R['booty'] or {}).items()]
         fixed += [[l, q(n * x2)] for l, n in R.get('items', [])]
@@ -1099,20 +1116,17 @@ class Gates:
 
     def builder_state(self, key):
         """The panel's builder card of a panel-only gate: parts, multiplier, energy, price, lives, waves (the client's window shows the
-        others)."""
-        import settings as SET_
+        others). No pilot level is needed (user request 2026-12-18: the Hermes Gate's level 23 crossed out; the game's window never asked
+        for it): a 'min_level' in the gate's data (the worlds made before keep Hermes' 23 in their patch) is not read."""
         g, G = GATES[key], self.gate(key)
         price, sale = self.energy_price()
-        level = int(self.p.d['pilot'].get('level', 1))
-        need = int(g.get('min_level', 0))
         return {'key': key, 'uid': g['uid'], 'name': g['name'], 'picture': g.get('picture', g.get('portal')),
                 'parts': len(G['parts']), 'next_parts': len(G.get('next', [])),
                 'part_total': g['part'], 'built': self.built(key), 'ready': bool(G['ready']), 'lives': G['hp'] if G['ready'] else -1,
                 'life_price': self.life_price(key), 'lives_bought': G.get('lives_bought', 0), 'max_lives_bought': len(K['life_prices']),
                 'multiplier': self.mult(key), 'max_multiplier': K['max_multiplier'], 'energy': self.d['energy'], 'energy_price': price,
                 'sale': sale, 'uridium': self.money(), 'wave': G['wave'], 'waves': len(g['waves']), 'done': G.get('done', 0),
-                'inside': self.inside(key), 'min_level': need, 'level': level,
-                'level_ok': not need or level >= need or bool(SET_.get('no_level_limit')), 'spin_amounts': K['spin_amounts'],
+                'inside': self.inside(key), 'spin_amounts': K['spin_amounts'],
                 'chances': percentages(), 'rewards': self.auto_rewards(key),
                 'wave_list': [[re.sub(r'^[-=\[\]:.{}()\s]+|[-=\[\]:.{}()\s]+$', '', a.get('display_name') or '') or a['name'],     # the in-game name
                                int(SET.count('wave_aliens', a['count']))] for w in g['waves'] for a in w['alien_spawns']]}
@@ -1122,9 +1136,6 @@ class Gates:
         meant for the client's window stay out of what is sent to the game (it does not know this gate) -> (messages, result)."""
         if key not in GATES or not GATES[key].get('panel_only'):
             return [], {'done': False, 'error': 'gate'}
-        st = self.builder_state(key)
-        if op in ('spin', 'prepare') and not st['level_ok']:
-            return [], {'done': False, 'error': 'level', 'need': st['min_level']}
         f = {'gateId': GATES[key]['uid']}
         before = (len(self.gate(key)['parts']), self.mult(key), self.money(), self.d['energy'])
         if op == 'spin':
@@ -1193,8 +1204,11 @@ class Run:
         self.left = None             # the last reported number of remaining aliens
         self.exposed = False         # it was reported that the persistent alien's protection is gone
         self.boss = ''               # the persistent alien's name (messages)
-        self.guarding = False        # shielded boss (Zeta Devourer): while the escort group is alive the boss takes no damage (boss_tick)
-        self.next_group = 0          # the time of the next escort group of a boss whose shield dropped
+        self.guarding = False        # Zeta Devourer wave: the current escort group is out and alive (boss_tick)
+        self.next_group = 0          # the time of the next escort group once the current one is destroyed
+        self.escort_shield = False   # the Game Setting devourer_escort_shield (read live in boss_tick): no damage to the Devourers while guarding
+        self.shield_on = False       # the Devourers' Insta-Shield visual is on
+        self.noted = False           # the message why a shielded alien takes no damage was shown in this wave (absorbed)
         self.protected = {}            # Delta: protected alien -> the escort in its group (Insta-Shield while alive)
         now = time.time()
         if not G['ready'] or G['hp'] <= 0:
@@ -1217,7 +1231,9 @@ class Run:
         return self.g['waves'][min(G['wave'], len(self.g['waves']) - 1)]
 
     def say(self, event, wild=None, **extra):
-        """The event in data/gates.json "mesajlar" -> on-screen messages (big and/or short; wild: the text's other placeholders for "key:")."""
+        """The event in data/gates.json "mesajlar" -> on-screen messages (big and/or short; wild: the text's other placeholders for "key:"),
+        in the client's language when the text is a built-in one (texts.gate_msg; in-game check 2026-12-19: English lines in a Russian
+        client); a text a world changed stays as typed."""
         G = self.k.gate(self.key)
         waves = self.g['waves']
         n = min(G['wave'], len(waves) - 1)
@@ -1225,10 +1241,11 @@ class Run:
                     groups=len(waves[n]['groups']))
         vals.update(extra)
         m = self.messages().get(event, {})
+        lang = TX.lang_of(self.w)
         out = []
         for kind in ('caps', 'short'):
             if kind in m:
-                text = m[kind].format(**vals)
+                text = TX.gate_msg(m[kind], lang, **vals)
                 out.append(screen(text, big=kind == 'caps', NAME=self.g['name'], WAVE='%d/%d' % (vals['wave'], vals['total']),
                                   **(wild or {})))
         return out
@@ -1295,6 +1312,7 @@ class Run:
         if w.hero_dead or w.jumping or self.phase in ('void', 'done', 'dead', 'move'):
             return
         if self.phase == 'fight':
+            self.bubble_tick(now)                # a shielded alien coming near shows its Insta-Shield bubble
             if self.boss_wave():
                 self.boss_tick(now)
                 return
@@ -1303,6 +1321,9 @@ class Run:
                     del self.protected[nid]
                     if nid in w.npcs:
                         w.send(self.shield(w.npcs[nid], False))
+                        if nid in self.keep and not self.exposed:  # a persistent boss (guard_boss): it takes damage from now on
+                            self.exposed = True
+                            w.send(self.say('protection_ended', name=self.boss))
             self.trickle(now)
             alive = sum(1 for i in self.npcs - self.keep if i in w.npcs)
             cleared = self.cleared_groups()
@@ -1337,6 +1358,7 @@ class Run:
                 return
             self.sub, self.counted, self.exposed, self.cleared, self.groups = 0, None, False, 0, []
             self.guarding, self.next_group, self.protected, self.queue, self.due = False, 0, {}, [], 0
+            self.escort_shield, self.shield_on, self.noted = bool(SET.get('devourer_escort_shield')), False, False
             self.npcs.clear()
             self.keep.clear()
             w.remove_gate(self.k.exit_portal(self.key, self.map)['gateId'])
@@ -1358,9 +1380,9 @@ class Run:
         self.phase = 'fight'
 
     def fight_over(self):
-        """The wave's aliens are all spawned and dead (a shielded-boss wave: its boss is dead, boss_tick)."""
+        """The wave's aliens are all spawned and dead (a Devourer wave: boss_wave_over)."""
         if self.boss_wave():
-            return self.boss_npc() is None
+            return self.boss_wave_over()
         return not self.queue and not any(i in self.w.npcs for i in self.npcs)
 
     def counts(self, wave, grp):
@@ -1387,7 +1409,8 @@ class Run:
     def spawn_one(self, i, group, x, y):
         """The next alien spawns at (x, y) and goes after the player. The persistent alien takes no damage until the others have spawned and died; the protected
         (Delta) group's others have an Insta-Shield until they spawn and die (forum 127543); one with a "player" look (Kronos Evil You) comes with the player's
-        ship."""
+        ship. A shielded one shows its Insta-Shield, its hits show 0 and the first hit says why (absorbed). Two protected ones in a group (the World Editor's
+        quantity, the panel's wave_aliens) are not each other's escort: they guarded each other and could never be destroyed."""
         w, G = self.w, self.k.gate(self.key)
         a = self.wave()['alien_spawns'][i]
         model = self.k.p.ship_look() if a['type'] == 'player' else None
@@ -1398,20 +1421,35 @@ class Run:
         if a.get('permanent'):
             self.keep.add(n.id)
             n.invulnerable = lambda: bool(self.queue) or any(j in self.w.npcs for j in self.npcs - self.keep)
+            n.immune_note = lambda m, name=a['name']: self.absorbed(name, m)
             self.boss = a['name']
-            w.send(self.say('protection', name=a['name']))
+            self.guard_boss(n, a['name'])
         elif a.get('protected'):
-            guarded = lambda nid=n.id: self.pending(group) or any(j in self.w.npcs for j in group if j != nid)
+            n.group_shielded = True
+            guarded = lambda nid=n.id: self.pending(group) or any(
+                j in self.w.npcs and not getattr(self.w.npcs[j], 'group_shielded', False) for j in group if j != nid)
             if guarded():
                 n.invulnerable = guarded
+                n.immune_note = lambda m, name=a['name']: self.absorbed(name, m)
                 self.protected[n.id] = guarded
                 w.send(self.shield(n, True) + self.say('protection', name=a['name']))
         return n
 
+    def guard_boss(self, n, name):
+        """A persistent boss just spawned (not a Devourer wave): while it is guarded its Insta-Shield shows ("protection"); tick drops it with
+        "protection_ended" the moment it takes damage (Plutus is guarded by the spawned aliens only, its Warheads count for the wave's end).
+        Nothing guards it (Trial of Terrors' Frightful Curcubitor alone in its wave): no "cannot be damaged" / "vulnerable now" lines."""
+        if n.invulnerable():
+            self.protected[n.id] = n.invulnerable
+            self.w.send(self.shield(n, True) + self.say('protection', name=name))
+        else:
+            self.exposed = True
+
     def boss_spawn(self):
-        """The group of a wave with a shielded boss (Zeta Devourer): the boss is around the player at the start of the wave; the escort group spawns around
-        the boss (de.fandom Zeta Gate: Devourer "sends"), while the group is alive the boss's Insta-Shield is on (user report
-        2026-10-25: groups spawned around the player, the shield was not visible); they stop for ring_wait_sec and then go after the player."""
+        """The group of a wave with Devourers (Zeta): the Devourers are around the player at the start of the wave; the escort group spawns around
+        the first living one (de.fandom Zeta Gate: Devourer "sends"; around the player when none lives); they stop for ring_wait_sec and then go
+        after the player. With the escort-shield rule the Devourers' Insta-Shield is on while the group is alive (user report 2026-10-25: groups
+        spawned around the player, the shield was not visible). Every Devourer gets the new group's HP floor (only the first one did)."""
         w, G = self.w, self.k.gate(self.key)
         wave = self.wave()
         counts = self.counts(wave, wave['groups'][self.sub])
@@ -1427,8 +1465,9 @@ class Run:
             self.npcs.add(n.id)
             group.add(n.id)
             self.keep.add(n.id)
-            n.invulnerable = lambda: self.guarding
-            n.hp_floor, n.at_floor = self.boss_floor(n), self.boss_at_floor
+            n.invulnerable = lambda: self.guarding and self.escort_shield
+            n.at_floor = self.boss_at_floor
+            n.immune_note = lambda m, name=wave['alien_spawns'][i]['name']: self.absorbed(name, m)
             self.boss = wave['alien_spawns'][i]['name']
         boss = self.boss_npc()
         cx, cy = boss.mover.pos(time.time()) if boss else w.hero_pos()
@@ -1438,9 +1477,13 @@ class Run:
             n.next_think = hold
             self.npcs.add(n.id)
             group.add(n.id)
-        if boss and escort:
-            self.guarding = True
-            w.send(self.shield(boss, True) + self.say('protection', name=self.boss))
+        self.guarding = True                  # the group is out (boss_tick: over when its escort is gone, at once if it has none)
+        alive = self.bosses()
+        for b in alive:
+            b.hp_floor = self.boss_floor(b)
+        if alive and escort and self.escort_shield:
+            self.shield_on = True
+            w.send(self.shields(alive, True) + self.say('protection', name=self.boss))
 
     # ------------------------------------------------------------ shielded boss (Zeta Devourer)
     def boss_wave(self):
@@ -1450,12 +1493,17 @@ class Run:
     def boss_npc(self):
         return next((self.w.npcs[i] for i in self.keep if i in self.w.npcs and self.w.npcs[i].alive), None)
 
+    def bosses(self):
+        """The wave's living persistent aliens: every Devourer (the Dark Age world has three in wave X; boss_tick followed only the first)."""
+        return [self.w.npcs[i] for i in sorted(self.keep) if i in self.w.npcs and self.w.npcs[i].alive]
+
     def boss_floor(self, b):
-        """The boss's HP floor until the next group: its share of the groups still to come (0 after the last one). Without it the Devourer was
-        killed in the first 10 s gap with 1 of 7 groups out and the gate ended (player report 2026-11-02)."""
+        """With the escort-shield rule the Devourer's HP floor until the next group: its share of the groups still to come (0 after the last one;
+        always 0 without the rule). Without it the Devourer was killed in the first 10 s gap with 1 of 7 groups out and the gate ended (player
+        report 2026-11-02)."""
         total = len(self.wave()['groups'])
         left = total - 1 - self.sub
-        return int(b.d['hp'] * left / total) if self.boss_wave() and left > 0 else 0
+        return int(b.d['hp'] * left / total) if getattr(self, 'escort_shield', False) and self.boss_wave() and left > 0 else 0
 
     def boss_at_floor(self, b):
         """In the gap the boss reached the next group's threshold (world.hit_npc): the shield returns and the next group comes at once."""
@@ -1463,19 +1511,103 @@ class Run:
             self.next_group = min(self.next_group, time.time())
 
     def shield(self, n, on):
-        """The boss's Insta-Shield visual (VisualModifierCommand INVINCIBILITY: the client's NPC shield, game.xml invincibilityShield;
-        DarkBot EntityEffect NPC_ISH 16). If not in sight it arrives with ShipCreateCommand (world.npc_visual)."""
+        """The boss's Insta-Shield: its state, VisualModifierCommand INVINCIBILITY (the client's NPC invincibility, game.xml effect 16
+        invincibilityShield of the pirates; DarkBot EntityEffect NPC_ISH 16; if not in sight it arrives with ShipCreateCommand,
+        world.npc_visual), and the client's Insta-Shield bubble (bubble) when it goes up. The INVINCIBILITY look alone was not seen on the
+        Devourers (in-game check 2026-12-19): the client draws it as two cyan gear rings of a radius about 30 x the alien's visualSize
+        (prefab 'invincibility', InvincibilityEffect3D.SetEffect), 76 on the Devourer (visualSize 2.5), inside its model (half-size 150-200)."""
         msg = self.w.npc_visual(n, VM_SHIELD, on)
-        return [msg] if n.id in self.w.visible else []
+        if n.id not in self.w.visible:
+            return []
+        return [msg] + (self.bubble(n) if on else [])
+
+    def shields(self, ns, on):
+        """shield() of several aliens (every Devourer of the wave, every persistent boss)."""
+        return [m for n in ns for m in self.shield(n, on)]
+
+    def bubble(self, n, now=None, near=True):
+        """The client's own Insta-Shield bubble around a shielded alien: "0|n|ISH|<id>" (MapEventsAssemblyHelper.AssembleInstashield ->
+        InstaShieldEffect, game.xml effect 84 instaShield, the Insta-Shield hit sound; in 3D the hexagonal sphere 'shield_instant' scaled by
+        the unit's visualSize, a radius about 80 x visualSize: 200 on the Devourer, around its model; 2.5 s). Any unit the client knows gets
+        it, aliens too (UnitHelper.GetShip). At most one bubble at a time per alien; near: only within ISH_NEAR of the pilot."""
+        now = time.time() if now is None else now
+        w = self.w
+        if n is None or not n.alive or n.id not in w.visible or now < getattr(n, 'ish_until', 0.0):
+            return []
+        if near:
+            hx, hy = w.hero_pos(now)
+            x, y = n.mover.pos(now)
+            if math.hypot(x - hx, y - hy) > ISH_NEAR:
+                return []
+        n.ish_until = now + ISH_SEC
+        return [legacy('0|n|ISH|%d' % n.id)]
+
+    def bubble_tick(self, now):
+        """A shielded alien (its INVINCIBILITY on) that comes within ISH_NEAR of the pilot shows its Insta-Shield bubble once: its shield
+        may have gone up far away or out of sight (at spawn the client does not know the alien yet)."""
+        w = self.w
+        hx, hy = w.hero_pos(now)
+        out = []
+        for i in list(self.npcs):
+            n = w.npcs.get(i)
+            if n is None or VM_SHIELD not in n.vm:
+                continue
+            x, y = n.mover.pos(now)
+            near = i in w.visible and math.hypot(x - hx, y - hy) <= ISH_NEAR
+            if near and not getattr(n, 'ish_near', False):
+                out += self.bubble(n, now, near=False)
+            n.ish_near = near
+        if out:
+            w.send(out)
+
+    def absorbed(self, name, n=None):
+        """The player's hit on an alien whose Insta-Shield is up (the Devourers under the escort-shield rule, Delta's protected ones, a
+        persistent boss while the others live; world.hit_npc: the hit shows 0): its Insta-Shield bubble (one at a time), and on the first hit
+        of the wave one message in the client's language saying why it takes no damage (user report 2026-12-16: the hits looked like they
+        did nothing)."""
+        msgs = self.bubble(n, near=False) if n is not None else []
+        if getattr(self, 'noted', False):
+            return msgs
+        self.noted = True
+        return msgs + [screen(TX.say(TX.SHIELD_ABSORBS, TX.lang_of(self.w), name=name))]
+
+    def boss_rule(self):
+        """The Game Setting devourer_escort_shield, read live: switched during the wave, the Devourers' Insta-Shield and HP floors follow at once
+        (a floor above the current HP only stops it from falling further: world.hit_npc never raises the HP to the floor)."""
+        on = bool(SET.get('devourer_escort_shield'))
+        if on == self.escort_shield:
+            return
+        self.escort_shield = on
+        alive = self.bosses()
+        for b in alive:
+            b.hp_floor = self.boss_floor(b)
+        up = on and self.guarding and bool(alive)
+        if up != self.shield_on:
+            self.shield_on = up
+            self.w.send(self.shields(alive, up))
+        self.w.log('   %s gate: Devourer escort shield %s' % (self.g['name'], 'on' if on else 'off'))
+
+    def boss_wave_over(self):
+        """The Devourer wave is over when every Devourer is dead and every escort group has come and been destroyed (like any wave: the
+        Devourers take damage like any alien). With the escort-shield rule as soon as the Devourers are dead: they can die only after the last
+        group (boss_floor), groups that have not come do not come."""
+        if self.bosses():
+            return False
+        if self.escort_shield and self.keep:
+            return True
+        return (not self.next_group and self.sub + 1 >= len(self.wave()['groups'])
+                and not any(i in self.w.npcs for i in self.npcs - self.keep))
 
     def boss_tick(self, now):
-        """A wave with a shielded boss (fandom Galaxy Gates, Zeta): while the escort group is alive the boss takes no damage; when the group ends the shield
-        drops for shield_gap_sec, then the shield turns on again and the next group spawns around the boss; after the last group the shield is always off.
-        When the boss dies the wave (the gate on the last wave) ends immediately, groups that have not come do not come (user report 2026-10-25: when the Devourer
-        died early the waves went on without it; the shield was off for the 3 s between groups)."""
+        """A wave with Devourers (Zeta): the escort groups come one after another around a living Devourer (around the player when none lives),
+        the next one shield_gap_sec (x the panel's wave_wait) after the previous one is destroyed; the wave ends when every group and every
+        Devourer is destroyed (boss_wave_over). With the escort-shield rule (fandom Galaxy Gates, Zeta): while the group is alive the Devourers'
+        Insta-Shield is on and they take no damage, when the group ends it drops for the gap, then the next group comes and it is on again;
+        after the last group it stays off; when the Devourers die the wave (the gate on the last wave) ends immediately (user report 2026-10-25:
+        when the Devourer died early the waves went on without it; the shield was off for the 3 s between groups)."""
         w = self.w
-        boss = self.boss_npc()
-        if not boss:
+        self.boss_rule()
+        if self.boss_wave_over():
             self.guarding = False
             w.log('   %s gate: %s destroyed (group %d/%d)' % (self.g['name'], self.boss, self.sub + 1, len(self.wave()['groups'])))
             self.wave_done(now)
@@ -1492,14 +1624,17 @@ class Run:
             more = self.sub + 1 < len(self.wave()['groups'])
             sec = int(round(self.g['shield_gap_sec'] * SET.multiplier('wave_wait')))
             self.next_group = now + sec if more else 0
-            w.send(self.sub_msgs() + self.shield(boss, False) + (self.say('shield_gap', name=self.boss, sec=sec) if more
-                                                                  else self.say('protection_ended', name=self.boss)))
+            msgs = self.sub_msgs()
+            if self.shield_on:
+                self.shield_on = False
+                msgs += self.shields(self.bosses(), False) + (self.say('shield_gap', name=self.boss, sec=sec) if more
+                                                              else self.say('protection_ended', name=self.boss))
+            w.send(msgs)
             return
         if self.next_group and now >= self.next_group:
             self.sub += 1
             self.next_group, self.left = 0, None
-            boss.hp_floor = self.boss_floor(boss)
-            self.spawn()
+            self.spawn()                      # boss_spawn: the next group, every Devourer's new floor, the shield
 
     def wave_done(self, now):
         G = self.k.gate(self.key)

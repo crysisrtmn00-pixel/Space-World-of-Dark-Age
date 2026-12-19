@@ -664,7 +664,7 @@ function cwSection(k, render) {
     const [t, box] = tabs('members', [['list', T('Members') + ' (' + k.members.length + ')'], ['apply', T('Applications') + ' (' + k.applications.length + ')']]);
     if (t === 'apply') return [bar(T('Players'), box), cwHead(T('Applications')),
       cwTable([{ name: T('Pilot') }, { name: T('Message') }, { name: T('Date') }], k.applications.map(x => [x.name, x.text || '—', cwDate(x.date)]),
-        T('There are no applications.'), 60)];
+        T('There are no applications.'))];
     return [bar(T('Players'), box), cwHead(T('Clan members')),
       cwTable([{ name: T('Pilot') }, { name: T('Clan rank') }, { name: T('Level'), num: true }, { name: T('Points'), num: true }, { name: T('Honor'), num: true },
         { name: T('Experience'), num: true }, { name: T('Map') }, { name: T('Joined') }],
@@ -986,7 +986,27 @@ async function btBotDetail(no, tab = 'profile') {
       btRow(T('Wallet'), null, h('span', null, T(BT_WALLET[pl.wallet] || pl.wallet))),
       btRow(T('Motivation'), brk ? T('Taking a break until {0}.', new Date(pl.break_until * 1000).toLocaleString(LOC())) : null,
         h('span', null, Math.round((value.motivation ?? pl.motivation) * 100))),
-      pl.daily_h ? btRow(T('Daily play time'), null, h('span', null, T('{0} hours at most', Math.round(pl.daily_h * 10) / 10))) : null);
+      ...playTime(pl));
+  }
+
+  // daily play time and time of day (user request 2026-12-18): automatic (14-16 h at most, the real figure: pl.daily_auto) or 1-24 h set
+  // here; a set time is played in one stretch at its time of day (pl.window = [start hour, hours], your computer's clock; bot/playstyle.py)
+  function playTime(pl) {
+    const hours = value.hours !== undefined ? value.hours : pl.hours ?? null, habit = value.habit || v.habit;
+    const hh = x => String(x % 24).padStart(2, '0') + ':00';
+    const n = Array.from({ length: 24 }, (_, i) => i + 1);
+    if (hours != null && !n.includes(hours)) n.push(hours);
+    const options = [h('option', { value: 'auto', selected: hours == null }, T('Automatic') + ': ' + T('{0} hours at most', pl.daily_auto ?? pl.daily_h))]
+      .concat(n.sort((a, b) => a - b).map(x => h('option', { value: x, selected: x === hours }, x >= 24 ? T('{0} h', 24) + ' · ' + T('Around the clock') : T('{0} h', x))));
+    const saved = value.hours === undefined && value.habit === undefined;
+    // (the stretch is the set time + 1 hour of slack to log in: "4 h between 18:00 and 23:00", not "18:00-23:00" read as 5 hours;
+    // 23 h has a whole-day stretch, "between 12:00 and 12:00": the rule text instead)
+    const stretch = saved && pl.window && pl.window[1] < 24 && hours != null ? T("Plays {0} h between {1} and {2} (your computer's clock).", hours,
+      hh(pl.window[0]), hh(pl.window[0] + pl.window[1])) : null;
+    return [btRow(T('Daily play time'), stretch || T('A set time is kept exactly: the bot plays it in one stretch at its usual time of day.'),
+      h('select', { class: 'input', disabled: lock, onchange: e => change('hours', e.target.value === 'auto' ? null : Number(e.target.value)) }, options)),
+    btRow(T('When it plays'), null, h('select', { class: 'input', disabled: lock, onchange: e => change('habit', e.target.value) },
+      Object.entries(BT_HABIT).map(([k, name_]) => h('option', { value: k, selected: k === habit }, T(name_)))))];
   }
 
   // ---- Hangar: ship, equipment boxes, ammo, cargo

@@ -1,6 +1,7 @@
 // Copy a pilot's name from the chat (user request 2026-11-15: bot names could not be copied; the chat text is not selectable).
-// Clicking a message's avatar / name opens the client's player menu (UIChatSystem.HandleHeadIconClicked: add friend, group, whisper ...);
-// a postfix also puts the sender's name on the clipboard (GUIUtility.systemCopyBuffer), so Ctrl+V pastes it anywhere (search, mail, panel).
+// Clicking a message's avatar opens the client's player menu (UIChatSystem.HandleHeadIconClicked: add friend, group, whisper ...);
+// a postfix also puts the sender's name on the clipboard, so Ctrl+V pastes it anywhere (search, mail, panel). Clicking the name itself
+// puts "Name, " into the chat input instead (2026-12-18, ChatNameClick.cs; in 1.1.120 the client does nothing on the name).
 using System;
 using System.Runtime.InteropServices;
 using DarkOrbit;

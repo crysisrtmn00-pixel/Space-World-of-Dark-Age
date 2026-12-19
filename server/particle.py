@@ -271,7 +271,8 @@ def restabilizable(loot):
 
 
 def upgrade_returns(p, iid, share):
-    """Share of the upgrade material (recycling and Synthesis)."""
+    """Share of the upgrade material (recycling and Synthesis): of what the item's upgrades really cost (upgrades.spent: nothing for upgrades
+    made under Free Assembly, the discounted price for discounted ones; 2026-12-19)."""
     import upgrades as UPG
     spent = UPG.spent(p, iid) if hasattr(UPG, 'spent') else {}
     return {k: int(v * share) for k, v in spent.items() if int(v * share) > 0}

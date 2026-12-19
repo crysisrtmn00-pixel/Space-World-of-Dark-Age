@@ -145,6 +145,10 @@ NEW_RESOURCES = ('resource_collectable_evocation-chip', 'resource_collectable_ca
                  'resource_collectable_neon-prism')    # Neon Prism (client 1.1.120: OreType NEON_PRISM 72, an ingredient of its Neon blueprints)
 PASS_ITEMS = ('resource_season-pass-point', 'resource_gold-pass', 'resource_ext-gold-pass', 'resource_battle-pass',
               'resource_monthly-deluxe')
+# the Monthly Deluxe Pack (the client's "Monthly Deluxe" window, its Buy button opens this product: payment.py): sold for the bonus-box euro
+# jackpot at the Game Setting's price in every world (user request 2026-12-18 "добавить за евро джекпот"; World Editor: priced by the setting)
+DELUXE_PACKAGE = 'package_event-deal-month-deluxe'
+DELUXE_PRICE_SETTING = 'monthly_deluxe_price'
 # items that have no trait (Traits) in the client's definition (only type and class in data/client_items.json): when one becomes an inventory
 # item with an id, with Assembly open AssemblyInventoryIndex.UpdateItem throws NullReferenceException, and the rest of the item list (including the
 # UserInventoryModule discount at login) was not processed (Gold/Extra Gold Pass, Trinity VIP Badge; live round 2). These resources are not sent
@@ -377,7 +381,12 @@ def catalog(replies):
             else:
                 currency, u = 'U' if it.get('currency') == 'real' else 'C', (it.get('price') or [0])[0]
             fixed = loot in DRONES or loot in (PETM.HULL, PET_FUEL) or bool(PETM.level_prices(loot))
-            out.setdefault(cat, []).append({'lootId': loot, 'price': u, 'currency': currency, 'fixed': fixed})
+            row = {'lootId': loot, 'price': u, 'currency': currency, 'fixed': fixed}
+            if loot == DELUXE_PACKAGE:
+                # priced by a Game Setting in euro (Shop.world_price): the World Editor shows that price and can only take it off sale. The
+                # row keeps its credit / uridium standard price: the bots' price list reads this catalog and has no euro (bot/catalog.py)
+                row.update(fixed=True, setting=DELUXE_PRICE_SETTING)
+            out.setdefault(cat, []).append(row)
     return out
 
 
@@ -844,6 +853,14 @@ class Shop:
             return False
         return bool(grants) and not any(self.unique_loot(g) for g, _n in grants)
 
+    def deluxe_cap(self, loot):
+        """How many of this product the Monthly Deluxe can still take when it gives its months (the package, a World Editor product of
+        resource_monthly-deluxe; daily_rewards.DELUXE_MAX_MONTHS), None for other products: the amount box and buy() stop there."""
+        if not self.tickets or loot not in (DELUXE_PACKAGE, 'resource_monthly-deluxe') and not loot.startswith(('package_', 'deal_')):
+            return None
+        per = sum(int(n) for g, n in (self.contents(loot, 1) or []) if g == 'resource_monthly-deluxe')
+        return max(0, self.tickets[2].deluxe_room()) // per if per > 0 else None
+
     def package_done(self, loot):
         """A unique package (containing a ship, design, formation, P.E.T. or unique drone; Defcom-Raven, Stellar, Dusklight ...) is bought once;
         if it was bought or all of its unique contents are already owned it does not appear in the shop and cannot be bought (player report 2026-10-27:
@@ -898,6 +915,8 @@ class Shop:
     def world_price(self, loot):
         """The World Editor's price -> (currency field, price) or None; excluding those priced by their own rule (drones, G-HP1, fuel,
         P.E.T. products with levels)."""
+        if loot == DELUXE_PACKAGE and loot in self.catalog:
+            return 'jackpot', SET.get(DELUXE_PRICE_SETTING)      # euro of the jackpot, the Game Setting's price (the world's price does not apply)
         w = WORLD_SHOP.get(loot)
         if not w or w.get('price') is None or loot not in self.catalog or loot in DRONES or loot in (PETM.HULL, PET_FUEL) or PETM.level_prices(loot):
             return None
@@ -1063,6 +1082,9 @@ class Shop:
             top = EQUIPMENT_MAX if loot.startswith('equipment_') else 2 ** 31 - 1
             if ent.get('max_count'):
                 top = min(top, int(ent['max_count']))
+            cap = self.deluxe_cap(loot)
+            if cap is not None:                      # the Monthly Deluxe months that still fit (at price 0 "max" was 1,000,000); none: -1
+                top = min(top, cap if cap > 0 else -1)
             if pr and pr[1] > 0:
                 n = int(self.p.d['pilot'].get(pr[0], 0) // pr[1])
                 it['maxAmount'] = min(n, top) if n >= 1 else -1
@@ -1243,9 +1265,11 @@ class Shop:
             self.log('   no purchase: %s level %d (P.E.T. level %d required)' % (loot, level, PETM.level_need(level)))
             return [] if quick else [self.buy_cmd(loot, category, buy_category, 0, error=stack_msg('pet_gear_shop_level_limit'))]
         if self.package_done(loot) and loot in self.p.d.get('unique_packages', []):     # a unique package once (panel: paket_siniri;
-            # if its contents already exist the rules below give the game's own error: items_shop_error_ship_contains_ship ...)
+            # if its contents already exist the rules below give the game's own error: items_shop_error_ship_contains_ship ...). The client's
+            # own text for it (resource_dock, like items_shop_error_ship_contains_ship): "You cannot purchase this item because you already
+            # have one." (was 'shop_item_not_found' "Item not found.", 2026-12-19)
             self.log('   no purchase: %s (unique package already bought)' % loot)
-            return [] if quick else [self.buy_cmd(loot, category, buy_category, 0, error=stack_msg('shop_item_not_found'))]
+            return [] if quick else [self.buy_cmd(loot, category, buy_category, 0, error=stack_msg('items_shop_buy_error_unique'))]
         if not self.gate_ok(loot):                  # Ö7: a package outside its event, already bought (once) or outside the level
             self.log('   no purchase: %s (not sold now)' % loot)
             return [] if quick else [self.buy_cmd(loot, category, buy_category, 0, error=stack_msg('shop_item_not_found'))]
@@ -1253,6 +1277,15 @@ class Shop:
             amount = 1
         elif (self.extra_entry.get(loot) or {}).get('max_count'):
             amount = min(amount, self.extra_entry[loot]['max_count'])
+        cap = self.deluxe_cap(loot)
+        if cap is not None:                         # Monthly Deluxe months: no more than the subscription can hold (none paid for nothing)
+            if cap < 1:
+                self.log('   no purchase: %s (the Monthly Deluxe already holds its most months)' % loot)
+                import daily_rewards as DRW
+                import texts as TX                          # why, in the client's language (was "Item not found.", 2026-12-19)
+                return [] if quick else [self.buy_cmd(loot, category, buy_category, 0, error=raw_msg(
+                    TX.say(TX.DELUXE_FULL, self.lang, years=DRW.DELUXE_MAX_MONTHS // 12)))]
+            amount = min(amount, cap)
         if loot.startswith('equipment_') and amount > EQUIPMENT_MAX:     # the shop list's cap also for a request that asks for more
             self.log('   purchase cut to %d: %s x%d' % (EQUIPMENT_MAX, loot, amount))
             amount = EQUIPMENT_MAX
@@ -1309,10 +1342,12 @@ class Shop:
                 have = round(float(pl.get('jackpot') or 0), 2)
                 if have + 1e-9 < cost:
                     self.log('   not enough euro: %s x%d = %.2f (have %.2f)' % (loot, amount, cost, have))
-                    import galaxy_gates as GG
                     import texts as TX                          # in the client's language (2026-12-06)
-                    return [] if quick else [self.buy_cmd(loot, category, buy_category, 0, error=stack_msg('shop_item_not_found')),
-                                             GG.screen(TX.say(TX.NO_EURO, self.lang, have='%.2f €' % have, cost='%.2f €' % cost))]
+                    # ONE message (live check 2026-12-19): the client shows a refused purchase's errorMessage in its error window and
+                    # closes the confirmation (ShopItemBuyCommandHandler); 'shop_item_not_found' put "Item not found." there beside this
+                    # text on the screen. The client has no not-enough text for euro (only credits / uridium): ours, as raw text
+                    return [] if quick else [self.buy_cmd(loot, category, buy_category, 0, error=raw_msg(
+                        TX.say(TX.NO_EURO, self.lang, have='%.2f €' % have, cost='%.2f €' % cost)))]
                 pl['jackpot'] = round(have - cost, 2)
                 self.p.dirty = True
             msgs = [legacy('0|LM|ST|JPE|%.2f|%.2f' % (-cost, pl['jackpot']))]      # the plugin's User window row takes the new total

@@ -548,5 +548,10 @@ def run_gate(y, bot):
 @tool('session', 'Stay in the game this many more minutes (5-180).', {'minutes': 'integer'})
 def session(y, bot, minutes=30):
     d = max(5, min(180, int(minutes)))
-    bot.session_end = (y.now if y else 0) + d * 60
+    from . import playstyle as PL
+    now = y.now if y else 0
+    left = PL.stretch_left(bot, now) if y else None          # a daily time set in the panel is kept
+    if left is not None:
+        d = max(1, min(d, int(left // 60)))
+    bot.session_end = now + d * 60
     return _ok('%d more min' % d)

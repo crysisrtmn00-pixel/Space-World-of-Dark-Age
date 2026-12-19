@@ -583,7 +583,8 @@ class Quests:
         msgs += [('RemoveMinimapMark', {'uid': 'quest_%d_%d' % (qid, n)}) for n in sorted(self.marks.pop(qid, set()))]
         mult = 1 + BOOSTER.mods(self.p).get('quest_reward', 0)        # QR-01 / NQR-B01: quest rewards x2 (except uridium; Ö6)
         for loot, n in QUESTS[qid]['rewards']:
-            n = n if loot == 'currency_uridium' or loot.startswith('resource_premium-days') else int(n * mult)   # Titan FAQ: Premium day does not multiply
+            # Titan FAQ: Premium day does not multiply; the World Editor's euro jackpot (cents) is paid as set (2026-12-18)
+            n = n if loot in ('currency_uridium', 'currency_jackpot') or loot.startswith('resource_premium-days') else int(n * mult)
             msgs += self.grant(loot, n) if self.grant else []
         self.log('   quest completed: %d %s (%s)' % (qid, QUESTS[qid]['name'], ', '.join('%s x%d' % (l, n) for l, n in QUESTS[qid]['rewards'])))
         return msgs + [self.list_cmd()]

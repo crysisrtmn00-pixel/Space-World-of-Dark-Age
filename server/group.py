@@ -493,7 +493,7 @@ def update(now=None):
                     if v['_'] == 'MemberLoggedOutModule' and old:
                         msgs.append(stm('msg_grp_member_logs_out' if v['loggedOut'] else 'msg_grp_member_back', name=k.name))
                     elif v['_'] == 'LocationModule' and old.get('LocationModule') and old['LocationModule']['mapId'] != v['mapId']:
-                        msgs.append(stm('msg_grp_jump', name=k.name, map=H.name(v['mapId'])))
+                        msgs.append(stm('msg_grp_jump', name=k.name, map=H.label(v['mapId'])))
                 for x in g.members:
                     _add(exit, x, *[m for m in msgs if x != u or m[0] == 'GroupMemberUpdateCommand'])
     distribute(exit)

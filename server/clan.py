@@ -564,7 +564,7 @@ def stations(k, p):
         if a.get('state') != 'built' or a.get('owner') == 'rival' or (h is not None and a.get('clan') != k['id']):
             continue
         ast = CBS.ASTEROIDS.get(int(aid)) or {}
-        out.append('%s (%s)' % (ast.get('name', aid), H.name(ast.get('map', 0))))
+        out.append('%s (%s)' % (ast.get('name', aid), H.label(ast.get('map', 0))))
     return out
 
 
@@ -689,7 +689,7 @@ class Clan:
                        clanTag=k['tag'], clanDesc=k['description'], company=k['company'], insertDate=k['founded'], ranking=pts)
 
     def member_cmd(self, u):
-        from map_links import name as map_name
+        from map_links import label as map_name
         return mod('ClanMemberInfoCommand', faction=int(u.get('company', 0)), mapName=map_name(int(u.get('map', 1))),
                    name=u.get('name', ''), maxPayout=min(UNLIMITED, payout_limit(u)), insertDate=u.get('joined', ''), ep=int(u.get('ep', 0)),
                    userId=int(u.get('uid', 0)), ranksId=int(u.get('rank', 0)), rank=int(u.get('rank_no', 1)))
@@ -739,10 +739,18 @@ class Clan:
                    logList=[mod('ClanTaxLogCommand', **{a: GL.shown(v) if a in ('toName', 'fromName') else v for a, v in x.items()})
                             for x in self.k['treasury_log'][:50]])
 
-    def apply_cmd(self, b):
-        u = players(names=(b['name'],)).get(b['name']) or {}
+    def apply_cmd(self, b, who=None):
+        u = (who if who is not None else players(names=(b['name'],))).get(b['name']) or {}
         return mod('ClanApplyInfoCommand', userName=b['first_name'], EP=int(u.get('ep', 0)), applyDesc=b['text'], level=int(u.get('level', 1)),
                    clanApplyId=b['id'], insertDate=b['date'], company=int(u.get('company', 0)))
+
+    def apply_cmds(self, k):
+        """The clan's applications for the client's window, the applicants' numbers from one players() call: one call per application built
+        the server's whole directory each time (3000 bots): the window's LoginInitClanRequest with 300+ applications took 1-4 s under the clan
+        lock (user's log 2026-12-16; 2026-12-18 report "Заявки (322)")."""
+        apps = k['applications']
+        who = players(names={b['name'] for b in apps}) if apps else {}
+        return [self.apply_cmd(b, who) for b in apps]
 
     def diplo_req_cmd(self, r, k):
         other = r['to'] if r['from_clan'] == k['id'] else r['from_clan']
@@ -761,7 +769,7 @@ class Clan:
         with LOCK:
             incoming = [self.diplo_req_cmd(r, k) for r in k['diplomacy_requests'] if r['to'] == k['id']]
             outgoing = [self.diplo_req_cmd(r, k) for r in k['diplomacy_requests'] if r['from_clan'] == k['id']]
-            apps = [self.apply_cmd(b) for b in k['applications']] if self.right('hiremember', k) else []
+            apps = self.apply_cmds(k) if self.right('hiremember', k) else []
             return mod('ClanAllInfoCommand', clanMemberInfoCommandList=self.members(k), clanTaxInfoCommand=self.tax_cmd(),
                        clanDiploReqInfoCommands=incoming, myClanDiploReqInfoCommands=outgoing,
                        clanApplyInfoListCommand=mod('ClanApplyInfoListCommand', applyClanInfoCommandList=apps),
@@ -896,7 +904,7 @@ class Clan:
             return self.apply(name, f)
         if name == 'ClanApplyInfoListRequest':
             with LOCK:
-                apps = [self.apply_cmd(b) for b in k['applications']] if k and self.right('hiremember', k) else []
+                apps = self.apply_cmds(k) if k and self.right('hiremember', k) else []
             return [('ClanApplyInfoListCommand', {'applyClanInfoCommandList': apps})]
         if name == 'ClanBattleStationInfoRequest' and self.cbs:
             return [self.cbs.clan_info()]

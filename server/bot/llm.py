@@ -26,6 +26,7 @@ import map_links as H
 from . import name_style as NS
 from . import agent as AGT
 from . import memories as MEM
+from . import fight_record as FR
 from . import agent_tools as TL
 from . import interaction as IX
 from . import brain as B
@@ -64,7 +65,9 @@ SYSTEM_PROMPT = ("You are a real human player of a DarkOrbit-like space MMO, typ
           "chat. The three companies MMO, EIC and VRU are rivals at war: every pilot is loyal to his own company, mocks the others "
           "and never agrees to fight his own company or to help another company against it (inside one company people are "
           "teammates). Every pilot sounds different. Only mention shared past events that appear in the memories or chat you were "
-          "given; never invent things you did together. Always write in English. Output only the requested JSON.")
+          "given; never invent things you did together. A FIGHT RECORD you are given is the truth: never claim you beat, killed or "
+          "farmed someone unless it says you did, and own a lost fight (an excuse or revenge talk). Always write in English. Output "
+          "only the requested JSON.")
 # with another provider: each pilot in its own language ("Chats in ..." in the persona)
 SYSTEM_MULTI = SYSTEM_PROMPT.replace('Always write in English.', "Each pilot writes in his own chat language, given as 'Chats in ...' in his "
                             "description (English if none is given), the casual way native gamers type in that language; game names "
@@ -440,7 +443,7 @@ FALLBACK = {'welcome_back': ('wb', 'wb man', 'welcome back'), 'greeting': ('hey'
 def shared_history(b, name):
     """The bot's history with that person: counts of events in memory ("dün birlikte gruplandık", "beni öldürmüştü"); in strong mode the memories and
     impression too."""
-    return _numbers(b, name) + (MEM.text(b, name, b.hour()) if STRONG else '')
+    return _numbers(b, name) + FR.note(b, name, b.hour()) + (MEM.text(b, name, b.hour()) if STRONG else '')
 
 
 def _numbers(b, name):
@@ -450,7 +453,6 @@ def _numbers(b, name):
     out = []
     for kind, text in (('group', 'grouped up %d times'), ('hunted_together', 'farmed together %d times'),
                        ('i_helped', 'you helped him %d times'), ('helped_me', 'he helped you %d times'),
-                       ('killed_me', 'he killed you %d times'), ('i_killed', 'you killed him %d times'),
                        ('challenge', 'he challenged you to a duel'), ('friend', 'you are friends'),
                        ('insult', 'he insulted you %d times'), ('chat', 'chatted %d times')):
         k = e['n'].get(kind, 0)
@@ -500,17 +502,20 @@ def style(b):
 def addressed_bots(y, channel, msg, listener):
     """The bot(s) the player is talking to: those named; if none, for "you/u", congratulation, thanks or a short reaction, the last bot that spoke in this channel
     a moment ago (90 s). General questions are not to anyone."""
-    named = [b for b in listener if NS.is_mentioned(b.name, msg)]
+    if hasattr(y, 'named_bots'):                 # every bot's name at once, in the order written ("Name, ..." from the chat window, 2026-12-18)
+        named, rest = y.named_bots(msg, listener), y.names_in(msg).rest
+    else:
+        named, rest = [b for b in listener if NS.is_mentioned(b.name, msg)], msg
     if named:
         return named
     last = [x for x in y.history[-15:] if x[2] == channel and y.now - x[0] < 90 and str(x[1]).lower() in y.name_index
            and (len(x) < 5 or not listener or x[1].lower() in {b.name.lower() for b in listener})]      # from those who hear that channel
-    kind = message_kind(msg)
-    if re.search(r'\b(guys|all|anyone|anybody|everyone|everybody|ppl|people|someone|somebody|yall|y\'all)\b', msg, re.I) \
-            or COMPANY_NAME.search(msg) or kind == 'roll_call':
+    kind = message_kind(rest)
+    if re.search(r'\b(guys|all|anyone|anybody|everyone|everybody|ppl|people|someone|somebody|yall|y\'all)\b', rest, re.I) \
+            or COMPANY_NAME.search(rest) or kind == 'roll_call':
         return []                                            # to everyone or to a company ("MMO noobs" not to the last speaker)
-    if last and (re.search(r'\b(you|u|your|ur|yours)\b', msg, re.I) or kind in ('congrats', 'thanks')
-                or (len(msg.split()) <= 3 and kind not in ('question_game', 'greeting', 'farewell'))):
+    if last and (re.search(r'\b(you|u|your|ur|yours)\b', rest, re.I) or kind in ('congrats', 'thanks')
+                or (len(rest.split()) <= 3 and kind not in ('question_game', 'greeting', 'farewell'))):
         b = y.name_index.get(str(last[-1][1]).lower())
         return [b] if b is not None and b.online else []
     return []
@@ -781,15 +786,16 @@ class Brain:
         rel = b.memory.relation(name)
         # The decision on a request (group, help) is made by the personality-based decision engine, which carries out the action; the model only says the decision in the bot's voice.
         # The small model said "olur" and forgot the invite (live 2026-10-29): this way word and action always agree.
-        intent, game_map = SPC.intent(msg)
         decision = ''
         with y.lock:
-            bid = IX.offer_reply(b, name, msg, y.now)   # "gruplaşalım mı?" -> "sure": a group request (it deletes the offer: under the lock)
+            rest = y.names_in(msg).rest if hasattr(y, 'names_in') else msg     # "Noob Master, hi" to Noob Master is no taunt
+            intent, game_map = SPC.intent(rest)
+            bid = IX.offer_reply(b, name, rest, y.now)   # "gruplaşalım mı?" -> "sure": a group request (it deletes the offer: under the lock)
             if bid:
                 intent = bid
-            kind = 'request' if bid else message_kind(msg)
+            kind = 'request' if bid else message_kind(rest)
             if intent in IX.INTENTS and intent != 'assist':
-                dec = IX.decision(y, b, intent, name, who, game_map, msg, y.now)
+                dec = IX.decision(y, b, intent, name, who, game_map, rest, y.now)
                 if dec is not None:
                     decision = dec['not']
                     job['decision'] = dec
@@ -807,7 +813,7 @@ class Brain:
         r = self.ask(k, schema, temperature=0.6)
         with y.lock:
             b.memory.event(name, 'chat', y.now)
-            text = self._text(b, r.get('text'), echo=msg)
+            text = FR.honest(b, name, self._text(b, r.get('text'), echo=msg), y.now)     # no win it never had (fight_record.py)
             if text:
                 y.speak(b, 'whisper', text, recipient=name, now=y.now, priority=True)
             self._spoke(b, name, y.now)
@@ -818,8 +824,10 @@ class Brain:
         y, channel, msg, who = self.y, job['channel'], job['msg'], job['who']
         name = who.get('userId', '')
         fac = int(who.get('factionId') or 0)
-        intent, game_map = SPC.intent(msg)
-        kind = message_kind(msg)
+        with y.lock:
+            rest = y.names_in(msg).rest if hasattr(y, 'names_in') else msg     # the line without the bot names it writes (2026-12-18)
+        intent, game_map = SPC.intent(rest)              # "-»Helper«-, hi" is no call for help, "Noob Master, hi" no taunt
+        kind = message_kind(rest)
         with y.lock:
             listener = y.listeners(channel, who)
             addressed = addressed_bots(y, channel, msg, listener)
@@ -834,12 +842,12 @@ class Brain:
             decisions = []                                # a request (group, clan, friend, come): who decided what
             if kind == 'request':
                 if addressed:
-                    decisions = [(b, IX.decision(y, b, intent, name, who, game_map, msg, y.now)) for b in addressed[:1]]
+                    decisions = [(b, IX.decision(y, b, intent, name, who, game_map, rest, y.now)) for b in addressed[:1]]
                 elif intent in ('group', 'clan', 'quest', 'duel', 'special', 'gate'):
-                    decisions = [(b, b.__dict__.pop('_request_decision', None) or IX.decision(y, b, intent, name, who, game_map, msg, y.now))
-                                for b in y.open_call(intent, name, who, game_map, msg, listener, y.now)]
+                    decisions = [(b, b.__dict__.pop('_request_decision', None) or IX.decision(y, b, intent, name, who, game_map, rest, y.now))
+                                for b in y.open_call(intent, name, who, game_map, rest, listener, y.now)]
                 elif intent == 'followup' and channel == 'group':      # "follow me / come 2-4" in a group chat: the group's bots
-                    decisions = [(b, IX.decision(y, b, intent, name, who, game_map, msg, y.now)) for b in listener[:3]]
+                    decisions = [(b, IX.decision(y, b, intent, name, who, game_map, rest, y.now)) for b in listener[:3]]
                 decisions = [(b, dec) for b, dec in decisions if dec is not None]
                 if not decisions and intent == 'duel':
                     kind = 'challenge'                       # nobody accepted: banter (REACTION 'challenge')
@@ -848,13 +856,13 @@ class Brain:
                 for b, dec in decisions:
                     IX.apply(y, b, dec, delay=b.r.uniform(6, 12))     # after writing the reply (model ~2 s + typing)
                 candidate = [b for b, _ in decisions] or candidate
-            m = COMPANY_NAME.search(msg) if kind == 'roll_call' else None
+            m = COMPANY_NAME.search(rest) if kind == 'roll_call' else None
             if m:                                        # "any eic online?": only that company's pilots say "buradayım"
                 f = COMPANY_NO[m.group(1).lower()]
                 candidate = [b for b in listener if b.company == f][:3]
-            elif fac and not addressed and COMPANY_NAME.search(msg):
+            elif fac and not addressed and COMPANY_NAME.search(rest):
                 # another company is mentioned ("MMO noobs", "VRU is the best"): that company's pilots and a teammate react
-                mentioned = {COMPANY_NO[x.lower()] for x in COMPANY_NAME.findall(msg)} - {fac}
+                mentioned = {COMPANY_NO[x.lower()] for x in COMPANY_NAME.findall(rest)} - {fac}
                 to_them = [b for b in candidate if b.company in mentioned] + [b for b in listener if b.company in mentioned and b not in candidate]
                 candidate = (to_them[:2] + [b for b in candidate if b.company == fac][:1]) or candidate
             history = chat_history(y, channel, exclude=msg, route=job.get('route'))
@@ -879,7 +887,7 @@ class Brain:
             rule = 'It is a request. Each of these pilots answers it with his decision, in his own words:\n%s' % '\n'.join(
                 '- %s: %s' % (b.name, dec['not']) for b, dec in decisions)
         else:
-            rule = REACTION[kind] + map_note(msg, fac)
+            rule = REACTION[kind] + map_note(rest, fac)
             if addressed:
                 rule += ' %s is talking to %s, so %s answers him directly.' % (name, addressed[0].name, addressed[0].name)
         k = ('%sPilots in the %s chat:%s\n%s\n\nEarlier chat (context only, it may already be answered - do not go back to old '
@@ -887,9 +895,9 @@ class Brain:
              'short line in that pilot\'s own style. Never repeat or echo what someone already said.') % (
             (game_info(fac or candidate[0].company) + '\n\n') if kind == 'question_game' else '', CHANNEL.get(channel, channel),
             ' (they are all in the same group as %s: his teammates right now)' % name if channel == 'group' else '',
-            '\n'.join('- %s Style: %s. %s%s' % (chat_persona(b, y), style(b), side(b, fac, name),
-                                              MEM.text(b, name, y.now) if STRONG else '') for b in candidate), history, name,
-            COMPANY.get(fac, '?'), msg, rule + company_note(msg, fac, candidate))
+            '\n'.join('- %s Style: %s. %s%s%s' % (chat_persona(b, y), style(b), side(b, fac, name), FR.note(b, name, y.now, always=False),
+                                                MEM.text(b, name, y.now) if STRONG else '') for b in candidate), history, name,
+            COMPANY.get(fac, '?'), msg, rule + company_note(rest, fac, candidate))
         r = self.ask(k, schema, max_count=320, temperature=0.65 if kind.startswith('question') or addressed else 0.85)
         with y.lock:
             order = 0
@@ -899,7 +907,7 @@ class Brain:
                 text = x.get('text')
                 if kind == 'question_game' and not WHERE_QUESTION.search(msg):
                     text = MAP_SUFFIX.sub('', str(text or ''))   # "is goliath worth it" -> "...worth it" (the small model added a map)
-                text = self._text(b, text, echo=msg) if b is not None else ''
+                text = FR.honest(b, name, self._text(b, text, echo=msg), y.now) if b is not None else ''
                 if b is None or not b.online or not text:
                     continue
                 b.memory.event(name, 'praise' if kind == 'congrats' else 'insult' if kind == 'taunt' and addressed else 'chat', y.now)
@@ -921,13 +929,13 @@ class Brain:
                                                  'channel': {'type': 'string', 'enum': ['whisper', 'company', 'global', 'none']}},
                 'required': ['text', 'channel']}
         who = '' if o['type'] == 'i_killed_boss' else (o.get('killer') or o.get('name') or '')      # a boss alien is no one to whisper to
-        k = ('You are %s.\n%s\nThis just happened: you %s.\nDo you type something about it? channel: whisper = private message to %s, '
+        k = ('You are %s.\n%s\nThis just happened: you %s.%s\nDo you type something about it? channel: whisper = private message to %s, '
              'company = company chat, global = global chat, none = say nothing (often the most realistic). text: one short line.') % (
-            b.name, persona(b, y), event_text(o), who or '-')
+            b.name, persona(b, y), event_text(o), FR.note(b, who, y.now, always=False) if who else '', who or '-')
         r = self.ask(k, schema, max_count=80)
         channel = r.get('channel')
         with y.lock:                                       # _text reads the chat history and the queued lines of the manager's thread
-            text = self._text(b, r.get('text'))
+            text = FR.honest(b, who, self._text(b, r.get('text')), y.now)
             if channel == 'none' or not text or (channel == 'whisper' and not who):
                 return
             y.speak(b, channel, text, recipient=who if channel == 'whisper' else None, now=y.now)
@@ -950,7 +958,7 @@ class Brain:
             (dec['not'] + ' ') if dec else '')
         x = self.ask(k, schema, max_count=160, temperature=0.7)
         text = ' '.join(str(x.get('text') or '').split())
-        if len(text.split()) < 4 or (english_only(b) and _FOREIGN.search(text)) or harmful(text):
+        if len(text.split()) < 4 or (english_only(b) and _FOREIGN.search(text)) or harmful(text) or FR.contradicts(b, name, text, y.now):
             if not dec:
                 return
             from . import society
@@ -974,7 +982,7 @@ class Brain:
         r = self.ask(k, schema, max_count=60, temperature=0.85)
         with y.lock:
             text = r.get('text') if not foreign_map(b, r.get('text')) else ''
-            text = self._text(b, text) or SPC.template(b, purpose, name=name, map=H.name(b.game_map))
+            text = FR.honest(b, name, self._text(b, text), y.now) or SPC.template(b, purpose, name=name, map=H.name(b.game_map))
             y.speak(b, 'whisper', text, recipient=name, now=y.now)
 
     def _group_talk(self, job):
@@ -986,7 +994,7 @@ class Brain:
             b.name, chat_persona(b, y), style(b), name, shared_history(b, name), chat_history(y, 'group', n=6, sec=900), short_info(b.company))
         r = self.ask(k, schema, max_count=60, temperature=0.9)
         with y.lock:
-            text = self._text(b, r.get('text')) if not foreign_map(b, r.get('text')) else ''
+            text = FR.honest(b, name, self._text(b, r.get('text')), y.now) if not foreign_map(b, r.get('text')) else ''
             if text:
                 y.speak(b, 'group', text, now=y.now)
 
@@ -1236,7 +1244,7 @@ class Brain:
                 name, a['summary'], MEM.time_ago(y.now - a['t']), ne, action)
         r = self.ask(k, schema, max_count=80, temperature=0.8)
         with y.lock:
-            text = self._text(b, r.get('text'))
+            text = FR.honest(b, name, self._text(b, r.get('text')), y.now)
             if text:
                 y.speak(b, 'whisper', text, recipient=name, now=y.now)
             if tool != 'none':

@@ -16,6 +16,21 @@
 // rectangles hid the door), so the empty copies get a transparent picture (NoWhiteParts; the client gives them a part picture again when
 // it reuses them for another gate). The server is told "GG12|1" (LegacyModule) and only then puts Hermes into the window's builder info
 // (galaxy_gates.Gates.hidden).
+// The generator like the other gates (user report 2026-12-18: "после первого нажатие кнопка стала серой", pilot level 17; 1.1.120
+// disassembly): OnClickEnergy greys the energy button and its amount list until the event MaterializeEnableEnergyButton, which the
+// client publishes after a spin reply without new parts (ParseOutputList) or, with new parts, once LoadGateImage has their pictures
+// (HandleGateImageLoaded). The skipped loader never published it, so the button stayed grey after the first spin that found a part:
+// NoPartImages gives it back (EnableEnergyBtn). SetGate keeps the shown gate's assets (multiplier, "apply on the next materialization")
+// for the 11 ids it knows only, so Hermes showed and used the gate shown before it (x5 = Kuiper's): Select hands the window Hermes' own
+// assets, SetMultiplierDataAt (a no-op for mode 20) gets them updated (Multiplier), and the log's "%GATE_NAME%" gets a name (GateName).
+// The gate's name in the log (live check 2026-12-19: the part lines still read "Часть 93/телепорт" with no name): the line is
+// PartOutputVo.ToStr, "log_entry_part" with %GATE_NAME% = the text "gate_name_" + GateVo.Name of the GateVo that ParseOutputList takes
+// from GetGateVo. That GateVo is the client's own: ParseInitUserData makes a new one for every gate of the server's builder info (at
+// Gates[id - 1]) and names it from RelationList only, which has no Hermes (and must not get one), so it asked for "gate_name_" (no
+// text). Named() gives it the name "hermes" (GetGateVo for id 20, the builder info), so GateName is asked for "gate_name_hermes".
+// The energy button (review 2026-12-18): the client writes its label as a fixed English "Energy({0:N0} U.)" for all 12 gates
+// (RefreshEnergyPrice: one button, one price for the window); EnergyLabel says it with the client's own Galaxy Gates texts, the price the
+// way the Buy lives button shows its own ("Купить жизни (5,000 URI)" -> "Энергия (0 URI)").
 using System;
 using System.IO;
 using BepInEx;
@@ -71,6 +86,15 @@ public class GateTwelve : MonoBehaviour
         h.Patch(btn, postfix: Y(nameof(Buttons)));
         h.Patch(click, postfix: Y(nameof(Clicked)));
         h.Patch(doorM, postfix: Y(nameof(Door)));
+        var mult = AccessTools.Method(g, nameof(GalaxyGateComponentSystem.SetMultiplierDataAt));
+        if (mult != null)
+            h.Patch(mult, postfix: Y(nameof(Multiplier)));
+        var text = AccessTools.Method(typeof(LocalizationManager), nameof(LocalizationManager.GetTextById));
+        if (text != null)
+            h.Patch(text, postfix: Y(nameof(GateName)));
+        var price = AccessTools.Method(w, nameof(UIGalaxyGatesSystem.RefreshEnergyPrice));
+        if (price != null)
+            h.Patch(price, postfix: Y(nameof(EnergyLabel)));
     }
 
     static HarmonyMethod Y(string name) => new HarmonyMethod(typeof(GateTwelve), name);
@@ -126,7 +150,7 @@ public class GateTwelve : MonoBehaviour
                     continue;
                 var v = GalaxyGateComponentSystem.GetGateVo(__0, ID);
                 if (v == null)
-                    return;
+                    break;
                 v.PartsCount = m.currPart;
                 v.PartsTotal = PARTS;
                 v.LivesLeft = m.livesLeft;
@@ -134,10 +158,21 @@ public class GateTwelve : MonoBehaviour
                 v.FinishState = (int)m.state == 1;                       // galaxy_gates FINISHED
                 v.CurrentWave = m.currWave;
                 v.TotalWave = WAVES;
+                Named(v);                                                // the client's new GateVo of this info has no name
                 assets ??= new GalaxyGateBuilderAssets("&hermes=1");
                 assets.SetMultiplierValue(m.multiplier);
                 Say($"server info: parts {m.currPart}/{PARTS}, lives {m.livesLeft}, finished {(int)m.state == 1}, multiplier {m.multiplier}");
-                return;
+                break;
+            }
+            // the info ends with SetMode(alpha), which hands the window Alpha's assets: Hermes on show gets its own back
+            if (__0.DisplayedGateID == ID)
+            {
+                Own(__0);
+                if (!GateTokens.Gone(win) && win.View != null)
+                {
+                    UIGalaxyGatesSystem.RefMult(win, assets.GetMultiplierValue());
+                    UIGalaxyGatesSystem.RefMultBtn(win, assets.GetMultiplierState());
+                }
             }
         }
         catch (Exception e)
@@ -160,10 +195,15 @@ public class GateTwelve : MonoBehaviour
 
     static void Vo(GalaxyGateComponent __0, int __1, ref GateVo __result)
     {
-        if (__1 != ID || __result != null)
+        if (__1 != ID)
             return;
         try
         {
+            if (__result != null)                       // the client's own (the builder info's): named here before any line reads it
+            {
+                Named(__result);
+                return;
+            }
             var gates = __0?.Gates;
             if (gates == null)
                 return;
@@ -184,11 +224,26 @@ public class GateTwelve : MonoBehaviour
         }
     }
 
+    // the gate's name for the client's lines: "gate_name_" + GateVo.Name is the text of the log's part lines (PartOutputVo.ToStr), of the
+    // duplicate part, finished gate and buy lives texts (GateVo.ShowName); the client names its GateVo from RelationList only
+    // (ParseInitUserData), which has no Hermes
+    static int namedSaid;
+
+    static void Named(GateVo v)
+    {
+        if (v == null || !string.IsNullOrEmpty(v.Name))
+            return;
+        v.Name = MODE;                                  // GateVo.set_Name: the game's own store, with the GC's write barrier
+        if (namedSaid++ < 3)
+            Say("the client's gate data named 'hermes' (it names its gates from RelationList, which has no Hermes)");
+    }
+
     static UIGalaxyGates win;                       // the window last seen (Buttons / Select)
 
     // the client has no part pictures of this gate: its door is drawn whole (Door); the part list still counts (live 2026-11-28: after a
-    // spin the window stayed at 0 / 264, the client counts the parts when their pictures are loaded)
-    static bool NoPartImages(GalaxyGateComponent __0, int __1, Il2CppSystem.Collections.Generic.List<short> __2)
+    // spin the window stayed at 0 / 264, the client counts the parts when their pictures are loaded). __3: the call comes from the parts
+    // command (window start), not from a spin reply (ParseOutputList); after a spin the loaded pictures are what gives the energy button back
+    static bool NoPartImages(GalaxyGateComponent __0, int __1, Il2CppSystem.Collections.Generic.List<short> __2, bool __3)
     {
         if (__1 != ID)
             return true;
@@ -203,14 +258,16 @@ public class GateTwelve : MonoBehaviour
                 if (n >= PARTS)
                     v.FinishState = true;
             }
-            if (win != null && __0 != null && __0.DisplayedGateID == ID && win.IsOpen)
+            if (!GateTokens.Gone(win) && __0 != null && __0.DisplayedGateID == ID && win.IsOpen)
             {
                 UIGalaxyGatesSystem.RefProgress(win, n, PARTS, false);
                 UIGalaxyGatesSystem.RefJumpBtn(win, n >= PARTS);
                 if (v != null)
                     UIGalaxyGatesSystem.RefDoorImage(win, v);
             }
-            Say($"parts {n}/{PARTS}");
+            if (!__3)
+                EnergyBack();
+            Say($"parts {n}/{PARTS}{(__3 ? "" : ", energy button back")}");
         }
         catch (Exception e)
         {
@@ -350,15 +407,7 @@ public class GateTwelve : MonoBehaviour
             if (v.ChancePanelTransform != null)
                 v.ChancePanelTransform.gameObject.SetActive(false);
             GalaxyGateComponentSystem.SetGate(com, ID);
-            assets ??= new GalaxyGateBuilderAssets("&hermes=1");
-            try
-            {
-                if (com.CurrentAssets == null)       // (2026-12-13) a reference field: with the GC's write barrier (GcSafe.cs)
-                    GcSafe.SetField(com, nameof(GalaxyGateComponent.CurrentAssets), assets.Cast<IGalaxyGateBuilderAssets>());
-            }
-            catch (Exception)
-            {
-            }
+            Own(com);                                // SetGate leaves the assets of the gate shown before for an id it does not know
             if (v.TitleTextMeshProUGUI != null)                    // the title of the gate shown before: the window's own words
                 v.TitleTextMeshProUGUI.text = Label(v.TitleTextMeshProUGUI.text);
             var bg = Space();
@@ -377,15 +426,154 @@ public class GateTwelve : MonoBehaviour
                 UIGalaxyGatesSystem.RefLivesLeft(w, vo.LivesLeft);
                 UIGalaxyGatesSystem.RefLifePrice(w, vo.LifePrice);
                 UIGalaxyGatesSystem.RefBuyLivesBtn(w, vo.FinishState);
-                UIGalaxyGatesSystem.RefMult(w, com.CurrentAssets != null ? com.CurrentAssets.GetMultiplierValue() : 0);
+                UIGalaxyGatesSystem.RefMult(w, assets.GetMultiplierValue());
+                UIGalaxyGatesSystem.RefMultBtn(w, assets.GetMultiplierState());
                 UIGalaxyGatesSystem.RefKronos(w, vo);
                 UIGalaxyGatesSystem.RefDoorImage(w, vo);
             }
-            Say($"selected: gate {Selected(w)}, parts {(vo != null ? vo.PartsCount + "/" + vo.PartsTotal : "-")}, lives {(vo != null ? vo.LivesLeft : 0)}, finished {(vo != null && vo.FinishState)}");
+            Say($"selected: gate {Selected(w)}, parts {(vo != null ? vo.PartsCount + "/" + vo.PartsTotal : "-")}, lives {(vo != null ? vo.LivesLeft : 0)}, finished {(vo != null && vo.FinishState)}, multiplier {assets.GetMultiplierValue()} (next {assets.GetMultiplierState()})");
         }
         catch (Exception e)
         {
             Log?.LogWarning("gate 12: select: " + e);
+        }
+    }
+
+    // Hermes' own assets for the window (its multiplier and "apply on the next materialization", which the energy request sends), as
+    // SetGate hands every other gate its own. Mode 20: SetGate changes the assets only when the mode changes, so a later toggle of the gate
+    // shown before Hermes would have kept Hermes' (Mode is read by InitData, SetGate, SetMode and SetMultiplierDataAt only)
+    static void Own(GalaxyGateComponent com)
+    {
+        assets ??= new GalaxyGateBuilderAssets("&hermes=1");
+        try
+        {
+            var cur = com.CurrentAssets;
+            if (cur == null || cur.Pointer != assets.Pointer)      // (2026-12-13) a reference field: with the GC's write barrier (GcSafe.cs)
+                GcSafe.SetField(com, nameof(GalaxyGateComponent.CurrentAssets), assets.Cast<IGalaxyGateBuilderAssets>());
+            com.Mode = ID;
+        }
+        catch (Exception e)
+        {
+            Log?.LogWarning("gate 12: assets: " + e.Message);
+        }
+    }
+
+    // what the client's EventSystem does with MaterializeEnableEnergyButton for the window on show (UIGalaxyGatesSystem.EnableEnergyBtn, a
+    // listener while the window is shown; ShowWindow does the same on every opening): the energy button and its amount list usable again
+    static int energySaid;
+
+    static void EnergyBack()
+    {
+        try
+        {
+            if (GateTokens.Gone(win) || win.View == null || win.View.EnergyBtnButton == null || win.View.DropdownTMPDropdown == null)
+                return;
+            UIGalaxyGatesSystem.EnableEnergyBtn(win, null);
+            if (energySaid++ < 5)
+                Log?.LogInfo("gate 12: energy button usable again");
+        }
+        catch (Exception e)
+        {
+            Log?.LogWarning("gate 12: energy button: " + e.Message);
+        }
+    }
+
+    // SetMultiplierDataAt(com, value, on, mode) keeps a gate's multiplier and its "next materialization" state (the spin reply: on at the
+    // maximum, x6); the client's switch has no mode 20, so Hermes' are kept here, and the window shows them like UpdateMultiplierEvent_CHANGE
+    static void Multiplier(GalaxyGateComponent __0, int __1, bool __2, int __3)
+    {
+        if (__3 != ID)
+            return;
+        try
+        {
+            assets ??= new GalaxyGateBuilderAssets("&hermes=1");
+            bool changed = assets.GetMultiplierValue() != __1 || assets.GetMultiplierState() != __2;
+            assets.SetMultiplierState(__2);
+            assets.SetMultiplierValue(__1);
+            if (changed && __0 != null && __0.DisplayedGateID == ID && !GateTokens.Gone(win) && win.View != null)
+            {
+                UIGalaxyGatesSystem.RefMult(win, __1);
+                UIGalaxyGatesSystem.RefMultBtn(win, __2);
+            }
+            if (changed)
+                Say($"multiplier {__1} (next {__2})");
+        }
+        catch (Exception e)
+        {
+            Log?.LogWarning("gate 12: multiplier: " + e.Message);
+        }
+    }
+
+    // the gate's name in the client's lines ("Часть 224/телепорт %GATE_NAME%" in the log, the duplicate part note): GateVo.ShowName and
+    // PartOutputVo.ToStr read "gate_name_" + the GateVo's Name (Named: "hermes"), a text the client has for its 11 gates only (theirs:
+    // ALPHA … KUIPER, "_long" Alpha … Kuiper; asked in its Galaxy Gates category)
+    static void GateName(string __0, ref string __result)
+    {
+        if (__0 == null || __0.Length < 16 || __0[10] != 'h' || !__0.StartsWith("gate_name_hermes", StringComparison.Ordinal))
+            return;
+        if (__0.Length == 16)
+            __result = Lang.Ru ? "ГЕРМЕС" : "HERMES";
+        else if (__0 == "gate_name_hermes_long")
+            __result = Lang.Ru ? "Гермес" : "Hermes";
+    }
+
+    // ---- the energy button's label, the same for all 12 gates (one button and one price for the window). The client writes a fixed English
+    // "Energy({0:N0} U.)" (UIGalaxyGatesSystem.RefreshEnergyPrice: the price of the chosen amount beyond the extra energy); its own Galaxy
+    // Gates texts say it in the client's language: "label_produce" (Energy / Энергия / Enerji / Energie / Energía / Énergie / Energia) and
+    // the price as the Buy lives button writes its own (RefLifePrice: "pricetag_uridium_compact", "%VALUE% U." / "%VALUE% URI"). The number
+    // is the client's own (its N0 text). The longer words fit one line: the label shrinks when it has to (at most to 60%).
+    const string ENERGY_HEAD = "Energy(", ENERGY_TAIL = " U.)";
+    static int energySaidLabel, energyLabels;
+
+    static void EnergyLabel(UIGalaxyGates __0)
+    {
+        try
+        {
+            var t = GateTokens.Gone(__0) ? null : __0.View?.BuyEnergyTextTextMeshProUGUI;
+            string s = t != null ? t.text : null;
+            if (s == null || s.Length <= ENERGY_HEAD.Length + ENERGY_TAIL.Length || !s.StartsWith(ENERGY_HEAD, StringComparison.Ordinal)
+                || !s.EndsWith(ENERGY_TAIL, StringComparison.Ordinal))
+                return;
+            string want = EnergyText(s.Substring(ENERGY_HEAD.Length, s.Length - ENERGY_HEAD.Length - ENERGY_TAIL.Length));
+            if (!t.enableAutoSizing)
+            {
+                float size = t.fontSize;                    // the prefab's 15: the most it grows to
+                t.enableWordWrapping = false;
+                t.fontSizeMax = size;
+                t.fontSizeMin = Math.Max(1f, size * 0.6f);
+                t.enableAutoSizing = true;
+            }
+            t.text = want;
+            if (energyLabels++ < 2)
+                Say($"energy button '{s}' -> '{want}'");
+        }
+        catch (Exception e)
+        {
+            if (energySaidLabel++ < 3)
+                Log?.LogWarning("gate 12: energy label: " + e.Message);
+        }
+    }
+
+    // "Энергия (0 URI)", "Energy (10,000 U.)": the client's words of its Galaxy Gates texts (its English ones when a text is missing)
+    internal static string EnergyText(string cost)
+    {
+        string word = GgText("label_produce"), tag = GgText("pricetag_uridium_compact");
+        if (word.Length == 0)
+            word = "Energy";
+        if (tag.IndexOf("%VALUE%", StringComparison.Ordinal) < 0)
+            tag = "%VALUE% U.";
+        return word + " (" + tag.Replace("%VALUE%", cost) + ")";
+    }
+
+    static string GgText(string key)
+    {
+        try
+        {
+            return (LocalizationManager.GetTextById(key, Category.Resource_galaxyGates) ?? "").Trim();
+        }
+        catch (Exception)
+        {
+            return "";
         }
     }
 
@@ -504,6 +692,24 @@ public class GateTwelve : MonoBehaviour
         return cache;
     }
 
+    // LiveCheck: the Hermes gate data as the client keeps it (read from Gates, not through GetGateVo, which would name it while asking)
+    internal static string Report(GalaxyGateComponent com)
+    {
+        try
+        {
+            var gates = com?.Gates;
+            if (gates == null)
+                return "no gate data";
+            string N(int key) => gates.TryGetValue(key, out var v) && v != null ? "'" + (v.Name ?? "(none)") + "'" : "-";
+            return $"gate data: the client's (Gates[{ID - 1}]) name {N(ID - 1)}, the plugin's (Gates[{ID}]) name {N(ID)}, named {namedSaid}x; " +
+                   $"energy label rewritten {energyLabels}x, for a price of 0 '{EnergyText("0")}'";
+        }
+        catch (Exception e)
+        {
+            return "gate data error " + e.Message.Split('\n')[0];
+        }
+    }
+
     // ---- the server: "the window has a 12th button" (once per connection, after the login data)
     static void Tell()
     {
@@ -535,7 +741,9 @@ public class GateTwelve : MonoBehaviour
             nextParts = Time.unscaledTime + 0.25f;
             try
             {
-                if (Selected(win) == ID && win.View != null && win.View.UITransform != null && win.View.UITransform.gameObject.activeInHierarchy)
+                if (GateTokens.Gone(win))
+                    win = null;                             // closed (the client disposed it): the next window comes with its InitGateBtn
+                else if (Selected(win) == ID && win.View != null && win.View.UITransform != null && win.View.UITransform.gameObject.activeInHierarchy)
                     ShowDoor(win.View, win.GateCom != null ? GalaxyGateComponentSystem.GetGateVo(win.GateCom, ID) : null);
             }
             catch (Exception)

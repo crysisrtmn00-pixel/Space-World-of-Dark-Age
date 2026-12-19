@@ -55,7 +55,7 @@ def _memory_id(a):
     return '%.3f|%s' % (a['t'], a['who'])
 
 
-ROSTER_FIELDS = ('traits', 'likes', 'talent', 'spend')      # edits that live in the roster (the pack file), not in the state
+ROSTER_FIELDS = ('traits', 'likes', 'talent', 'spend', 'hours', 'habit')      # edits that live in the roster (the pack file), not in the state
 
 
 def player():
@@ -108,15 +108,21 @@ def _play(k, roster_row):
     pl = _profile(roster_row)
     st = (k or {}).get('play') if isinstance((k or {}).get('play'), dict) else {}
     skill = st.get('skill') or {d: round(pl['talent'][d] * pl['start'], 3) for d in PL.DOMAINS}
+    # daily_h: the daily play time the scheduler really uses (playstyle.day_hours; it used to be the raw profile figure the 14-16 h floor
+    # overrides); hours: the time set in the panel (None: automatic); window: its stretch of the day [start hour, hours] (playstyle.window)
+    p = dict(roster_row['personality'], _name=roster_row['name'])
     return dict(talent={d: round(pl['talent'][d], 3) for d in PL.DOMAINS}, skill={d: round(skill.get(d, 0), 3) for d in PL.DOMAINS},
                 likes={a: round(pl['likes'][a], 3) for a in PL.ACTIVITIES}, quirks=list(pl['quirks']), spend=pl['spend'],
-                wallet=pl['wallet'], roam=pl['roam'], target=pl['target'], daily_h=pl.get('daily_h'),
+                wallet=pl['wallet'], roam=pl['roam'], target=pl['target'], daily_h=round(PL.day_hours(roster_row['name'], pl), 1),
+                daily_auto=round(PL.day_hours(roster_row['name'], dict(pl, hours=None)), 1), hours=PL.set_hours(pl), window=PL.window(p, pl),
                 motivation=round(st.get('motivation', pl['motivation']), 3), theme=st.get('theme'), break_until=st.get('brk', 0) or 0,
                 summary=pl.get('summary') or PL.summary(pl))
 
 
-def appearance(k, roster_row, online=None):
-    """All of the bot's state -> the panel's window (k: state dictionary, None if absent; kd: roster row)."""
+def appearance(k, roster_row, online=None, map_names=None):
+    """All of the bot's state -> the panel's window (k: state dictionary, None if absent; kd: roster row). map_names: the pack world's
+    custom map names {id: name} for map_links.label where the process has no world (the panel while the game is closed: the client's
+    name of the reused map id showed, 'WarGame 1' for Frost World EIC; 2026-12-18 review)."""
     out = {'no': roster_row['no'], 'name': roster_row['name'], 'company': roster_row['company'], 'archetype': roster_row['personality'].get('archetype'),
            'habit': roster_row['personality'].get('habit'), 'lang': roster_row['personality'].get('lang'),
            'traits': {o: round(roster_row['personality']['traits'].get(o, 0.5), 3) for o in TRAITS}, 'exists': k is not None,
@@ -143,7 +149,7 @@ def appearance(k, roster_row, online=None):
         profile={'level': lvl, 'ep': int(k.get('ep') or 0), 'next_ep': next((n for lv, n in (PF._LEVELS or []) if lv == lvl + 1), None),
                 'base_ep': next((n for lv, n in (PF._LEVELS or []) if lv == lvl), 0),
                 'credits': int(k.get('credits') or 0), 'uridium': int(k.get('uridium') or 0), 'honor': int(k.get('honor') or 0),
-                'map': k.get('map'), 'map_name': H.name(k['map']) if k.get('map') else '', 'target': k.get('target'),
+                'map': k.get('map'), 'map_name': H.label(k['map'], map_names) if k.get('map') else '', 'target': k.get('target'),
                 'intent': (k.get('intent') or {}).get('target'), 'clan': k.get('clan'), 'registered': k.get('registered', True),
                 'friends': list(k.get('friends') or [])},
         mood={d: round(float((k.get('mood') or {}).get(d, EMOTION_BASELINE[d])), 3) for d in EMOTION_BASELINE},
@@ -252,6 +258,19 @@ def apply(k, roster_row, value, online=False):
         if value['spend'] not in ('saver', 'balanced', 'spender', 'impulsive'):
             raise EditError('value', 'spend')
         play_edit['spend'] = value['spend']
+    if 'hours' in value:                     # daily play time (playstyle.set_hours; user request 2026-12-18); None: automatic again
+        v = value['hours']
+        play_edit['hours'] = None if v in (None, '', 'auto') else round(_number(v, PL.HOURS_MIN, PL.HOURS_MAX, 'hours', full=False), 1)
+    if 'habit' in value:                     # when it plays (personality.HABITS: daytime, evening, night owl, devoted)
+        from .personality import HABITS
+        if value['habit'] not in HABITS:
+            raise EditError('value', 'habit')
+
+        def habit(v=value['habit']):
+            roster_row['personality']['habit'] = v
+            if k is not None and isinstance(k.get('personality'), dict) and k['personality'] is not roster_row['personality']:
+                k['personality']['habit'] = v
+        jobs.append(habit)
     if play_edit:
         def play(play_edit=play_edit):
             p = roster_row['personality']

@@ -36,6 +36,11 @@ REACTOR_WINDOW = ('reactors', ('reactors_title', 760, 560))
 # H.I.T.A.C. Generator and Spaceball Fanshop (dd_events.py, user request 2026-11-23): the plugin's EventWindow.cs, like the reactors
 EVENT_CENTER_WINDOW = ('ddevents', ('ddevents_title', 860, 620))
 PLUGIN_WINDOWS = (REACTOR_WINDOW[0], EVENT_CENTER_WINDOW[0])
+# menu texts the client's language files hold in English in every language -> the client's own key for the same word with its translations
+# (in-game check 2026-12-19: the clan window's title read "Clan" in the Russian client). The window's title is the client's
+# GetTextById(windowTitle) (UIMainCenterNewSystem.PlayFlyEndOpen), the icon's tooltip the toolTip's baseKey; the recording's clan item
+# names both by flashres ttip_clanplaceholder = "Clan" everywhere, flashres company_hierarchy_desc_clan = Клан / Klan / Clã ...
+MENU_TEXT_KEYS = {'ttip_clanplaceholder': 'company_hierarchy_desc_clan'}
 
 
 def xeno_client():
@@ -664,6 +669,11 @@ class Profile:
                         it['maximized'] = False               # the reactors' / Event Center's window is the plugin's: the client never opens one itself
                     if it.get('itemId') in HIDDEN_WINDOWS:
                         it['visible'] = False
+                    if it.get('windowTitle') in MENU_TEXT_KEYS:      # the title / tooltip in the client's language (the clan item)
+                        it['windowTitle'] = MENU_TEXT_KEYS[it['windowTitle']]
+                    for m in (it.get('toolTip') or {}).get('commandList') or []:
+                        if m.get('baseKey') in MENU_TEXT_KEYS:
+                            m['baseKey'] = MENU_TEXT_KEYS[m['baseKey']]
             # the right and left of the top row are on the same row: icons that do not fit on the left are never visible in the client (21 icons at 1280 width;
             # live test H45: Voyagers, NPC event, Rogue-Lite, R-Zone were unreachable). Mode windows to the second row (type 3).
             bars = {b.get('featureBarType'): b for b in ui.get('featureBars', [])}

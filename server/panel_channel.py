@@ -45,11 +45,17 @@ Safe zone: in game equipment changes only at the station (with the panel's "Hang
                  playing it, rewards) (galaxy_gates.Gates.auto_list)
   POST /gates/complete {gate}  1 token -> the gate's rewards (Gates.auto_complete) -> {done, error, currency, lucky, tokens}
   GET  /clans    the clans with the player or a bot in them (clan_view.summarize): the game's clan window drawn in the panel's style
+                 (?mine=1: the player's own clan only, the plugin's ClanWindow.cs)
   POST /clan/action {action, ...}  the clan window's buttons as the client's clan requests (CLAN_ACTIONS: applications, diplomacy, payout,
                  removal, tax, news, description, ranks, leadership, mail, leaving / dissolving, company, clan info) -> {done, message}
   POST /clan/logo {png: base64 PNG | ''}  the leader's clan picture (the plugin shrinks any picture to 256 x 256 first; '' removes it):
                  save/clan_logos/custom_<clan>_<time>.png, k['logo'] = its name -> {done, logo, message}
   GET  /clan/logo?name=custom_<clan>_<time>  that picture -> {png: base64}
+  POST /avatar {file: base64 picture, png: base64 230 x 250 display copy, uid: the client's hero}  the pilot's avatar (pilot_bio.py: up
+                 to 4096 x 4096 and 10 MB; file '' removes it): <slot>/avatars/<id>.png + <id>_original.<ext> of the server's own player or
+                 an extra client's (avatar_owner) -> {done, avatar, uid} or {done: false, error}
+  GET  /pilot/bio  the dossier's fields, the avatar and its display copy (the panel's "Pilot profile" while the game runs)
+  POST /pilot/bio {bio: {country, city, sex, interest, contact, day, month, year}}  the same fields into the running profile
   GET  /ddevents  the H.I.T.A.C. Generator and Spaceball Fanshop (dd_events.view): tickets, coins, logbook, ticket tables,
                  products (the panel's Event Center page, the plugin's EventWindow.cs)
   POST /ddevents/spin {ticket, times}  1 or 10 tickets -> rewards (dd_events.spin) -> {ok, msg | rewards, state}
@@ -145,6 +151,11 @@ def edit_bot(game, b):
             return {'error': e.code, 'area': e.area}
         if 'mood' in value:
             bot.mood.d.update(bot.k['mood'])
+        if bot.online and any(a in value for a in ('hours', 'habit')):
+            from bot import playstyle as PL
+            left = PL.stretch_left(bot, y.now)           # a daily time set now counts in the running session too (outside its stretch:
+            if left is not None:                         # it flies home and logs off)
+                bot.session_end = min(bot.session_end, y.now + max(60.0, left))
         if any(a in value for a in ('ship', 'gear', 'ammunition')):
             bot.loadout_changed()
         society.update(bot)
@@ -627,15 +638,25 @@ def reactor_action(game, b):
         return dict(r, state=dict(wallet(s), **RE.view(s.profile, lg, here=RW.here(s))))
 
 
-def clans(game):
+def clans(game, q=None):
     """The game's own clan window in the panel's style (user request 2026-11-23; the plugin's ClanWindow.cs): the clans with the player or a
-    bot in them, as clan_view.summarize (the live main records clan.CLANS, the bots of the running pack, the player's profile)."""
+    bot in them, as clan_view.summarize (the live main records clan.CLANS, the bots of the running pack, the player's profile).
+    ?mine=1 (the plugin, 2026-12-18): only the player's own clan, the window draws nothing else; the other clans only as the ranking and
+    the diplomacy list need them (all 50 bot clans deep-copied and summarized were 1 MB and ~170 ms per fetch under the clan lock)."""
     import copy
     import clan as KL
     import clan_view as CV
     s = session(game)
+    mine = (q or {}).get('mine') == '1'
+    me = str((s.profile.d.get('pilot') or {}).get('userName') or '').strip().lower()
     with KL.LOCK:
-        every = copy.deepcopy(KL.CLANS)
+        if mine:
+            every = {cid: copy.deepcopy(k) if me and me in (k.get('members') or {}) else
+                     {'id': k.get('id'), 'tag': k.get('tag', ''), 'name': k.get('name', ''), 'company': k.get('company', 0),
+                      'members': {a: {'points': u.get('points', 0)} for a, u in (k.get('members') or {}).items()}}
+                     for cid, k in KL.CLANS.items()}
+        else:
+            every = copy.deepcopy(KL.CLANS)
     names = set()
     try:
         from bot import manager as MGR
@@ -647,7 +668,7 @@ def clans(game):
     with s.profile.lock:
         prof = {'pilot': dict(s.profile.d.get('pilot') or {}), 'cbs': copy.deepcopy(s.profile.d.get('cbs') or {}),
                 'position': dict(s.profile.d.get('position') or {})}
-    return {'clans': CV.summarize(every, names, prof, KL.max_members()), 'lang': None}
+    return {'clans': CV.summarize(every, names, prof, KL.max_members(), only_mine=mine), 'lang': None}
 
 
 # the clan window's actions (the plugin's ClanWindow.cs): the client's own clan requests, sent as if the client sent them (rights, limits,
@@ -810,6 +831,84 @@ def clan_logo_get(q):
         raise Error(404, 'logo')
 
 
+# the pilot's avatar and dossier fields (user report 2026-12-17: "Макс. размер файла: 15", avatars up to 4K; pilot_bio.py): the client's
+# own upload goes to https://127.0.0.1/unityApi/upload.php, which the server cannot answer (payment.py), so the plugin's "Browse" picks
+# the file, makes the 230 x 250 display copy on the graphics card and sends both here; the panel's save card does the same while the
+# game runs (the save file is the server's then). The client shows the picture from web.py (/uploads/avatar/...).
+def _avatar_error(e):
+    import pilot_bio as PB
+    return {'done': False, 'error': e.code, 'args': e.kw, 'max_bytes': PB.MAX_FILE, 'max_side': PB.MAX_SIDE}
+
+
+def avatar_owner(game, uid):
+    """The pilot whose avatar POST /avatar writes, by the uploading client's hero id (the plugin sends Hero.UserId): the server's own player,
+    or an extra client's player on this computer (multiplayer.LocalPlayer: its own save slot and its id on the server); None for any other
+    id. An extra client runs the same plugin with the same channel, and its upload went to the server's own player's slot and id (2026-12-19
+    review). Without an id (a plugin from before): the server's own player."""
+    s = session(game)
+    if uid is None or uid == s.profile.user_id:
+        return s
+    for o in list(getattr(game, 'SESSIONS', ())):
+        p = getattr(o, 'profile', None)
+        if p is not None and getattr(o, 'local', None) is not None and getattr(o, 'guest', None) is None and p.user_id == uid:
+            return o
+    return None
+
+
+def avatar_set(game, b):
+    """POST /avatar {file: base64 picture, png: base64 display copy | file '' = remove, uid: the client's hero} -> {done, avatar, uid} or
+    {done: False, error}."""
+    import base64
+    import pilot_bio as PB
+    try:
+        want = int(b['uid']) if b.get('uid') is not None else None
+    except (TypeError, ValueError):
+        want = 0
+    s = avatar_owner(game, want)
+    if s is None:
+        return {'done': False, 'error': 'uid', 'args': {'uid': want}, 'max_bytes': PB.MAX_FILE, 'max_side': PB.MAX_SIDE}
+    folder, uid = PB.folder_of(s.profile.path), s.profile.user_id
+    if not b.get('file'):
+        removed = PB.remove_avatar(folder, uid)
+        return {'done': True, 'removed': removed, 'avatar': None, 'uid': uid}
+    try:
+        original = base64.b64decode(str(b['file']), validate=True)
+        display = base64.b64decode(str(b.get('png') or ''), validate=True)
+    except ValueError:
+        raise Error(400, 'base64')
+    try:
+        info = PB.save_avatar(folder, uid, original, display)
+    except PB.AvatarError as e:
+        return _avatar_error(e)
+    with s.profile.lock:                                 # the date, so the dossier record shows a change (the files are the picture)
+        s.profile.d.setdefault('pilot_bio', {})['avatarDate'] = info['updated']
+        s.profile.dirty = True
+    return {'done': True, 'avatar': info, 'uid': uid}
+
+
+def pilot_bio_get(game):
+    """GET /pilot/bio -> {bio: the form's fields, avatar, png: base64 display copy, uid} (the panel's "Pilot profile" while the game runs)."""
+    import base64
+    import pilot_bio as PB
+    s = session(game)
+    folder, uid = PB.folder_of(s.profile.path), s.profile.user_id
+    png = PB.read_display(folder, uid)
+    return {'bio': PB.form(s.profile.d.get('pilot_bio') or {}), 'avatar': PB.avatar_info(folder, uid), 'uid': uid,
+            'png': base64.b64encode(png).decode('ascii') if png else None}
+
+
+def pilot_bio_set(game, b):
+    """POST /pilot/bio {bio: {country, city, sex, interest, contact, day, month, year}} -> {done, bio}."""
+    import pilot_bio as PB
+    s = session(game)
+    fields = b.get('bio') if isinstance(b.get('bio'), dict) else {}
+    with s.profile.lock:
+        bio = s.profile.d['pilot_bio'] = PB.clean({k: v for k, v in fields.items() if k in PB.TEXT_FIELDS + PB.DATE_FIELDS},
+                                                  s.profile.d.get('pilot_bio') or {})
+        s.profile.dirty = True
+    return {'done': True, 'bio': PB.form(bio)}
+
+
 def season_list(game, q=None):
     """q['days']: the panel's season length (just changed in the season window, user request 2026-11-24: the game reads the settings file at
     most once a second); otherwise the game's own."""
@@ -864,13 +963,15 @@ def start(game, folder, log=print):
             if u.path == '/gates':
                 return self._handle(lambda: gates(game))
             if u.path == '/clans':
-                return self._handle(lambda: clans(game))
+                return self._handle(lambda: clans(game, q))
             if u.path == '/reactors':
                 return self._handle(lambda: reactors_get(game))
             if u.path == '/ddevents':
                 return self._handle(lambda: ddevents_get(game))
             if u.path == '/clan/logo':
                 return self._handle(lambda: clan_logo_get(q))
+            if u.path == '/pilot/bio':
+                return self._handle(lambda: pilot_bio_get(game))
             self._reply(404, {'error': 'none'})
 
         def do_POST(self):
@@ -888,7 +989,8 @@ def start(game, folder, log=print):
                       '/auction/alarm': lambda g, b: rule(g, b, 'alarms'), '/bot/name_log': bot_name_log,
                       '/bot/detail': bot_detail, '/bot/edit': edit_bot, '/gates/complete': gate_complete, '/gates/build': gate_build,
                       '/clan/action': clan_action,
-                      '/clan/logo': clan_logo_set, '/reactor/action': reactor_action, '/ddevents/spin': ddevents_spin, '/ddevents/buy': ddevents_buy}
+                      '/clan/logo': clan_logo_set, '/reactor/action': reactor_action, '/ddevents/spin': ddevents_spin, '/ddevents/buy': ddevents_buy,
+                      '/avatar': avatar_set, '/pilot/bio': pilot_bio_set}
             if self.path in paths and isinstance(b, dict):
                 return self._handle(lambda: paths[self.path](game, b))
             self._reply(404, {'error': 'none'})

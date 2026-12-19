@@ -7,12 +7,25 @@ grinds steadily, an impatient one unevenly.
 import math, time
 
 import map_links as H
+import settings as SET
 from . import catalog as K
 from . import personality as PS
 
 BONUS_URIDIUM_PER_HOUR = 220          # uridium per hour from bonus boxes (grows per level; ~200 on 1-x, more boxes higher up)
 BOX_URIDIUM = 170 / 19.0                 # average uridium of a bonus box (world.CFG['bonus_kutu']: 19 equally likely contents)
 DEATH_WAIT = (25, 70)       # from death until respawn (death screen, repair choice, return to base)
+# How readily bots attack enemy bots: the Game Setting 'bot_pvp' (user request 2026-12-18 "пусть боты станут агрессивнее друг к другу
+# на всех картах"), per level (chance multiplier, extra power ratio it dares to take on). Level 0 is the behaviour before (x1, nothing
+# extra); ship.pvp_target uses it on the player's map, manager.pvp_tick on the other maps. Players are judged as before at every level
+BOT_PVP = ((1.0, 0.0), (4.0, 0.25), (10.0, 0.5), (40.0, 0.9))
+
+
+def bot_pvp():
+    """The Game Setting 'Bots fight each other' -> (chance multiplier, extra power ratio) from BOT_PVP."""
+    try:
+        return BOT_PVP[max(0, min(len(BOT_PVP) - 1, int(SET.get('bot_pvp'))))]
+    except (KeyError, TypeError, ValueError):
+        return BOT_PVP[1]
 
 
 def go(bot, target, y=None, now=None):
@@ -192,7 +205,7 @@ def death(bot, y, reason='npc', killer=None, now=None):
     bot.ist('death')
     bot.mood.it(anger=0.35 if killer else 0.15, morale=-0.15, confidence=-0.12)
     if killer:
-        bot.memory.event(killer, 'killed_me', now)
+        bot.memory.event(killer, 'killed_me', now, where=H.name(bot.game_map))     # (the last fight: fight_record.py)
     repair = pick_repair(bot, y, killer)
     bot.event('death', now, reason=reason, killer=killer, map=H.name(bot.game_map), repair=repair)
     bot.en_route = None
@@ -278,5 +291,5 @@ def pvp_reward(winner, loser, y, now):
     from . import society as TB
     winner.ist('player_points', TB.ship_rank_points(loser.k['gear']['ship']))
     winner.mood.it(morale=0.1, confidence=0.08, anger=-0.2)
-    winner.memory.event(loser.name, 'i_killed', now)
+    winner.memory.event(loser.name, 'i_killed', now, where=H.name(winner.game_map))
     winner.event('i_killed', now, victim=loser.name)

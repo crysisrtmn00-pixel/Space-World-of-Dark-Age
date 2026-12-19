@@ -220,7 +220,7 @@ class Memory:
         self.d = d if d is not None else {}
         self.listener = None                # (name, kind, time) -> event hook: the memory journal on the strong provider (memories; the manager binds it)
 
-    def event(self, name, kind, now=None, multiplier=1.0):
+    def event(self, name, kind, now=None, multiplier=1.0, where=None):
         if not str(name or '').strip():
             return 0.0                                     # someone with an unknown identity (nameless): nobody to remember
         now = now or time.time()
@@ -230,6 +230,8 @@ class Memory:
         if e.get('pin') is None:                           # a pinned attitude (the panel, clan bots) is not moved by events
             e['d'] = round(clamp(e['d'] + EVENTS.get(kind, 0) * multiplier, -1, 1), 3)
         e['n'][kind] = e['n'].get(kind, 0) + 1
+        if kind in ('killed_me', 'i_killed'):
+            e['f'] = [int(kind == 'i_killed'), int(now), str(where or '')]    # the last fight: won, when, map (fight_record.py)
         e['s'] = now
         if len(self.d) > self.MAX_COUNT:
             loose = [x for x in self.d if self.d[x].get('pin') is None] or list(self.d)      # a pinned attitude is kept

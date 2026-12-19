@@ -418,8 +418,8 @@ class Manager(ChatEngine):
     def bot_tick(self, b, now):
         self.now = now
         on_run = b.target is not None and b.target.name in ('gate', 'mod') and not b.plan.get('finished')
-        if now >= b.session_end and PL.around_clock():
-            b.session_end = now + b.r.uniform(1800, 5400)      # the player's Auto Mode runs: the bots stay on around the clock
+        if now >= b.session_end and PL.nonstop(b):
+            b.session_end = now + b.r.uniform(1800, 5400)      # the player's Auto Mode runs (or 24 h set in the panel): on around the clock
         if now >= b.session_end and not b.en_route and b.dead_until <= now and not on_run:   # does not leave before a gate/mode run is finished
             if b.body is not None and b.body.alive and not b.__dict__.get('logout_ready'):
                 # a bot visible on your map does not vanish where it is: it flies to its station or a portal and leaves there (exit_request)
@@ -555,6 +555,9 @@ class Manager(ChatEngine):
         b.online = False
         PL.on_logout(b, now)                               # stagnation, motivation, maybe a break of a few days
         b.next_login = now + b.r.uniform(15, 120) * 60          # after leaving it does not come in for a while
+        left = PL.stretch_left(b, now)                     # a daily time set in the panel with 10+ minutes of it left in the running
+        if left is not None and left >= 600:               # stretch (a rage quit, the agent's 'session' tool, the server start's
+            b.next_login = now + b.r.uniform(300, 900)     # random cut): back after a short break, so the set time is kept
         b.target = None
         b.k['target'] = None
         b.body = None
@@ -613,6 +616,7 @@ class Manager(ChatEngine):
             companies = {}
             for b in live:
                 companies.setdefault(b.company, []).append(b)
+            mult, dare = S.bot_pvp()                     # Game Setting 'Bots fight each other' (x1 and 0 at Rarely: as before)
             for a in live:
                 if a.dead_until > now:
                     continue
@@ -622,7 +626,7 @@ class Manager(ChatEngine):
                     continue
                 # on X-1/X-2, attacking another company on its own company's map is allowed; encounter probability
                 p = (0.12 if hunt else 0.006 * a.o('aggression')) * min(1.0, enemy_count / 3.0)
-                if a.r.random() >= p:
+                if a.r.random() >= min(0.9, p * mult):
                     continue
                 f = a.r.choice([f for f in companies if f != a.company])
                 target = a.r.choice(companies[f])
@@ -636,9 +640,9 @@ class Manager(ChatEngine):
                 if a.memory.count(target.name, 'i_killed') >= 3 and a.r.random() < 0.55:
                     continue                     # killed that one several times already: looks for someone else
                 ratio = target.value()['power'] / max(0.5, a.value()['power'])
-                if not hunt and ratio > 0.9 + 0.6 * a.o('risk'):
+                if not hunt and ratio > 0.9 + 0.6 * a.o('risk') + dare:
                     continue                     # does not attack a stronger one when not hunting
-                if ratio > 1.6 + a.o('risk') + a.mood['anger']:
+                if ratio > 1.6 + a.o('risk') + a.mood['anger'] + dare:
                     continue                     # does not attack a much stronger one even when hunting
                 result = S.encounter(a, target, self, now)
                 if result and result[0] == 'won' and result[1].k.get('quest'):

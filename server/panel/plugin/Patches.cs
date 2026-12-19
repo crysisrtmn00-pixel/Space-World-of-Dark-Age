@@ -45,6 +45,11 @@ public class Plugin : BasePlugin
         Apply("gemi motor izi", () => ShipTrail.Apply(h));
         Apply("görev metinleri", () => QuestTexts.Apply(h));
         Lang.Log = Log;                                   // the plugin's own texts in the client's language (plugin_texts.json, 2026-12-06)
+        Apply("the shop's Buy / Quantity / Level labels in the client's language (ClientTexts.cs)", () =>
+        {
+            ClientTexts.Log = Log;
+            ClientTexts.Apply(h);
+        });
         Apply("özel harita adları ve arka planları", () =>
         {
             MapLooks.Log = Log;
@@ -111,6 +116,11 @@ public class Plugin : BasePlugin
             JackpotRow.Apply(h);
             AddComponent<JackpotRow>();
         });
+        Apply("Monthly Deluxe window: its euro jackpot price on the Buy button (panel setting monthly_deluxe_price)", () =>      // 2026-12-18 (MonthlyDeluxe.cs)
+        {
+            MonthlyDeluxePrice.Log = Log;
+            MonthlyDeluxePrice.Apply(h);
+        });
         Apply("eksik eşya resimleri (kırmızı / mavi anahtar)", () =>
         {
             MissingIcons.Log = Log;
@@ -120,6 +130,18 @@ public class Plugin : BasePlugin
         {
             ChatCopyName.Log = Log;
             ChatCopyName.Apply(h);
+        });
+        Apply("pilot dossier: editable profile fields, translated contact label, avatars up to 4096 x 4096 from the local server", () =>
+        {                                                   // user report 2026-12-17 (PilotProfile.cs, server/pilot_bio.py)
+            PilotProfile.Log = Log;
+            PilotProfile.Apply(h);
+            AddComponent<PilotProfile>();
+        });
+        Apply("pilot dossier: the PROFILE page's labels on one line in every language (wider columns)", () => { DossierLayout.Log = Log; DossierLayout.Apply(h); AddComponent<DossierLayout>(); });      // 2026-12-19 (DossierLayout.cs)
+        Apply("a pilot's name clicked in the chat goes into the chat input", () =>      // 2026-12-18 (ChatNameClick.cs)
+        {
+            ChatNameClick.Log = Log;
+            AddComponent<ChatNameClick>();
         });
         Apply("cephane adlarında dünyanın hasarı", () =>
         {
@@ -166,6 +188,11 @@ public class Plugin : BasePlugin
             HealSeen.Log = Log;
             HealSeen.Apply(h);                  // LiveCheck counts the "+amount" numbers the client drew (it changes nothing)
         });
+        Apply("a hit that did no damage shows 0, not MISS (shielded aliens)", () =>      // 2026-12-18: the Zeta Devourer report (ZeroHits.cs)
+        {
+            ZeroHits.Log = Log;
+            ZeroHits.Apply(h);
+        });
         Apply("reaktörler haritada", () =>
         {
             ReactorVisual.Log = Log;
@@ -207,6 +234,11 @@ public class Plugin : BasePlugin
         {
             AssemblyKeepAmount.Log = Log;
             AssemblyKeepAmount.Apply(h);
+        });
+        Apply("Assembly's Disassembly tab: never-upgraded items and the server's returns (disassembly.json)", () =>      // 2026-12-18 (Disassembly.cs)
+        {
+            DisassemblyTab.Log = Log;
+            DisassemblyTab.Apply(h);
         });
         Apply("Event Center window (H.I.T.A.C. Generator, Spaceball Fanshop)", () =>
         {
@@ -262,6 +294,11 @@ public class Plugin : BasePlugin
         {
             BuffPanel.Log = Log;
             AddComponent<BuffPanel>();
+        });
+        Apply("Astral Ascension BOUNTY tab: what a run, the rift being fought or the gates on offer can give (server line 0|OO|ASTRAL|)", () =>
+        {                                                   // user report 2026-12-17 (AstralBounty.cs; the line comes through BigNumbers.Line)
+            AstralBounty.Log = Log;
+            AstralBounty.Apply(h);
         });
         Apply("Target window: the selected unit's portrait, hit points, shield and nano hull (panel setting target_window)", () =>
         {                                                   // user request 2026-12-12 (TargetWindow.cs, HudKit.cs)

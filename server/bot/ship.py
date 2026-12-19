@@ -645,7 +645,7 @@ def player_died(w, n):
     b.reward(None, speed, ep=kill_rewards['ep_points'], honor=kill_rewards['honor_points'])
     b.ist('player')
     b.ist('player_points', T.ship_rank_points(w.p.ship()['lootId']))
-    b.memory.event(name, 'i_killed')
+    b.memory.event(name, 'i_killed', where=H.name(w.map_id))
     b.mood.it(morale=0.12, confidence=0.1, anger=-0.3)
     b.event('i_killed_player', name=name)
     REV.finished(y, b, name)                                 # a vendetta against the pilot is over (revenge.py)
@@ -948,11 +948,13 @@ def hit_npc(w, n, m, dmg, now, atype, once=(), shield=False, ammo=None):
     w.npc_summon(m, now, hitter=n)
     absorb = 1.0 if shield else m.d.get('shield_absorb', WD.COMBAT['npc_shield_absorb'])
     to_shield = min(int(m.shield), int(round(dmg * absorb)))
+    had, hp0 = m.hp + m.shield, m.hp
     m.shield -= to_shield
     m.hp = max(0, m.hp - (dmg - to_shield))
-    floor = getattr(m, 'hp_floor', 0)                  # Guardian "falls" at 1 HP (phases)
+    floor = getattr(m, 'hp_floor', 0)                  # Guardian "falls" at 1 HP (phases); Zeta Devourer (escort-shield rule)
     if floor and m.hp < floor:
-        m.hp = floor
+        m.hp = min(floor, hp0)                         # as world.hit_npc: never raised to the floor, the hit shows what it really took
+        dmg = max(0, int(had - m.hp - m.shield))
         if getattr(m, 'at_floor', None):
             m.at_floor(m)
     m.last_hit = now
@@ -1265,8 +1267,15 @@ def think(w, n, now):
     if getattr(n, 'shelter', None) is not None and sheltering(w, n, now, d):
         return                                           # fled: no box, goal or fight until it has recovered in its shelter
     goal = b.target                                      # read once: the bots thread may set it to None in between (AttributeError)
-    if (n.target is None and not any(now - t < 6 for t in n.attacker.values()) and not b.en_route
-            and (goal is None or goal.name != 'gate') and collect_box(w, n, now)):
+    free = n.target is None and not any(now - t < 6 for t in n.attacker.values()) and not b.en_route
+    if (free and (goal is None or goal.name in PVP_FIRST) and not getattr(n, 'recovering', False) and S.bot_pvp()[0] > 1.0
+            and (n.hp + n.shield) >= (0.3 + 0.3 * (1 - b.o('risk'))) * (d['hp'] + d['shield'])):
+        # an enemy in sight comes before a box (Game Setting 'Bots fight each other' above Rarely): a bot busy with boxes never looked
+        # for a fight, and on a box-rich map enemies flew past each other (user request 2026-12-18); the same 4-s decision as step 4
+        t = pvp_target(w, n, now)
+        if t is not None:
+            n.target, free = t, False
+    if free and (goal is None or goal.name != 'gate') and collect_box(w, n, now):
         return                                           # picks up a box on its route (on every job; when not fighting)
     if goal is not None and goal.concrete(b, n, w, now):
         return
@@ -1359,6 +1368,10 @@ def approach(w, n, pos, now):
         _go_to(w, n, pos[0] + math.cos(a) * wanted, pos[1] + math.sin(a) * wanted, now, threshold=40)
 
 
+PVP_FIRST = ('grinding', 'quest', 'exploring', 'resting', 'shopping', 'event', 'simple', 'pvp')   # goals that do not steer the ship (and
+#                                                    the hunt): with them think looks for a fight before a box (Game Setting bot_pvp)
+
+
 def pvp_target(w, n, now):
     """An enemy player or bot in sight: worth attacking (personality, power ratio, grudge, PvP target)."""
     b = n.bot
@@ -1396,7 +1409,9 @@ def pvp_target(w, n, now):
     t = b.target                                           # read once (the bots thread may set it meanwhile)
     hunt = t is not None and t.name in ('pvp', 'assist', 'duel')
     rival = str(b.plan.get('name', '')).lower() if t is not None and t.name == 'duel' else ''
-    en, ep = None, 0.0
+    mult, dare = S.bot_pvp()                               # Game Setting 'Bots fight each other' (x1 and 0 at its lowest level: as before)
+    en, ep = None, 0.0                                     # the best target of all (the old rule: a pilot's chance is as before)
+    eb, bp = None, 0.0                                     # the best enemy bot
     for uid, power, name, rel in candidates:
         ratio = power / own
         grudge = -min(0.0, b.memory.relation(name, now)) + (0.6 if rel == 3 else 0.0)     # clan war: a member of the enemy clan
@@ -1405,22 +1420,32 @@ def pvp_target(w, n, now):
             grudge += 1.5                                         # vendetta (revenge.py): it goes for them even when they are stronger
         if rival and str(name).lower() == rival:
             return uid                                   # duel: attacks the challenger at once
-        defending = ev and uid not in w.npcs and uid not in kin      # a foreign company's player on its own map
+        is_bot = uid in w.npcs
+        defending = ev and not is_bot and uid not in kin      # a foreign company's player on its own map
+        extra = dare if is_bot else 0.0                    # against a bot it also takes on a somewhat stronger one (setting)
         p = (0.04 + 0.5 * b.o('aggression') * b.o('rivalry')) * (2.2 if hunt else 1.0)
         if defending:
             p = max(p, 0.06) * (2.0 + b.o('aggression'))
         # at home it also stands up to a somewhat stronger one (calls for help); before, the probability at 1.6x stronger was zero at home too (live 2026-11-01)
-        p *= max(0.0, (2.4 if defending else 1.6) - ratio) * (0.5 + b.mood['confidence']) + grudge * 0.8
-        if ratio > 1.2 + b.o('risk') + grudge + (0.5 if defending else 0.0):
+        p *= max(0.0, (2.4 if defending else 1.6 + extra) - ratio) * (0.5 + b.mood['confidence']) + grudge * 0.8
+        if ratio > 1.2 + b.o('risk') + grudge + extra + (0.5 if defending else 0.0):
             p *= 0.1
         if p > ep:
             en, ep = uid, p
+        if is_bot and p > bp:
+            eb, bp = uid, p
     # a probability per decision (every 4 s) rather than per second: it looks like attacking after a while, not immediately
-    if en is None or random.random() >= min(0.9, ep * 0.5):
+    if en is not None and en not in w.npcs:                # a pilot is the best target: the same chance as before
+        if random.random() < min(0.9, ep * 0.5):
+            if ev and en not in kin:
+                call_defense(w, n, en, now)
+            return en
+        if mult <= 1.0:
+            return None                                    # (as before: one draw per decision)
+    # an enemy bot: the setting multiplies the chance (user request 2026-12-18: bots fight each other far more often, on every map)
+    if eb is None or random.random() >= min(0.9, bp * 0.5 * mult):
         return None
-    if ev and en not in w.npcs and en not in kin:
-        call_defense(w, n, en, now)
-    return en
+    return eb
 
 
 DEFENSE_MAX = 2                # the most helpers called against one invader (not a swarm)

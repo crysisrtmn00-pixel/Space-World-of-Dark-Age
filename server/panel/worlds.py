@@ -958,14 +958,23 @@ def _clean_gate(key, v, types=None):
         # the full list of lucky rewards (World Editor: add / remove): {std: i} a standard row (its special fields stay: ore bundle, design
         # choice, Diametrion's "together"), {item, count, probability} a new item row (galaxy_gates.finish gives it with prize()); a row left out is removed
         base_chance, rows = base['reward'].get('chance', []), []
+        # a row as stored (the world file; a shared world on import: the data itself, no 'std') shaped like a standard row (every field but
+        # probability and count, as _chance_rows finds it for the editor) is that standard row again: its ore bundle or design choice is no
+        # added item (2026-12-19 review: an exported world lost every edited Galaxy Gate on import, "The server can't give this item yet")
+        shape = lambda e: json.dumps({k: v for k, v in e.items() if k not in ('probability', 'count')}, sort_keys=True)
+        free = [(i, shape(e)) for i, e in enumerate(base_chance)]
         for x in chance_in:
             if not isinstance(x, dict):
                 continue
+            hit = next((p for p in free if p[1] == shape(x)), None) if 'std' not in x and x.get('item') else None
+            if hit:
+                free.remove(hit)
+                x = dict({k: x[k] for k in ('count', 'probability') if k in x}, std=hit[0])
             if isinstance(x.get('std'), int) and 0 <= x['std'] < len(base_chance):
                 e = copy.deepcopy(base_chance[x['std']])
             elif x.get('item'):
                 loot = str(x['item'])
-                if loot not in raw('client_items.json')['items'] or _shop_module().Shop.contents(loot, 1) is None:
+                if loot != JACKPOT_LOOT and (loot not in raw('client_items.json')['items'] or _shop_module().Shop.contents(loot, 1) is None):
                     raise WorldError(_("The server can't give this item yet, so it can't be a reward."))
                 e = {'item': loot, 'count': 1, 'probability': 0.1}
             else:
@@ -1006,7 +1015,7 @@ def _clean_event_gate(key, v, types=None):
         o = out['reward'] if isinstance(out.get('reward'), dict) else {}
         br = base.get('reward') if isinstance(base.get('reward'), dict) else {}
         known = {str(x[0]) for x in list(br.get('items') or []) + list(br.get('chance') or []) if isinstance(x, list) and x}
-        ok = lambda l: l in known or (l in raw('client_items.json')['items'] and _shop_module().Shop.contents(l, 1) is not None)
+        ok = lambda l: l in known or l == JACKPOT_LOOT or (l in raw('client_items.json')['items'] and _shop_module().Shop.contents(l, 1) is not None)
         for k in EVENT_GATE_REWARD:
             if k in vr:
                 n = _int(vr[k], 0, BIG)
@@ -1037,6 +1046,15 @@ def _clean_waves(out, v, types):
         if n >= len(out['waves']) or not isinstance(value_wave, dict):
             continue
         w = out['waves'][n]
+        # a wave as stored (the world file; a shared world on import; the editor sends no groups) keeps its subgroups when they have the
+        # standard's shape (the same rows of the same aliens), and its aliens their own 'count' field: an event gate's is no total (often 1
+        # whatever its groups hold), so reading it as one cut every imported event wave down to 1 alien per group (2026-12-19 review)
+        sg = value_wave.get('groups')
+        stored = isinstance(sg, list) and len(sg) == len(w['groups']) and all(
+            isinstance(g, list) and len(g) == len(b) and all(isinstance(r, list) and len(r) == 2 and r[0] == q[0] for r, q in zip(g, b))
+            for g, b in zip(sg, w['groups']))
+        if stored:
+            w['groups'] = [[[j, _int(c, 1, 50_000_000)] for j, c in g] for g in sg]
         for i, va in enumerate(value_wave.get('alien_spawns') or []):
             if i >= len(w['alien_spawns']) or not isinstance(va, dict):
                 continue
@@ -1053,7 +1071,7 @@ def _clean_waves(out, v, types):
                 if k not in va:
                     continue
                 new_ = _int(va[k], 1 if k == 'count' else 0, NPC_MAX[k] if k in ('hp', 'shield') else 50_000_000)
-                if k == 'count':
+                if k == 'count' and not stored:
                     # the count is what the wave's subgroups spawn (wave_total). An event gate's own 'count' field is often 1 whatever its
                     # groups hold (event_gates.json: 268 of 378 aliens), so it is left alone; a Galaxy Gate's always equals the total and
                     # follows it. A save with the same total changes nothing: taking the field for the total re-split every event wave down
@@ -1878,6 +1896,26 @@ def write_upgrade_levels(client, did, wait=1.0):
     return len(out['classes'])
 
 
+DISASSEMBLY_FILE = os.path.join('BepInEx', 'openorbit', 'disassembly.json')
+
+
+def write_disassembly(client, did, settings):
+    """PLAY and saved settings: the Assembly's Disassembly tab (user report 2026-12-18; plugin Disassembly.cs) gets the server's numbers
+    (upgrades.dis_table with the world's upgrade steps and recipes and the save's settings {key: value}, defaults for missing keys): per
+    class the rows by level, the items' own parts, the world's extra items, and whether never-upgraded items are listed."""
+    if not client or not os.path.isdir(os.path.join(client, 'BepInEx')):
+        return 0
+    import settings as SET
+    import upgrades as UPG
+    std = not (did and var(did))
+    t = raw('upgrade_levels.json') if std else world_data(did, 'upgrade_levels.json')
+    recipes = (raw('recipes.json') if std else world_data(did, 'recipes.json'))['recipes']
+    get = lambda k: (settings or {}).get(k, SET.DEFAULTS[k])
+    out = UPG.dis_table(UPG.table_rows(t), recipes, extra=t.get('extra_items'), **UPG.dis_options(get))
+    _write_file(os.path.join(client, DISASSEMBLY_FILE), out)
+    return len(out['classes'])
+
+
 # ---- Reactors (plugin: ReactorVisual.cs, ReactorWindow.cs; server reactors.py)
 REACTOR_PICTURES = os.path.join('BepInEx', 'openorbit', 'reactors')
 
@@ -1945,6 +1983,12 @@ def dd_items():
     return sorted(set(deliverable_items()) | set(DD_EXTRA_ITEMS))
 
 
+def dd_reward_items():
+    """The items a H.I.T.A.C. ticket reward, a Spaceball goal box or prize box may hold: dd_items() + the euro jackpot in cents (shop.prize and
+    world.grant_loot pay it; user request 2026-12-18). Not a Fanshop product: the Fanshop sells client items."""
+    return set(dd_items()) | {JACKPOT_LOOT}
+
+
 def write_ddevent_pictures(client):
     """PLAY: the tickets, the Spaceball coin and the generator picture (panel/ui/images/ddevents) into the client's BepInEx folder for the
     plugin's window; a file is copied only when it changed -> the number copied."""
@@ -1980,7 +2024,7 @@ def dd_events(did):
 
 def _clean_dd_events(route, v):
     """A dd_events.json patch from the World Editor: a ticket's reward table, the Fanshop's product list or a drop rule -> the clean value."""
-    items = set(dd_items())
+    items, rewards = set(dd_items()), dd_reward_items()
     num = lambda x, lo, hi, cast=int: max(lo, min(hi, cast(x)))
     part = route.strip('/').split('/')
     if part[0] == 'tickets':
@@ -1988,7 +2032,7 @@ def _clean_dd_events(route, v):
             raise ValueError('rewards')
         rows = []
         for r in v['rewards']:
-            if not isinstance(r, dict) or str(r.get('loot')) not in items:
+            if not isinstance(r, dict) or str(r.get('loot')) not in rewards:
                 raise ValueError('reward item')
             lo = num(r.get('min', 1), 1, BIG)
             rows.append({'loot': str(r['loot']), 'chance': round(num(r.get('chance', 0), 0.0, 100.0, float), 4), 'min': lo,
@@ -2025,7 +2069,7 @@ def _clean_dd_events(route, v):
         r0 = num(rad[0], 0, 3000)
         rows = []
         for x in v.get('contents') or []:
-            if not isinstance(x, dict) or str(x.get('loot')) not in items:
+            if not isinstance(x, dict) or str(x.get('loot')) not in rewards:
                 raise ValueError('box item')
             lo = num(x.get('min', 1), 1, BIG)
             rows.append({'loot': str(x['loot']), 'min': lo, 'max': num(x.get('max', lo), lo, BIG),
@@ -2184,7 +2228,7 @@ def _clean_spaceball(route, v):
         return _int(v, 10, 3600)
     if part == ['spaceball', 'prizes']:
         # what the server can give, and the standard prizes (repair / jump vouchers come out of the boxes through world.grant_loot)
-        items = set(dd_items()) | {str(x[0]) for x in raw('extra_events.json')['spaceball'].get('prizes', [])}
+        items = dd_reward_items() | {str(x[0]) for x in raw('extra_events.json')['spaceball'].get('prizes', [])}
         if not isinstance(v, list) or len(v) > 60:
             raise ValueError('prizes')
         out = []

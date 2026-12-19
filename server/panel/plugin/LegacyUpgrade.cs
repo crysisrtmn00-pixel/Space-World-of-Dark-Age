@@ -212,6 +212,10 @@ static class OldUpgrade
 
     static void Adapt(string loot, RecipeAttributes a)
     {
+        // (2026-12-18) upgrade recipes only: the Disassembly tab's recipes (TargetItemRecipeModel too) get their rows from Disassembly.cs,
+        // and restoring a first-seen copy of their parts here put back stale rows after every legacy_upgrade.json write (settings saved)
+        if (loot == null || !loot.StartsWith("upgrade_", StringComparison.Ordinal))
+            return;
         if (a?.Costs == null || (applied.TryGetValue(a.Pointer, out int s) && s == version))
             return;
         applied[a.Pointer] = version;

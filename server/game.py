@@ -90,6 +90,7 @@ import bot.manager as BOT  # noqa: E402  (bot players: belgeler/BOTLAR.md)
 from legacy_protocol import legacy, parse as legacy_parse  # noqa: E402         # noqa: E402
 import legacy_protocol as LP  # noqa: E402         (gain lines over the client's 32-bit gain: split_gain in encode)
 import fit32 as FIT  # noqa: E402         (shields, hit points and storage over the client's 32-bit fields: Session.send; 2026-11-28)
+import pilot_bio as PB  # noqa: E402      (the dossier's fields and the avatar, 2026-12-18)
 
 ARGS = [a for a in sys.argv[1:] if not a.startswith('--')]
 LOG_DIR = ARGS[0] if ARGS else '.'
@@ -327,7 +328,12 @@ POPUP_MSGS = {'DisplayOfferCommand', 'HintWindowAddComand', 'HintWindowListInitC
 # only writes the data). When the data was filtered the window opened empty (H155): the data always goes, the window goes closed.
 # Season Pass the same (2026-11-14): its data used to be dropped with the pop-ups and the window opened from the menu said "The season has not
 # started"; now its data always goes, without showTips (the only thing that opens it at login) and with its layout window closed.
-POPUP_WINDOWS = {'miniclient_reward', 'seasonPass'}
+# Monthly Deluxe (VIP pack of the month) the same (live check 2026-12-19): with no_ads its MonthlyDeluxeInfoCommand was dropped at login, so
+# the client knew no running pass until a purchase or the next day: its window showed Buy instead of Claim / Extend. The info only writes
+# the data (sent mid-session it opens nothing); the data always goes, the window goes closed.
+POPUP_WINDOWS = {'miniclient_reward', 'seasonPass', 'monthly_deluxe'}
+# login messages in POPUP_MSGS that are data, not a pop-up: never dropped at login (on a map change they stay out, see login_batch)
+POPUP_DATA = {'CommandCenterDontShowInfoCommand', 'MonthlyDeluxeInfoCommand'}
 # windows that never come back open at login, whatever "no ads" is: the Season Pass (user request 2026-12-09 "сделай так что бы окно не
 # открывалась само по себе при входе в игру") and the Omega AutoTactic window (user report 2026-11-27): a layout stored with it open
 # brought it back at login, the client's own restore going through its menu item so that OmegaWindowGuard took it for the player's
@@ -346,7 +352,7 @@ def no_popups(msgs):
     drop = PAYMENT_POPUPS | (POPUP_MSGS if popups else set())
     out = []
     for n, f in msgs:
-        if n in drop and n != 'CommandCenterDontShowInfoCommand':
+        if n in drop and n not in POPUP_DATA:
             continue
         if n == 'UILayoutCommand':
             for bar in f.get('featureBars', []):
@@ -704,9 +710,13 @@ class Session:
         another player's card on the friend server (contacts, group, chat menu: from their record)."""
         o = TP.find(uid=uid) if uid and uid != self.profile.user_id else None
         p = o.profile if o is not None else self.profile
-        bio = p.d.get('pilot_bio', {})
+        bio = PB.for_client(p.d.get('pilot_bio') or {})     # the dossier's fields as the client shows them (pilot_bio.py: age for today)
+        if not p.d.get('pilot_bio') and p is not self.profile and PB.is_bot(p.user_id):
+            bio = PB.bot_bio(p.user_id, self.shop.lang)         # a bot's own plausible country, city, age ... (the same every time)
         if p is self.profile:
             self.play_time()
+        else:
+            bio = PB.shown(bio)                                 # another pilot's texts as typed: no TextMeshPro tags (pilot_bio.shown)
         k = KL.clan_of(p) or {}                                       # shared clan (clan.py)
         order = KL.ranking() if k else []
         rank = {'rank': p.d['pilot'].get('dailyRank', 1),            # the rank on the pilot card (number)
@@ -907,6 +917,9 @@ class Session:
         if now >= self.cal_next:
             self.cal_next = now + 30.0
             self.season.tick(now)                      # Season Pass: day, week, season change
+            day = self.reward.day_tick(now)            # Monthly Deluxe: the window's new day after midnight (daily_rewards.py)
+            if day:
+                self.send(day, 'Monthly Deluxe: new day')
             cur = CAL.active(now)
             if cur != self.cal_sent:
                 items = self.profile.event_window_items()
@@ -1095,8 +1108,8 @@ class Session:
     def on_packet(self, name, mid, f, err):
         if name == 'LoginRequest':
             P.secrets_of(f, self.secrets)
-        if name not in UNLOGGED:
-            log('<- %s(%s) %s%s' % (name, mid, P.fmt(P.redact(f, self.secrets), 300), ' [ERROR %s]' % err if err else ''))
+        if name not in UNLOGGED:                   # the dossier's personal fields hidden (pilot_bio.log_fields)
+            log('<- %s(%s) %s%s' % (name, mid, P.fmt(P.redact(PB.log_fields(name, f), self.secrets), 300), ' [ERROR %s]' % err if err else ''))
         w = self.world
         if self.profile is None and name not in ('VersionRequest', 'LoginRequest', 'KeepAlive'):
             return                               # friend server: the player becomes known at login (bind_login)
@@ -1313,10 +1326,11 @@ class Session:
             # an id not in the record (another player on the friend server): the card in the record becomes the template, the fields from their profile
             self.send(self.pilot_bio(TEMPLATE.response(name, f) or TEMPLATE.response(name, {}) or [], int(f.get('userId') or 0)), 'pilot card')
         elif name == 'InternalPilotBioUpdateRequest':
+            # the edit window's Save: the dossier fields (the plugin shows the rows the 1.1.120 prefab hides; pilot_bio.py) trimmed, the
+            # client's "nothing chosen" rows ('---', '----') dropped, the age worked out from the date of birth; status text and avatar kept
             with self.profile.lock:
-                old = self.profile.d.get('pilot_bio', {})
-                self.profile.d['pilot_bio'] = dict({k: v for k, v in f.items() if k not in ('_', 'userId')},
-                                             **({'statusMessage': old['statusMessage']} if 'statusMessage' in old else {}))
+                self.profile.d['pilot_bio'] = PB.clean({k: v for k, v in f.items() if k not in ('_', 'userId')},
+                                                       self.profile.d.get('pilot_bio', {}))
                 self.profile.dirty = True
             self.send([('InternalPilotBioUpdateResultsCommand', {'success': True, 'baseStackCommand': None})], 'pilot card: record')
         elif name == 'InternalPilotBioUpdateStatusRequest':          # status text on the pilot card (Ö1; UIPilotSheetSystem)
@@ -1465,7 +1479,7 @@ class Session:
                     if CONTROL:
                         CTL.TRACE.add('<-', name, f)
                     if err:
-                        log('<- %s(%s) %s [ERROR %s]: not handled' % (name, mid, P.fmt(P.redact(f, self.secrets), 300), err))
+                        log('<- %s(%s) %s [ERROR %s]: not handled' % (name, mid, P.fmt(P.redact(PB.log_fields(name, f), self.secrets), 300), err))
                         continue                  # half-read fields (a damaged packet) must not drive a purchase, a jump ...
                     with self.packet_lock:
                         try:                      # one request's error must not bring down the session: the stack trace to the log, the client stays connected

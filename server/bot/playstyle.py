@@ -364,19 +364,101 @@ def around_clock():
         return False
 
 
+HOURS_MIN, HOURS_MAX = 0.5, 24.0      # the daily play time the panel can set for one bot (Bot editor > Personality); 24 = around the clock
+
+
+def set_hours(pl):
+    """The daily play time (hours) set in the panel for this bot (play profile 'hours'), or None: automatic."""
+    v = pl.get('hours') if isinstance(pl, dict) else None
+    return min(HOURS_MAX, float(v)) if isinstance(v, (int, float)) and not isinstance(v, bool) and v > 0 else None
+
+
+def day_hours(name, pl):
+    """Daily play time in hours: the panel's per-bot value (user request 2026-12-18), otherwise at least 14-16 hours (user request
+    2026-11-19: the bots were online ~8 h a day and levelled slowly), stable per bot (from its name), a devoted pilot's own figure if
+    higher. The bot editor shows this figure: it used to show the profile's raw 'daily_h' (2.5-11 h), which the 14-16 h floor always
+    overrode (bot no 3 of the user's pack: "4.1 h at most" shown, 14.4 h played)."""
+    v = set_hours(pl)
+    if v is not None:
+        return v
+    floor = 14.0 + 2.0 * (zlib.crc32(('daily|%s' % name).encode()) % 1000) / 999.0
+    return max(float(pl.get('daily_h') or 0), floor)
+
+
 def daily_hours(bot):
-    """Daily play time: at least 14-16 hours (user request 2026-11-19: the bots were online ~8 h a day and levelled slowly); stable per
-    bot (from its name), a devoted pilot's own figure if higher."""
-    import zlib
-    floor = 14.0 + 2.0 * (zlib.crc32(('daily|%s' % bot.name).encode()) % 1000) / 999.0
-    return max(float(profile(bot).get('daily_h') or 0), floor)
+    return day_hours(bot.name, profile(bot))
+
+
+def nonstop(bot):
+    """Plays around the clock: 24 hours set in the panel, or the player's Auto Mode runs (around_clock) and the panel set no daily time for
+    this bot (a time set for one bot is kept while Auto Mode runs)."""
+    v = set_hours(profile(bot))
+    return v >= HOURS_MAX if v is not None else around_clock()
+
+
+def window(p, pl):
+    """(start hour, length in hours) of the daily stretch, in this computer's local time, in which a bot with a daily time set in the panel
+    plays: its play habit's busiest hours (personality.HABITS, in its time zone, with its personal shift), the set time + 1 hour long
+    (slack to log in); the middle of equally busy stretches. None: no time set, or 24 hours. Without it the habit hardly mattered: a
+    simulated evening player with a 4-hour day logged in whenever its day's hours freed up, at night as often as in the evening."""
+    h = set_hours(pl)
+    if h is None or h >= HOURS_MAX:
+        return None
+    from . import personality as PS
+    n = min(24, int(math.ceil(h)) + 1)
+    table = [PS.online_tendency(p, x + (pl.get('shift') or 0)) for x in range(24)]
+    sums = [sum(table[(s + i) % 24] for i in range(n)) for s in range(24)]
+    top = max(sums)
+    best = [s for s in range(24) if sums[s] >= top - 1e-9]
+    s = next((x for x in best if (x - 1) % 24 not in best), best[0])      # a run of equal stretches, also one across midnight
+    run = [s]
+    while (run[-1] + 1) % 24 in best and len(run) < len(best):
+        run.append((run[-1] + 1) % 24)
+    return run[len(run) // 2], n
+
+
+def stretch(bot, now):
+    """(start, end) moments of the bot's play stretch (window) that is running at `now`, otherwise the next one; None without one."""
+    w = window(bot.k['personality'], profile(bot))
+    if w is None:
+        return None
+    s, n = w
+    lt = time.localtime(now)
+    a = now - (lt.tm_hour * 3600 + lt.tm_min * 60 + lt.tm_sec) + s * 3600
+    if a > now and a - 86400 + n * 3600 > now:
+        a -= 86400                                         # yesterday's stretch runs on past midnight
+    elif a + n * 3600 <= now:
+        a += 86400                                         # today's is over: tomorrow's
+    return a, a + n * 3600
+
+
+def stretch_left(bot, now):
+    """Seconds a bot with a daily time set in the panel may still play now: 0 outside its stretch, otherwise the set hours minus what it
+    played since the stretch began, and never past its end. None: no time set (automatic), or around the clock."""
+    ws = stretch(bot, now)
+    if ws is None:
+        return None
+    a, e = ws
+    if not a <= now < e:
+        return 0.0
+    st = state(bot)
+    st['days'] = days = [d for d in st.get('days', []) if d[0] > now - 86400]
+    played = sum(max(0.0, min(d[0], now) - max(d[0] - d[1], a)) for d in days)
+    if bot.online and st.get('login'):
+        played += max(0.0, now - max(st['login'], a))
+    return max(0.0, min(set_hours(profile(bot)) * 3600 - played, e - now))
 
 
 def cap_session(bot, now, end):
-    """The planned session end, cut to what is left of the pilot's daily play time (a little over is human); no cap while the player's
-    Auto Mode runs."""
-    if around_clock():
+    """The planned session end, cut to what is left of the pilot's daily play time (a little over is human); no cap while it plays around
+    the clock. A daily time set in the panel is kept exactly: inside its stretch, never longer than the set hours."""
+    if nonstop(bot):
         return max(end, now + 6 * 3600)
+    left = stretch_left(bot, now)
+    if left is not None:
+        # the rest of the set time in one go: cut to the habit's session length (min(end, ...)) a long set time came in several
+        # sessions with 15-120 min breaks between them and fell short (review 2026-12-19: 16 h set, 10.5-14 h played in 3-7 sessions)
+        return now + max(60.0, left)
     return min(end, now + max(900.0, daily_left(bot, now) * bot.r.uniform(1.0, 1.25)))
 
 
@@ -389,9 +471,13 @@ def session_factor(bot):
 
 def online_factor(bot, now):
     """Login tendency multiplier: weekday/weekend habit, how often they log in, motivation; 0 during a break. While the player's Auto
-    Mode runs, everyone logs in (no break, no daily limit)."""
-    if around_clock():
+    Mode runs, everyone logs in (no break, no daily limit). A daily time set in the panel: in soon after its stretch starts, never outside
+    it or once the set hours are played (no break either)."""
+    if nonstop(bot):
         return 100.0
+    left = stretch_left(bot, now)
+    if left is not None:
+        return 100.0 if left >= 60 else 0.0
     pl, st = profile(bot), state(bot)
     if now < st.get('brk', 0):
         return 0.0

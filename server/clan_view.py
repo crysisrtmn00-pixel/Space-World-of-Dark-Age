@@ -57,7 +57,7 @@ def stations(k, profile, now):
         if a.get('state') not in ('built', 'building') or a.get('owner') == 'rival' or a.get('clan') != k.get('id'):
             continue
         df, info = a.get('deflector') or {}, names.get(str(aid)) or {}
-        out.append({'name': info.get('name', aid), 'map': H.name(info['map']) if info.get('map') else '', 'built': a['state'] == 'built',
+        out.append({'name': info.get('name', aid), 'map': H.label(info['map']) if info.get('map') else '', 'built': a['state'] == 'built',
                     'build_left': max(0, int(a.get('build_end', 0) - now)) if a['state'] == 'building' else 0,
                     'deflector': bool(df.get('on')), 'deflector_sec': int(df.get('sec', 0)), 'deflector_down': max(0, int(df.get('closed_until', 0) - now)),
                     'modules': len(a.get('slots') or {}), 'held': int(now - a['founded']) if a['state'] == 'built' and a.get('founded') else 0,
@@ -97,7 +97,9 @@ def _others(k, every):
     return out
 
 
-def summarize(every, bot_names, profile=None, member_max=None):
+def summarize(every, bot_names, profile=None, member_max=None, only_mine=False, map_names=None):
+    """only_mine: the player's own clan alone (the plugin's window; panel_channel /clans?mine=1); map_names: the world's custom map names
+    {id: name} for map_links.label where the process has no OO_WORLD (the panel)."""
     import map_links as H
     every = {str(cid): k for cid, k in (every or {}).items()}
     names = set(bot_names or ())
@@ -110,8 +112,10 @@ def summarize(every, bot_names, profile=None, member_max=None):
     out = []
     for cid, k in every.items():
         members = k.get('members') or {}
-        bot = sum(1 for a in members if a in names)
         mine = bool(me) and me in members
+        if only_mine and not mine:
+            continue
+        bot = sum(1 for a in members if a in names)
         if not bot and not mine:
             continue
         s = k.get('cbs') or {}
@@ -125,7 +129,7 @@ def summarize(every, bot_names, profile=None, member_max=None):
                            'rank_id': int(m.get('rank') or 0) if r else 0,
                            'level': m.get('level'), 'ep': m.get('ep', 0), 'honor': m.get('honor', 0), 'points': m.get('points', 0),
                            'joined': m.get('joined'), 'company': m.get('company'), 'bot': key in names, 'me': key == me,
-                           'map': H.name(m['map']) if m.get('map') else '', 'order': -1 if key == k.get('leader') else order.get(m.get('rank'), 99)})
+                           'map': H.label(m['map'], map_names) if m.get('map') else '', 'order': -1 if key == k.get('leader') else order.get(m.get('rank'), 99)})
         people.sort(key=lambda x: (x['order'], -(x['points'] or 0), x['name'].lower()))
         stats = k.get('cbs_stats') or {}
         out.append({'id': k.get('id'), 'name': k.get('name', ''), 'tag': k.get('tag', ''), 'logo': k.get('logo'), 'company': k.get('company', 0),
@@ -166,7 +170,7 @@ def summarize(every, bot_names, profile=None, member_max=None):
                     'stations': stations(k, profile, now),
                     'station_stats': {'all': stats.get('all', 0), 'max_count': stats.get('max_count', 0), 'demolished': stats.get('demolished', 0),
                                       'longest_sec': stats.get('longest_sec', 0)},
-                    'station_log': [{'date': x.get('date'), 'type': x.get('type', ''), 'station': x.get('stationName', ''), 'map': x.get('mapName', ''),
+                    'station_log': [{'date': x.get('date'), 'type': x.get('type', ''), 'station': x.get('stationName', ''), 'map': H.label(x['mapName']) if str(x.get('mapName', '')).isdigit() else x.get('mapName', ''),
                                      'user': x.get('userName', ''), 'opponent': x.get('opponentClanName', '')} for x in (k.get('cbs_log') or [])[:40]],
                     'seen_stations': [station_name(a) for a, x in (s.get('seen') or {}).items() if x == 'built'],
                     'race': station_name(s['target']) if s.get('target') else None, 'plan': s.get('plan') or []})

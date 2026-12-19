@@ -1960,7 +1960,7 @@ class Cbs:
 
     def note(self, aid, kind, **values):
         a = ASTEROIDS[aid]
-        e = dict(type=kind, date=stamp(), stationId=aid, stationName=a['name'], mapName=H.name(a['map']),
+        e = dict(type=kind, date=stamp(), stationId=aid, stationName=a['name'], mapName=H.label(a['map']),
                  userName=values.pop('userName', ''), opponentClanName=values.pop('opponentClanName', ''),
                  buildSeconds=int(values.pop('buildSeconds', 0)), values=json.dumps(values) if values else '{}')
         b = self.ast(aid)
@@ -1988,7 +1988,7 @@ class Cbs:
                             deflectorDownTime=max(0, int(df.get('closed_until', 0) - time.time())),
                             damageBonus=float(self.booster_pct(aid, 'damage')), defStatus=bool(df.get('on')),
                             hasDeflectorModul=has_def, deflectorIsActive=bool(df.get('on')), deflectorTime=int(df.get('sec', 0)),
-                            allModuleCount=len(a['slots']), mapName=H.name(ASTEROIDS[aid]['map']), buildCompleted=a['state'] == 'built',
+                            allModuleCount=len(a['slots']), mapName=H.label(ASTEROIDS[aid]['map']), buildCompleted=a['state'] == 'built',
                             maxAmountOfModule=SLOTS, honourBonus=float(self.booster_pct(aid, 'honor')), stationId=aid))
         longest = max(ist.get('longest_sec', 0), max([int(time.time() - a.get('founded', time.time())) for a in self.asteroids.values()
                                                      if a.get('state') == 'built' and self.mine(a)] or [0]))
