@@ -79,6 +79,7 @@ HEAL_BEAM = 101                          # AbilityEffectActivationCommand.select
 MINE_UID = [158600000]
 BEACON_ASSET = {HP_BEACON: 71, COMBAT_BEACON: 72}   # AssetTypeModule PET_HP_BEACON / PET_COMBAT_BEACON -> "pet_beacon" (green / red tower; live 2026-11-05)                  # ids of Mega Mine objects on the map (CBS assets 157000000, P.E.T.s 160000000)
 START_MAPS = ('1-1', '2-1', '3-1')       # G-KK1 is not selectable (client msg_pet_kamikaze-gear_not_on_start_maps)
+FUEL_ITEM = 'resource_pet-fuel'            # the store's fuel reserve (refill)
 FUEL_WARN = 0.1                          # when fuel drops to 10% of the maximum, msg_pet_running_out_of_fuel (the ratio is an adaptation)
 FOLLOW_AHEAD = 1.0                       # while following, how many seconds behind the ship's future position to stay (follow)
 # the client's PetRequest.PetRequestType enum
@@ -656,6 +657,20 @@ class Pet:
     def fuel_msg(self):
         return ('PetFuelUpdateCommand', dict(petFuelNow=int(self.d['fuel']), petFuelMax=PET['max_fuel']))
 
+    def refill(self):
+        """Fuel won while the tank was full waits in the store (shop._reward: pass, quest and box rewards; it used to be lost): it tops the
+        tank up as fuel is used -> True if fuel was moved."""
+        if not self.owned or self.d['fuel'] >= PET['max_fuel']:
+            return False
+        add = min(PET['max_fuel'] - int(self.d['fuel']), int(self.p.resource(FUEL_ITEM) or 0))
+        if add <= 0:
+            return False
+        with self.p.lock:
+            self.d['fuel'] += add
+            self.p.dirty = True
+        self.p.add_resource(FUEL_ITEM, -add)
+        return True
+
     def repair_button(self):
         return ('PetUIRepairButtonCommand', dict(enabled=self.owned and self.d['destroyed'], repairCosts=self.repair_cost()))
 
@@ -832,6 +847,8 @@ class Pet:
         if self.d['destroyed']:
             self.send([self.repair_button(), legacy('0|A|STM|msg_pet_is_dead')])
             return
+        if self.d['fuel'] <= 0 and self.refill():
+            self.send([self.fuel_msg(), self.init_msg()])           # the reserve filled an empty tank: the window may launch again
         if self.d['fuel'] <= 0:
             self.send([legacy('0|A|STM|msg_pet_no_fuel_to_launch'), self.init_msg()])
             return
@@ -1297,6 +1314,8 @@ class Pet:
             # fandom Extra: the cloak hides "your ship (including any drones or P.E.T.)"); the client takes 0|n|INV for the P.E.T. unit too
             self.cloak_sent = hidden
             self.send([legacy('0|n|INV|%d|%d' % (self.pid, 1 if hidden else 0))])
+        if self.d['fuel'] < PET['max_fuel']:
+            self.refill()                                            # the store's reserve tops the tank up (rewards won with a full tank)
         if self.d['fuel'] <= 0:
             self.deactivate(msg='msg_pet_out_of_fuel')
             return
@@ -1833,9 +1852,12 @@ class Pet:
         self.relaunch = False
         self.deactivate()
 
-    def gain_xp(self, ep):
-        """5% of the EP the player earns (wiki). It does not earn while inactive. On a level-up the look and slots change."""
-        if not self.active or ep <= 0:
+    def gain_xp(self, ep, docked=False):
+        """5% of the EP the player earns (wiki). It does not earn while inactive. On a level-up the look and slots change.
+        docked: earned also while it is not launched (a gate closed at once with a token: the run's kills and the completion EP are paid
+        without a played run, user report 2026-12-19 "если закрыть моментально порт то пет не получает опыт"); then only the window's
+        level / EP lines go (no status: the unit is not in space; its launch sends the new level and look)."""
+        if not self.owned or ep <= 0 or not (self.active or docked):
             return []
         add = int(ep * PET['ep_share'] * (1 + self.p.mods().get('pet_ep', 0)) * SET.multiplier('pet_ep'))     # P-EP booster; panel
         if not add:
@@ -1849,9 +1871,11 @@ class Pet:
             self.p.dirty = True
         msgs = [('PetExperiencePointsUpdateCommand', dict(currentExperiencePoints=d['ep'], maxExperiencePoints=self.next_xp()))]
         if d['level'] > old:
-            self.look = self.ship_type()
             msgs += [('PetLevelUpdateCommand', dict(petLevel=d['level'], petExperiencePointsUntilNextLevel=self.next_xp(),
-                                                    designId=self.ship_type(), expansionStage=1)), self.status_msg()]
+                                                    designId=self.ship_type(), expansionStage=1))]
+            if self.active:
+                self.look = self.ship_type()
+                msgs.append(self.status_msg())
             self.log('   P.E.T. leveled up: %d' % d['level'])
             self.p.ach('pet_level', value=d['level'])
         return msgs

@@ -3,7 +3,6 @@ was dumb you didn't have any indicator at all. Which level you are at, how long 
 
 The game's own bars show the ship abilities, technologies, CPUs and the P.E.T.'s gears with their timers; these have no indicator at all:
   Asmodeus Fervor   tier 1-5 (of the laser's tiers) and its bonus, until the next kill must come (lasers.Fervor: first_sec / next_sec)
-  IDB-125           the damage ramp x1 .. x6 of the next hit, until it resets (reset_sec after the last hit)
   company bonuses   Spaceball day winner, Team Deathmatch winner, Capture the Beacon hour winner: until they end
   status effects    on the hero: slowed, frozen, accuracy loss, weakness, poison, infection, invulnerable, speed limit / boost ...: until they end
 Once a second (World.buffs_tick) the hero's list goes to the plugin (BuffPanel.cs) when it changes (an entry, a level, an end moved by more
@@ -18,8 +17,6 @@ TAG = '0|OO|BUFFS|'
 TEXT = {           # name, in the client's language (en when missing)
     'fervor': {'en': 'Asmodeus Fervor', 'ru': 'Пыл Asmodeus', 'tr': 'Asmodeus Coşkusu', 'de': 'Asmodeus-Eifer', 'es': 'Fervor de Asmodeus',
                'fr': "Ferveur d'Asmodeus", 'pl': 'Zapał Asmodeusa', 'pt': 'Fervor de Asmodeus'},
-    'ramp': {'en': 'IDB-125 ramp', 'ru': 'Разгон IDB-125', 'tr': 'IDB-125 artışı', 'de': 'IDB-125-Steigerung', 'es': 'Aumento IDB-125',
-             'fr': 'Montée IDB-125', 'pl': 'Narastanie IDB-125', 'pt': 'Aumento IDB-125'},
     'spaceball': {'en': 'Spaceball winner bonus', 'ru': 'Бонус победы в Spaceball', 'tr': 'Spaceball zafer bonusu', 'de': 'Spaceball-Siegerbonus',
                   'es': 'Bonus de ganador de Spaceball', 'fr': 'Bonus de victoire Spaceball', 'pl': 'Bonus zwycięzcy Spaceball',
                   'pt': 'Bônus de vencedor do Spaceball'},
@@ -75,15 +72,6 @@ def collect(w, now=None):
         loot = next((l for l in ship if 'anger' in LASERS.LS.get(l, {})), '')
         out.append(dict(k='fervor', loot=loot, n=name('fervor', lang), l='%d/%d · +%d%%' % (lv, len(cfg['tier']), round(sum(cfg['tier'][:lv]) * 100)),
                         t=w.anger.until - now, c=GOOD))
-    import world as WD
-    for a, row in WD.ITEMS['laser_ammo'].items():                # IDB-125 ramp (whatever ammo is selected: it keeps its ramp for reset_sec)
-        r = row.get('ramp')
-        if not r or w.ramp[0] <= 1.0:
-            continue
-        left = r['reset_sec'] - (now - w.ramp[1])
-        if left > 0:
-            out.append(dict(k='ramp', loot=a, n=name('ramp', lang), l='x%.2f / x%g' % (w.ramp[0], r['maximum']), t=left, c=GOOD))
-        break
     d = w.p.d
     for key, until in (('spaceball', (d.get('spaceball') or {}).get('bonus_until', 0)), ('tdm', (d.get('tdm') or {}).get('bonus_until', 0))):
         if until > now:

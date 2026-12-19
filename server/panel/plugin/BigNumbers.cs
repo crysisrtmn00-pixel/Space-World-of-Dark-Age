@@ -15,7 +15,8 @@
 //      it sends such a line whole instead of cut into several (legacy_protocol.split_gain).
 // Everything else that shows these values draws bars (selected ships, battle station modules, group members): the ratio is right already.
 //   B7 (2026-12-12) the Target window (TargetWindow.cs) asks for the selected unit's real shield and nano hull ('target.shield',
-//      'target.nano': fit32 names the hero's selected unit 'target').
+//      'target.nano': fit32 names the hero's selected unit 'target'). (2026-12-19) Its kill rewards come as "0|OO|LOOT|..." lines
+//      (server/target_rewards.py), handed to it here; the "*" reset forgets them too.
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -102,6 +103,11 @@ static class BigNumbers
             BuffPanel.Take(text.Substring(BUFFS.Length));          // the buff timers (BuffPanel.cs; server/buff_panel.py)
             return false;
         }
+        if (text != null && text.StartsWith(TargetWindow.LOOT_TAG, StringComparison.Ordinal))
+        {
+            TargetWindow.TakeLoot(text.Substring(TargetWindow.LOOT_TAG.Length));   // the Target window's kill rewards (server/target_rewards.py)
+            return false;
+        }
         if (text != null && text.StartsWith(AstralBounty.TAG, StringComparison.Ordinal))
         {
             AstralBounty.Take(text.Substring(AstralBounty.TAG.Length));   // the Astral BOUNTY tab (AstralBounty.cs; server/astral.py preview_line)
@@ -130,6 +136,7 @@ static class BigNumbers
             {
                 big.Clear();
                 Tell();
+                TargetWindow.ForgetLoot();                          // (2026-12-19) a login / map change: the kill rewards of the last map go
             }
             else
                 big.Remove(key);

@@ -273,6 +273,7 @@ public class GateTokens : MonoBehaviour
             float pitch = Box(box);
             Shift(v, pitch);
             Row(v, box, pitch);
+            GateFit.Apply(v);                                  // texts that fit (before Place: it measures the two client buttons)
             if (Time.unscaledTime >= next)
             {
                 next = Time.unscaledTime + 0.25f;
@@ -554,6 +555,7 @@ public class GateTokens : MonoBehaviour
         rt.pivot = new Vector2(0.5f, 0.5f);
         rt.sizeDelta = new Vector2(wW / sx, hW / sy);
         rt.position = new Vector3((a.r + j.l) / 2, (a.b + a.t) / 2, lr.position.z);
+        GateFit.Label(rt, "_buyLivesText", true);                   // its text (a copy of Buy lives') as big as the button, wrapped (GateFit)
         rt.gameObject.SetActive(v.LivesBtnButton.gameObject.activeInHierarchy || v.JumpBtnButton.gameObject.activeInHierarchy);
     }
 
@@ -577,15 +579,10 @@ public class GateTokens : MonoBehaviour
         var label = rt.GetComponentInChildren<TextMeshProUGUI>(true);
         if (label != null)
         {
-            string want = Text("button") + "\n<size=80%>" + second + "</size>";
+            // wrapped and auto-sized by GateFit.Label (no-wrap shrank "(сначала пройдите сами)" to 6 pt, user 2026-12-19)
+            string want = Text("button") + "\n<size=90%>" + second + "</size>";
             if (label.text != want)
-            {
-                label.enableWordWrapping = false;
-                label.enableAutoSizing = true;
-                label.fontSizeMax = Math.Max(label.fontSizeMax, label.fontSize);
-                label.fontSizeMin = Math.Min(label.fontSizeMin, label.fontSize * 0.55f);
                 label.text = want;
-            }
         }
     }
 }

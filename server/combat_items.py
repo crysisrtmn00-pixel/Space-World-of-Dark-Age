@@ -203,6 +203,21 @@ def _first(p, key):
     return next((l for l, v in EX.props(p, key)), None)
 
 
+def pvp_portal_lock(map_id, target, since, now=None):
+    """PvP portal lock (Game Setting pvp_portal_lock, user request 2026-12-19): on a war map (4-X) a ship hit by a player or a bot (a player
+    also when firing at one) cannot jump through a portal (or with a jump CPU) until that many seconds pass without such a hit. 4-5's portals
+    to the pirate maps stay open under fire (user report 2026-11-07; DarkOrbit Reloaded wiki 4-5). target: the portal's map (None: a jump
+    CPU). since: the last PvP hit. -> seconds left (0: free)."""
+    if not since or not H.map_class(map_id).startswith('4-'):
+        return 0.0
+    if target is not None and H.name(map_id) == '4-5' and H.name(target).startswith('5-'):
+        return 0.0
+    sec = SET.get('pvp_portal_lock') or 0
+    if sec <= 0:
+        return 0.0
+    return max(0.0, since + sec - (now or time.time()))
+
+
 def jump_loot(p):
     """The fitted jump CPU: the first with uses left (else the first, for the "no uses" message)."""
     cpus = [l for l, v in EX.props(p, 'jump') if 'right' in EX.X[l]]
@@ -1384,6 +1399,9 @@ class Items:
         w = self.w
         if now - w.last_combat < S['jump_cpu']['combat_sec']:
             self.send([stm('jump_cpu_failed_attack3')])          # "5 s after combat with an alien" (savas_sn)
+            return False
+        if pvp_portal_lock(w.map_id, None, max(w.last_pvp, getattr(w, "pvp_hit", 0)), now):
+            self.send([stm('jumpgate_failed_pvp_map')])          # a war map (4-X) under PvP fire: the portal lock holds the CPU too (2026-12-19)
             return False
         if w.radiation_since is not None:                      # forum 127075: no jumping in a radiation zone
             self.send([stm('jump_cpu_failed_map')])

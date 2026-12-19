@@ -189,9 +189,15 @@ class Spaceball:
     def bots(self, w, n, now):
         """The bot pilots near the ball shoot it now and then (they push it to their own portal: the most damage leads it)."""
         bx, by = n.mover.pos(now)
+        from bot import ship as SH
+        war = SH.war_priority(w)              # enemy bots before the ball (Game Setting bot_pvp above Rarely, user request 2026-12-19)
         for b in list(w.npcs.values()):
             if b.bot is None or not b.alive or b.target is not None and b.target != n.id:
                 continue
+            if war and b.target is None:
+                e = w.npcs.get(b.__dict__.get('prio_enemy'))
+                if e is not None and e.alive:
+                    continue                  # its last look found an enemy bot: that one first (ship.enemy_bot_first)
             x, y = b.mover.pos(now)
             if math.hypot(x - bx, y - by) <= D['bot_range'] and random.random() < D['bot_chance']:
                 b.target = n.id

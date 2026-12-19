@@ -46,7 +46,7 @@
 - **Clan window**: a new clan window fully replaces the old one (see Clans).
   - 28 November: its numbers are grouped with dots (8.909.134.402), and "Members" shows the panel's clan size ("50 / 300"; it always said "/ 50").
 - **Buff timers**: a small panel at the top left, under the menu bars, lists the buffs the game shows no timer for, each with its level and the time left, counted down every quarter second.
-  - Buffs: Asmodeus Fervor ("3/5 · +48%"), the IDB-125 ramp ("x2.44 / x6"), and the Spaceball, Team Deathmatch and Capture the Beacon winner bonuses.
+  - Buffs: Asmodeus Fervor ("3/5 · +48%"), and the Spaceball, Team Deathmatch and Capture the Beacon winner bonuses.
   - Effects on the ship: slowed −30%, frozen, accuracy loss, weakness −15%, poison, infection, invulnerable, speed limit or boost.
   - Good ones are green, bad ones red. The panel shows only while there is a buff, can be dragged with the mouse and keeps its place; open windows are drawn over it.
   - Panel: Interface > Buff timers.
@@ -111,7 +111,7 @@
 - **Pilot profile in the dossier** (18 December): the game's edit-profile window shows its date of birth, gender, country, city, interests and contact rows again and saves them; the pilot dossier shows them, with the age counted from the date of birth. The same fields are on the save card in the panel ("Pilot profile"), also while the game runs. Bots have their own country, city, age and interests.
 - **Avatars up to 4096 × 4096** (18 December): Browse in the game's edit-profile window and "Pilot profile" on the panel's save card take a picture up to 4096 × 4096 pixels and 10 MB (PNG or JPG in the game; also GIF, WebP and BMP in the panel). The original is kept with the save; a copy cut to the dossier's frame shows in the dossier, chat and mail.
 - **Address a pilot from the chat** (18 December): click a pilot's name in a chat message and "Name, " is added to the end of the chat input (only once), the input gets the focus and the cursor jumps to the end, so you can write to that bot straight away; clicking the avatar still opens the player menu and copies the name.
-
+- **Kill rewards in the Target window** (19 December): under the bars of the Target window you now see what destroying the selected alien gives you: credits, uridium, experience and honor with the game's own icons, the real amounts for your pilot (the active world's alien data, your boosters, formation, skills, event and panel multipliers and your share in a group). For an enemy pilot you see the experience and honor, for one of your own company the penalty in red. Switch: Game settings › Interface › Kill rewards in the Target window.
 
 ### New content
 
@@ -230,6 +230,10 @@
   - **Already shown before:** repair bot, Solace, Aegis / Hammerclaw repairs, Backup Shield, Battle Repair Bot, instant repair, P.E.T. repair, mimesis chest, LoW and Sector Control repairs.
   - The shield's own refill over time (and Diamond's) shows no number, as in the game.
 - **Mines and the nano hull** (4 December): ACM-01, DDM-01, IM-01 and Curcubitor's mine take the hull part of their damage from the nano hull first, then from HP, like every other damage. ACM-01 and IM-01 still never destroy a ship on their own.
+- **Portal lock in PvP** (19 December): on the war maps 4-1 to 4-5 a ship hit by a player or a bot cannot jump through a portal or with a jump CPU until 15 s pass without such a hit. Bots under fire no longer escape through the portal: they fight back or flee on the map. The 4-5 portals to the pirate maps stay open. The time is the new Game Setting 'Portal lock after PvP damage' (0 = off). A bot under the lock also does not start a gate, mode or match run that would take it off the map.
+- **Erebus in the Upgrade tab** (19 December): the Erebus rocket launcher now appears in the Assembly window's Upgrade tab with its own upgrade class (22,000 uridium x level, +1.5% rocket damage per level up to level 30, applied in battle), and the SG3N-A03 shield generator can be upgraded together with SG3N-A01/A02. Midas cannons and MR-A breakers were already upgradable and appear in the tab once owned.
+- **Fire follows the clicked alien** (19 December): while your lasers fire at an alien, a click on another alien moves the fire to it at once, and for 4 s after a kill a click on the next alien starts the fire, with no Ctrl. Game Settings > Combat and aliens: Fire moves to the clicked alien (on) and Fire on the next alien after a kill (4 s, 0 = off). Players, bots and your own company still need Ctrl.
+- **IDB-125: a flat x15** (19 December): IDB-125 now deals x15 laser damage on every shot, against aliens and players, from the first shot. The old ramp (x1 rising to x6, back to x1 after 3 s) is gone. The ramp used to override the World Editor's damage, so the world's x15 never applied, and the item text read "x15, rises to x6, resets to x15". The game and the panel now show "Laser damage x15 on every shot". Bots fire the IDB-125 they win in gates at players and at aliens that take long to kill.
 
 ### Economy
 
@@ -290,6 +294,10 @@
   - A uridium tax of 0–5% next to the credit tax.
   - Payouts in uridium with a 20% fee; credit payouts keep their 10% fee.
 - **Clan and group size** (28 November): the settings **Clan members** (5–300) and **Group members** (2–32) set the most players in one clan (the game's value: 50) and in one group (the game's value: 8). The clan size counts for your clan, rival and bot clans; lowering it removes nobody, a full clan just takes no new members. The game's group window grows with every member. The clan window and the panel's Bots > Clans tab show "members / size".
+- **Clan bonus and clan upgrade points** (19 December): the clan window has a new BONUS tab. Four clan bonuses (shield, experience, honor, hull) go up 1 % per level to 10 % and are bought with the clan's uridium and clan upgrade points; every member gets them, bots too. The clan earns upgrade points from uridium donations and the uridium tax (1 point per 10 U), from its members' play (1 point per 1,000 EP) and from its battle stations (1 point per minute each).
+- **Clan events** (19 December): the clan window has a new EVENT tab. Activating Demaner Escort (25,000 clan points) or Pirate Raid (5,000,000 uridium + 100,000 clan points) opens a portal next to your home base on your company's X-1; fly in and the event starts at once on its own map. Pirate Raid sends 4 waves of 40 pirates and then the 3 Stingers, Demaner Escort has 3 freighters with 12 escorts, all at full strength and with no invulnerable shield, for one pilot or a whole clan. Up to 50 clan members can be inside, and online clan bots join and fight beside you.
+- **Clan events: 5 tries** (19 December): if you are destroyed during a clan event it is not lost: you have 5 tries and the event goes on from where it stopped (wave, destroyed freighters, the enemies left); the Demaner timer keeps running. Leaving the map or logging out keeps it waiting too, for up to 24 hours: a run nobody enters for a day is over and can be activated again. A bot destroyed inside comes back after its repair.
+- **Clan event rewards for everyone** (19 December): a completed clan event pays its reward once to every member of the clan, bots and members who did not take part included (human members at their next login). The Event tab and the panel's Clans > Event page show the portal's map, the tries left, how many are inside and the reward list.
 
 ### Passes
 
@@ -313,6 +321,10 @@
   - Jump into another ready gate on X-1 after a gate is done.
   - Complete gates in a circle: Alpha → Beta → Gamma → Delta → Epsilon → Zeta → Kappa → Lambda → Kronos → Hades.
 - **Layout**: the left column scrolls, so the last tab is visible.
+- **Omega: every ammo kind** (19 December): the Preparation tab of the Omega AutoTactic now lists every laser ammo and rocket the shop sells, including launcher rockets. That is 10 laser ammo kinds and 12 rockets today, plus event ammo while its event runs and World Editor products as they are added or taken off sale, instead of 4 and 6. Icons are in centred rows. A ticked kind is bought automatically as before (10,000 laser rounds when under 1,000, 500 rockets when under 100), and the choice is saved.
+- **Omega through every gate** (19 December): Omega AutoTactic now plays every Galaxy Gate, Kuiper and Hermes included, and the event gates (Gauntlet of Plutus, Trial of Terrors, Quarantine Zone, Permafrost Fissure, The Breach, Birthday Gate, Compromising Invasion, Devolarium Attack) to the end. It destroys every wave, takes the portal to the next one and stays on from map to map. If the ship is destroyed in a gate, it is repaired at the base after a few seconds and goes back into the gate with Omega switched on again, while the gate has lives. A finished event gate takes it home. New Game Settings: "Omega in gates" (on by default) and "Omega's gate": switch Omega on at X-1 and the ship goes into the chosen prepared gate.
+- **Omega in Kuiper and event gates** (19 December): Omega AutoTactic no longer stops at every map change in the Kuiper Gate and the event gates. It now takes their next wave's portal and attacks all their aliens, not only the ones picked in its list.
+- **Omega circles its target** (19 December): Omega AutoTactic no longer backs away from the aliens it fights and drags them across the map. It flies round its target at about 350 units while firing, so the fight stays in one place. Fast ships circle wider, the circle stays inside the laser range and it turns back at the map edge. Game Setting 'Omega: circle distance' (Combat and aliens); 0 brings back the old way.
 
 ### Bots
 
@@ -380,7 +392,13 @@
 - **Bot play time in the bot editor** (18 December): the Personality tab shows a bot's real daily play time (14-16 hours by default; it used to show an old figure such as 4.1 hours) and lets you set it: Automatic or 1 to 24 hours (24 = around the clock), and when it plays (daytime, evening, night owl, all day). A set time is kept exactly, in one stretch at that time of day; a bot that logs out early comes back within a quarter of an hour.
 - **Bots fight each other more** (18 December): enemy bots now attack each other about four times as readily on every map, the one you are on and the ones you do not see, and a bot that sees an enemy leaves a box for the fight. Game Settings > Combat and aliens > Bots fight each other sets how often: Rarely (as before), Often (default), Very often, All the time. Bots still never attack their own company, clan or allies, nor a bot in its safe zone.
 - **Bots understand being addressed by name** (18 December): a bot addressed as "Name, ..." answers, also when its name has symbols, spaces or a clan tag; the words of a name no longer count as the message ("Noob Master, hi" is no insult and gets no moderator warning, "1v1-King, hi" no duel request), a shorter name inside a longer one is not addressed ("Dark" in "Dark Knight"), a clan order written as "Name, ..." goes to that bot only, and bot names in chat are read about 30 times faster.
-
+- **Bots fight on the war maps** (19 December): on 4-1 to 4-5, bots now attack enemy bots in sight before aliens, and during the Spaceball on 4-4 before the ball. This applies on the map you are on and on the maps you do not see. The Game Setting Bots fight each other at Rarely keeps the old behaviour.
+- **Bots repaired on the spot** (19 December): a bot that came back where it was destroyed could not be damaged for 10 seconds without showing why. Hits on it showed nothing but other pilots' "МИМО!", and its hit points kept rising while it was being shot at. Now it carries the invincibility look while protected, its protection ends as soon as it fires (as yours does), and it no longer heals while under fire.
+- **EMP from bots** (19 December): when a bot's EMP breaks your lock, the game now says so ("Targeting device compromised by enemy EMP burst!") and tells you when you can select it again ("Targeting device back online"). Before, clicking that bot for those 3 seconds silently did nothing, so the bot looked unclickable.
+- **Bots pay for Insta-Shield and Smart Bomb** (19 December): like the player, each use takes 10 ACM-01 mines and 100 Xenomit from the bot's own stock. Before, mines or Xenomit was enough, and in bot-vs-bot fights away from you the CPUs counted without anything being paid. Bots that own these CPUs now buy ACM-01 mines at the shop price.
+- **Bots' EMP-01 checked** (19 December): every bot of the pack owns EMP-01 (the free Season Pass reward gives 5; booty boxes, quests and the shop give the rest). A bot takes one from its stock for each use, uses none without stock, and none when the pack's extras permission is off.
+- **Bot restocking at your shop prices** (19 December): ammo, mines, EMP-01 and launcher rockets that bots buy now cost the Game Settings shop price, as they do for you.
+- **Bots repair in the field only once** (19 December): a destroyed bot may come back where it died or at the nearest portal only once. Its next death within an hour, before it has repaired at its base, sends it to its company's home base: X-1, or its company's X-8 (1-8 / 2-8 / 3-8) after a death on 4-4 or another upper map at level 12 and above, as for players. Before, bots with enough uridium came back on the spot after every death.
 
 ### Panel
 
@@ -431,6 +449,7 @@
 - **Full reset on the save card** (13 December): a red **Full reset** button next to **Backups** (and in every save's ⋯ menu) starts the pilot over in one step, like the character editor's reset: level 1, starting money, ship and equipment. The name, ID, company, premium, key bindings, pilot profile and avatar stay, and the current state goes to the backups first.
   - Fix: a clan the pilot leads is dissolved, and the pilot leaves any other clan at the next game start. Before, the clan's own member list still had them and the next login took them back in. This is fixed for the character editor's reset too.
 - **Auction page** (15 December): hovering over a period's counter shows when it ends in your computer's time, and a key next to the counters opens Game settings at the Auction group, where the end times are set.
+- **Auction chronicle** (19 December): the Auction page has a new Chronicle tab after "With alarm". It lists every finished hourly, daily and weekly round, newest first: the lot, the winner (you, a bot or a rival), the winning bid, your own bid and when it ended. It is kept in each save (the last 1000 rounds) and can be filtered like the other tabs, by period, group, search and result (won by me, with my bid, without my bid).
 
 ### World Editor
 
@@ -481,7 +500,9 @@
 - **Section list**: it has its own scrollbar, so the last section is always reachable.
 - **Quest texts in the panel's language** (13 December): a quest's title and description are shown in the panel's language: an automatic translation of the Russian text the build wrote. If you edit it, your own text is saved.
 - **Euro jackpot in every reward** (18 December): the World Editor's reward picker has the euro jackpot in its Currency tab. It works for quests, Galaxy Gate and event gate rewards (lucky rewards too), H.I.T.A.C. tickets and the Spaceball boxes. The amount is in cents with its € value beside it, and it is paid exactly as set.
-
+- **VIP pack of the month rewards in the World Editor** (19 December): World Editor > Rewards and Economy has a new "VIP pack of the month" card with all 30 days of the calendar (the gold days too). Click a picture to choose another item and set its amount. Reset to standard brings back the list that is renewed every month. The game window shows the edited list and pays each day exactly as set. A running game gets the change at once, without a restart.
+- **Clan event rewards in the World Editor** (19 December): Events > Clan events lists the rewards of Demaner Escort and Pirate Raid. Change the amounts and chances, add items, currencies, euro or a random Pirate Raid ship, or reset to standard; a running game uses the change at once.
+- **VIP pack price in the World Editor** (19 December): the World Editor shop card of the VIP pack of the month now has a price box. It sets the same "Monthly Deluxe price" as Game Settings > Economy, so the shop, the VIP window and the panel always show one price, and the running game uses it at once. Whole euro from 0 (free) to 100,000; anything else is refused with a message. "Reset to standard" puts it back to 10 €.
 
 ### Settings
 
@@ -519,6 +540,14 @@
 | `monthly_deluxe_price` | Game settings > Economy | **Monthly Deluxe price**: the price of the VIP pack of the month in euro of the euro jackpot (10 by default, 0 = free) |
 | `disassembly_plain` | Game settings > Economy | **Disassembly of never-upgraded items**: the Disassembly tab also lists items that were never upgraded (on by default) |
 | `disassembly_refund` | Game settings > Economy | **Disassembly refund**: the share of what an item's upgrades cost that taking it apart gives back (40% by default; nothing for upgrades made under Free Assembly) |
+| `pvp_portal_lock` | Game settings > Combat and aliens | **Portal lock after PvP damage**: seconds a ship hit by a player or a bot on the war maps 4-1 to 4-5 must wait before it can jump through a portal or with a jump CPU (15 by default, 0 = off) |
+| `level_rank_threshold` | Game settings > Progress | **Level Based Rank Threshold**: the rank cannot go above the one the rank points reach on the World Editor's rank thresholds (on by default since 19 December) |
+| `target_rewards` | Game settings > Interface | **Kill rewards in the Target window**: the credits, uridium, experience and honor the selected target pays shown under its bars (on by default) |
+| `omega_orbit` | Game settings > Combat and aliens | **Omega: circle distance**: Omega AutoTactic flies round the alien it attacks at about this distance (350 by default; 0 = the game's own way) |
+| `omega_gates` | Game settings > Gates and modes | **Omega in gates**: Omega plays Galaxy Gates and event gates to the end and, after being destroyed, goes back in while the gate has lives (on by default) |
+| `omega_gate` | Game settings > Gates and modes | **Omega's gate**: the gate Omega enters by itself from X-1 (Off, any prepared gate, or one gate) |
+| `autofire_switch` | Game settings > Combat and aliens | **Fire moves to the clicked alien**: a click on another alien while firing moves the fire to it, no Ctrl (on by default) |
+| `autofire_after_kill` | Game settings > Combat and aliens | **Fire on the next alien after a kill**: seconds after a kill in which a click on the next alien starts the fire (4 by default, 0 = off) |
 
 ## Bug fixes
 
@@ -604,6 +633,12 @@
 - **Clan window title in your language** (19 December): the clan window's title and the clan icon's tooltip read "Clan" in every language, because the game's own text for them is not translated. They now use the game's translated word ("Клан" in Russian).
 - **Shop buttons in your language** (19 December): the shop's green "Buy" button and its "Quantity" and "Level" labels were fixed English text in every language. They now show the game's own translation ("Купить", "Кол-во", "Уровень" in Russian).
 - **Event Center and reactor window texts in all languages** (19 December): the Event Center's reward line, prices, totals, page numbers and "more" line, and the reactor window's "… min / h / d ago" times and its "/min" unit, stayed English in the 6 other languages. They are now translated into all 8. The reactor window's tab names while it loads were English even in Russian and are translated too.
+- **Clan window: short map names** (19 December): the Map column cut gate and event maps ("GG Co…"). Every map now has a short name that fits: GG α … GG ζ 1, GG κ, GG λ, GG Kronos, GG Hades, GG Hermes, Breach (E), Plutus (N), Greed I and so on. The panel's Bots page shows the same short names, with the full name when you hover over one.
+- **Visible Breach portals** (19 December): The Breach (Easy) and (Hard) portals show a black-hole portal in space instead of only the round icon. Portal hints name the event or gate: 'The Breach (Hard)', not 'GG Cold Wave (Hard)'. Hermes Gate, the labyrinth zones and the clan events are named too, and Pirate Raid and Demaner Escort are named in the game's language.
+- **Shop discount in the Boosters window** (19 December): the pilot's Shop Discount now appears in the in-game Boosters list as its own row with its picture, -25%, and the time left counting down.
+- **Hermes Gate look** (19 December): the Hermes Gate's portal tooltip in space names the Hermes Gate in the game's language (it read "GG Orb"), and so does the name of its map; the Galaxy Gates window's Hermes tab and the panel's Hermes card show the red ring portal you see in space, over dark space instead of the planet.
+- **Galaxy Gates window texts fit** (19 December): in the Galaxy Gates window the bonus rewards box no longer lets its timer run over the text or the reward name over its picture ('1 Design' now has its space), every gate name in the list shows in full, and the bottom buttons' texts stay inside the buttons; the Hermes tab shows no bonus rewards box and its red ring is bright.
+- **Map names** (19 December): the clan window's Map column shows gate and event maps by short gate names in full (GG α, GG ε, GG ζ 1, GG Kronos, GG Hermes, GG Cold Wave (E) ...): the column is wider and a long name gets a smaller font or a second line instead of being cut with '…'. The panel's Bots page and the group chat name event and mode maps in the panel's or the client's language.
 
 ### Server
 
@@ -682,6 +717,11 @@
 - **Recycling and Synthesis refunds** (19 December): recycling a particle cannon or breaker, or using items up in Synthesis, paid back a share of the upgrades' full price even when they had cost nothing (Free Assembly) or less (Upgrade Hour, Premium, Shop Discount): a C-Helios upgraded to level 10 for free gave 880,000 uridium back, and a discounted upgrade gave back more than it cost. Each upgrade now records what it really took and only a share of that comes back; the Restabilize window shows the same amount. Upgrades made before this fix count at their list price, and not at all while Free Assembly is on.
 - **Clan window: labyrinth maps by name** (19 December): members on any of the 16 Frozen Labyrinth maps all showed "Frozen Labyrinth". Each map now shows its own name (ATLAS A, ATLAS B, ATLAS C, Cygni … Maia), the names the labyrinth's own messages use; the same in the panel's Bots page (bot list, bot window, clan window) and the group's "jumped to" line.
 - **VIP pack of the month after login** (19 December): with "No ads" on, the game did not learn at login that a VIP pack of the month was running, so its window showed Buy instead of Claim and Extend, the day's reward could not be taken and Buy extended the pack again. The pack's data now always arrives at login; its window still does not open by itself.
+- **Ranks follow the rank thresholds** (19 December): the rank next to your name (and the bots' ranks) can no longer go above the rank your points reach in World Editor > Rank thresholds. With bots, the place in the company can still keep it lower. The rank is recalculated at every login and map change. The thresholds card shows your pilot's current rank points and the rank they give.
+- **P.E.T. experience on instant gate close** (19 December): closing a galaxy gate at once with a token now gives the P.E.T. its share of the gate's and its waves' experience, even when it is not launched; event gate completions now also give the P.E.T. its 5% of the gate experience
+- **P.E.T. fuel rewards kept** (19 December): fuel from passes, quests and boxes that does not fit in a full P.E.T. tank is now kept as a reserve that refills the tank as fuel is used (it used to be lost).
+- **Daily login bonus with pop-ups hidden** (19 December): with 'Hide login pop-ups' on, the daily login calendar never opened and its rewards could not be taken; the day's bonus is now collected for you when you enter space (and after midnight while you play).
+- **Group chat map names** (19 December): 'member jumped to <map>' now names event, gate and mode maps in the pilot's client language, the same names the clan window uses.
 
 ### Panel
 
@@ -704,3 +744,4 @@
 - **Auction lots without a picture or name on the panel** (15 December): the World Editor's Auction section and the in-game Auction page showed no picture for the Voyagers VIP Badge, VoG Vanguard, Return VIP Badge, Cubi Portal, Bonus Box Doppler, Solar Clash and High Score Gate Key and Extra Gold Pass lots, and no name for the two badges and the New Hope Key. They now show the same pictures, names and tooltips as the game.
 - **Hermes Gate card** (18 December): the panel's Galaxy Gates page no longer says that the Hermes Gate is missing from the game's gate window (it has been there since 28 November) and no longer shows a pilot level line; its reward line shows euro jackpot amounts in €.
 - **Full reset keeps the pilot profile** (19 December): the save card's **Full reset** and the character editor's **Reset all progress** wiped the pilot profile (country, city, date of birth, gender, interests, contact, status line) while the avatar stayed. The profile now stays along with the avatar, since it is personal info and not progress, and both reset texts say so.
+- **World Editor: holiday periods visible** (19 December): event periods that follow a holiday (Thanksgiving, Easter, Chinese New Year) or that have a start hour used to show as empty date boxes in the World Editor. They now read e.g. "Thanksgiving −3 – Thanksgiving +8 · Every year", so an event like Spaceball no longer looks broken and gets replaced by a one-off week.

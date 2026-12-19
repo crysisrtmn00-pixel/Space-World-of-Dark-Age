@@ -3,6 +3,7 @@
 Stock bot.k['stock'] {loot: count}: like a new pilot player it starts with 1,000 LCB-10 and 20 R-310; ammo comes from bonus boxes and
 quests, the rest is bought from the shop (the player spends as many rounds per shot as the laser count: world.py). Choice:
   laser  LCB-10 for an ordinary alien; for a tough alien (over 90 s with LCB-10) x2/x3/x4 (MCB-25/50, UCB-100), in PvP RSB-75 or x4/x3,
+         the strongest by the world's multiplier first (IDB-125 x15 from gate rewards before them all, by_damage),
          SAB-50 for a player with high shields (permission 'custom_ammunition'); if out of stock, whatever it has
   rocket the strongest it has (permission 'rocket'); cooldown 4 s, half with the R0K-T01 CPU
 Resupply (at decision time): when the LCB-10 stock drops below a few hours' need, with a share of the credits; rockets and special ammo by
@@ -13,6 +14,7 @@ from . import catalog as K
 LCB, MCB25, MCB50, SAB, RSB = ('ammunition_laser_lcb-10', 'ammunition_laser_mcb-25', 'ammunition_laser_mcb-50',
                                'ammunition_laser_sab-50', 'ammunition_laser_rsb-75')
 UCB = 'ammunition_laser_ucb-100'                     # x4: comes from gate and mode rewards; if it gets a shop price, resupply buys it too
+IDB = 'ammunition_laser_idb-125'                     # flat x15 (2026-12-19, no ramp): from gate rewards (Kronos, Hermes), fired like UCB-100
 MINES = ('ammunition_mine_acm-01', 'ammunition_mine_ddm-01')          # standard and direct damage (with uridium)
 MINE_COOLDOWN = K.ITEMS['combat_items']['mine']['cooldown_sec']
 ROCKETS = ('ammunition_rocket_r-310', 'ammunition_rocket_plt-2026', 'ammunition_rocket_plt-2021', 'ammunition_rocket_plt-3030')
@@ -34,6 +36,12 @@ def multiplier(loot):
     return K.ITEMS['laser_ammo'].get(loot, {}).get('multiplier', 1)
 
 
+def by_damage(choices):
+    """The ammo stronger than LCB-10 in the world, strongest first; equal ones keep their order (the standard values keep the old order:
+    RSB-75 x6, UCB-100 x4, MCB-50 x3, MCB-25 x2; IDB-125 x15 goes first)."""
+    return sorted((c for c in choices if multiplier(c) > multiplier(LCB)), key=lambda c: -multiplier(c))
+
+
 def pick_laser(bot, ehp=0.0, pvp=False):
     """Which laser ammo (in stock) for this target -> loot or None (no rounds at all)."""
     s = stock(bot)
@@ -42,20 +50,17 @@ def pick_laser(bot, ehp=0.0, pvp=False):
     frugal = PL.thrift(bot)
     if special:
         if pvp:
-            for c in (RSB, UCB, MCB50, MCB25):
+            for c in by_damage((RSB, UCB, MCB50, MCB25, IDB)):
                 if s.get(c, 0) > 0:
                     return c
         dps = bot.value()['dps']
         if ehp and dps > 0 and ehp / dps > HARD_SEC:
-            if s.get(UCB, 0) > 0 and (frugal < 0.5 or ehp / dps > 3 * HARD_SEC):
-                return UCB
-            if s.get(MCB50, 0) > 0 and (frugal < 0.5 or ehp / dps > 3 * HARD_SEC):
-                return MCB50
-            if s.get(MCB25, 0) > 0:
-                return MCB25
+            for c in by_damage((IDB, UCB, MCB50, MCB25)):     # a thrifty bot keeps the strong rounds for the toughest aliens (MCB-25 always)
+                if s.get(c, 0) > 0 and (c == MCB25 or frugal < 0.5 or ehp / dps > 3 * HARD_SEC):
+                    return c
     if s.get(LCB, 0) > 0:
         return LCB
-    return next((c for c in (MCB25, MCB50, UCB, RSB) if s.get(c, 0) > 0), None)      # SAB-50 does not hit the hull: only the shield in PvP
+    return next((c for c in (MCB25, MCB50, UCB, RSB, IDB) if s.get(c, 0) > 0), None)      # SAB-50 does not hit the hull: only the shield in PvP
 
 
 def pick_rocket(bot):
@@ -219,9 +224,10 @@ def resupply(bot):
         if not f:
             return
         currency = 'credits' if f[0] == 'C' else 'uridium'
+        each = f[1] * bot.game_settings.multiplier('shop_price', currency)     # the player's shop price (Game Settings: shop prices)
         budget = bot.k[currency] * pay * (1 - PL.reserve(bot)[f[0]])      # a saver buys ammo in smaller batches
-        count = int(min(count, budget // max(f[1], 1e-9)))
-        if count > 0 and bot.pay(f[0], count * f[1]):
+        count = int(min(count, budget // max(each, 1e-9)))
+        if count > 0 and bot.pay(f[0], count * each):
             add(bot, loot, count)
             claimed[loot] = count
 
@@ -247,6 +253,12 @@ def resupply(bot):
     if bot.permission.get('mine', True) and bot.level >= 8 and bot.o('aggression') + bot.o('risk') > 0.9 \
             and sum(s.get(m, 0) for m in MINES) < 5 and bot.k['uridium'] > 4000 * (1 + t):
         buy(MINES[bot.r.random() < 0.3], 10 + 20 * (1 - t), 0.1)
+    from . import extras as EX, active_items as AC
+    if bot.permission.get('extras', True) and (EX.var(bot, EX.ISH) or EX.var(bot, EX.SMB)) and s.get(MINES[0], 0) < 30 \
+            and AC.xenomit(bot) >= AC.CIT['insta_shield']['xenomit'] and bot.k['uridium'] > 4000 * (1 + t):
+        # Insta-Shield / Smart Bomb CPU: each use takes 10 ACM-01 + 100 Xenomit (from the cargo; the shop does not sell it), like the
+        # player's (active_items.cost); without this only a mine-layer bought ACM-01 and the 50,000 U CPU sat idle
+        buy(MINES[0], 30 + 30 * (1 - t), 0.15)
     if bot.permission.get('extras', True) and bot.permission.get('pvp', True) and bot.level >= 8 and s.get('ammunition_specialammo_emp-01', 0) < 2 \
             and bot.k['uridium'] > 5000 * (1 + t) and bot.o('risk') < 0.7:
         buy('ammunition_specialammo_emp-01', 5, 0.1)

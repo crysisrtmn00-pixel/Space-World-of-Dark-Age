@@ -15,7 +15,7 @@ from . import agent_tools as TL
 from . import catalog as K
 from . import respect as RS
 
-BUSY_INSTANCE = ('gate', 'mod', 'pvp_match', 'duel')     # inside a gate / event / match: cannot leave it even for a general (respect.py)
+BUSY_INSTANCE = ('gate', 'mod', 'pvp_match', 'duel', 'clan_event')     # inside a gate / event / match: cannot leave it even for a general (respect.py)
 
 INTENTS = ('group', 'assist', 'clan', 'friend', 'followup', 'duel', 'quest', 'special', 'gate')
 GATE_LEVEL = (8, 12)                                    # lowest level that comes to a gate filler: gates like ABG; Hades, LoW, QZ
@@ -136,7 +136,7 @@ def _gate(y, b, name, who, now, text=''):
         return _result('gate', False, 'You decided NOT to join (busy). Say no in your own words.', ('reply_no', {}))
     if b.level < GATE_LEVEL[bool(_HARD_GATE.search(text or ''))]:
         return _result('gate', False, 'Your ship is too weak for that gate: say so in your own words.', ('cant_come', {}))
-    if b.target is not None and b.target.name in ('gate', 'mod', 'duel', 'pvp_match'):
+    if b.target is not None and b.target.name in ('gate', 'mod', 'duel', 'pvp_match', 'clan_event'):
         return _result('gate', False, 'You are busy in your own gate/event now: say so.', ('reply_no', {}))
     fac = int(who.get('factionId') or 0)
     p = 0.3 + 0.35 * b.o('sociability') + 0.35 * b.o('ambition') + 0.6 * b.memory.relation(name, now) - 0.3 * b.mood['fatigue']

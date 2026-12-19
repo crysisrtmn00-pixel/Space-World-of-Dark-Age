@@ -46,9 +46,9 @@ def _booster(a, kind, modules, now):
     return 0.0
 
 
-def stations(k, profile, now):
+def stations(k, profile, now, lang=None):
     """The clan's battle stations (the server player's profile: cbs.asteroids, shared): name, map, built / building, deflector, modules, the
-    honor / EP / damage boosters (cbs.Station.clan_info)."""
+    honor / EP / damage boosters (cbs.Station.clan_info); lang: the map names' language."""
     import map_links as H
     cbs = (profile or {}).get('cbs') or {}
     names = {str(a['uid']): a for a in cbs_data().get('asteroids', [])}
@@ -57,7 +57,7 @@ def stations(k, profile, now):
         if a.get('state') not in ('built', 'building') or a.get('owner') == 'rival' or a.get('clan') != k.get('id'):
             continue
         df, info = a.get('deflector') or {}, names.get(str(aid)) or {}
-        out.append({'name': info.get('name', aid), 'map': H.label(info['map']) if info.get('map') else '', 'built': a['state'] == 'built',
+        out.append({'name': info.get('name', aid), 'map': H.label(info['map'], lang=lang) if info.get('map') else '', 'built': a['state'] == 'built',
                     'build_left': max(0, int(a.get('build_end', 0) - now)) if a['state'] == 'building' else 0,
                     'deflector': bool(df.get('on')), 'deflector_sec': int(df.get('sec', 0)), 'deflector_down': max(0, int(df.get('closed_until', 0) - now)),
                     'modules': len(a.get('slots') or {}), 'held': int(now - a['founded']) if a['state'] == 'built' and a.get('founded') else 0,
@@ -97,9 +97,11 @@ def _others(k, every):
     return out
 
 
-def summarize(every, bot_names, profile=None, member_max=None, only_mine=False, map_names=None):
+def summarize(every, bot_names, profile=None, member_max=None, only_mine=False, map_names=None, lang=None, gg_maps=False):
     """only_mine: the player's own clan alone (the plugin's window; panel_channel /clans?mine=1); map_names: the world's custom map names
-    {id: name} for map_links.label where the process has no OO_WORLD (the panel)."""
+    {id: name} for map_links.label where the process has no OO_WORLD (the panel); lang: the clan event rewards' and the maps' names (the
+    client's or the panel's language: "Холод (Л)" for "Breach (E)", 2026-12-19); gg_maps: the members' Map column
+    gate-style and never translated (the plugin's clan window, 2026-12-19 user: "GG α", "GG Cold Wave (E)"), map_full stays in lang."""
     import map_links as H
     every = {str(cid): k for cid, k in (every or {}).items()}
     names = set(bot_names or ())
@@ -129,7 +131,8 @@ def summarize(every, bot_names, profile=None, member_max=None, only_mine=False, 
                            'rank_id': int(m.get('rank') or 0) if r else 0,
                            'level': m.get('level'), 'ep': m.get('ep', 0), 'honor': m.get('honor', 0), 'points': m.get('points', 0),
                            'joined': m.get('joined'), 'company': m.get('company'), 'bot': key in names, 'me': key == me,
-                           'map': H.label(m['map'], map_names) if m.get('map') else '', 'order': -1 if key == k.get('leader') else order.get(m.get('rank'), 99)})
+                           'map': (H.gg_label(m['map'], map_names) if gg_maps else H.short_label(m['map'], map_names, lang)) if m.get('map') else '',
+                           'map_full': H.label(m['map'], map_names, lang) if m.get('map') else '', 'order': -1 if key == k.get('leader') else order.get(m.get('rank'), 99)})
         people.sort(key=lambda x: (x['order'], -(x['points'] or 0), x['name'].lower()))
         stats = k.get('cbs_stats') or {}
         out.append({'id': k.get('id'), 'name': k.get('name', ''), 'tag': k.get('tag', ''), 'logo': k.get('logo'), 'company': k.get('company', 0),
@@ -157,7 +160,7 @@ def summarize(every, bot_names, profile=None, member_max=None, only_mine=False, 
                     # credits and uridium (clan.payout_uri keeps its own log) together, the newest first
                     'treasury_log': sorted([{'date': x.get('insertDate'), 'from': x.get('fromName', ''), 'to': x.get('toName', ''),
                                              'credits': x.get('credits', 0), 'currency': cur, 'type': x.get('moneyType', ''),
-                                             'reason': '' if cur == 'uridium' else x.get('reason', '')}
+                                             'reason': x.get('reason', '') if cur != 'uridium' or x.get('moneyType') in ('bonus', 'event') else ''}
                                             for cur, log in (('credits', k.get('treasury_log')), ('uridium', k.get('treasury_log_uri')))
                                             for x in (log or [])[:40]], key=lambda x: x['date'] or '', reverse=True)[:40],
                     'diplomacy': [{'id': x.get('id'), 'type': x.get('type'), 'name': x.get('name') or clan_name(x.get('clan')), 'date': x.get('date'),
@@ -167,15 +170,27 @@ def summarize(every, bot_names, profile=None, member_max=None, only_mine=False, 
                                   'text': x.get('text', ''), 'name': clan_name(x.get('from_clan') if x.get('to') == k.get('id') else x.get('to'))}
                                  for x in k.get('diplomacy_requests') or []],
                     'companies': {str(c): sum(1 for x in people if x['company'] == c) for c in (1, 2, 3)},
-                    'stations': stations(k, profile, now),
+                    'stations': stations(k, profile, now, lang),
                     'station_stats': {'all': stats.get('all', 0), 'max_count': stats.get('max_count', 0), 'demolished': stats.get('demolished', 0),
                                       'longest_sec': stats.get('longest_sec', 0)},
-                    'station_log': [{'date': x.get('date'), 'type': x.get('type', ''), 'station': x.get('stationName', ''), 'map': H.label(x['mapName']) if str(x.get('mapName', '')).isdigit() else x.get('mapName', ''),
+                    'station_log': [{'date': x.get('date'), 'type': x.get('type', ''), 'station': x.get('stationName', ''), 'map': H.label(x['mapName'], lang=lang) if str(x.get('mapName', '')).isdigit() else x.get('mapName', ''),
                                      'user': x.get('userName', ''), 'opponent': x.get('opponentClanName', '')} for x in (k.get('cbs_log') or [])[:40]],
                     'seen_stations': [station_name(a) for a, x in (s.get('seen') or {}).items() if x == 'built'],
-                    'race': station_name(s['target']) if s.get('target') else None, 'plan': s.get('plan') or []})
+                    'race': station_name(s['target']) if s.get('target') else None, 'plan': s.get('plan') or [],
+                    # clan upgrade points, the Bonus and Event tabs (clan_bonus.py, 2026-12-19)
+                    **_bonus(k, now, me, lang)})
     out.sort(key=lambda x: (not x['mine'], -x['member'], x['name']))
     return _drawn(out)
+
+
+def _bonus(k, now, me='', lang=None):
+    """clan_bonus.summary under 'clan_bonus' (a clan record without the fields: points 0, level 0); me: the viewing pilot's lower-case name
+    (a clan event portal run's 'mine', 2026-12-19)."""
+    try:
+        import clan_bonus as KB
+        return {'clan_bonus': KB.summary(k, now, me, lang)}
+    except Exception:
+        return {'clan_bonus': None}
 
 
 # (2026-12-13) the names and texts of the summary as the client draws them (bot/glyphs.shown): the bot renames for undrawable letters leave

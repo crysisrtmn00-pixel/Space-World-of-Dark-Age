@@ -322,3 +322,151 @@ def gate_msg(text, lang, **kw):
         except (KeyError, IndexError, ValueError):
             pass
     return text.format(**kw)
+
+
+# the clan events in space (clan_events.py, 2026-12-19: the original clan events Demaner Escort and Pirate Raid)
+CLAN_EVENT_NAME = {
+    'demaner': {'en': 'Demaner Escort', 'ru': 'Конвой Demaner', 'tr': 'Demaner Konvoyu', 'de': 'Demaner-Eskorte', 'es': 'Escolta Demaner',
+                'fr': 'Escorte Demaner', 'pl': 'Eskorta Demaner', 'pt': 'Escolta Demaner'},
+    'pirate': {'en': 'Pirate Raid', 'ru': 'Пиратский налёт', 'tr': 'Korsan Baskını', 'de': 'Piratenüberfall', 'es': 'Asalto pirata',
+               'fr': 'Raid pirate', 'pl': 'Napad piratów', 'pt': 'Ataque pirata'},
+}
+CLAN_DM_START = {
+    'en': 'Clan event Demaner Escort: a DemaNeR convoy ({f} freighters, {e} escorts) is crossing {map}. Destroy the freighters within {min}:{sec} minutes!',
+    'ru': 'Клановое событие «Конвой Demaner»: конвой DemaNeR ({f} грузовика, {e} эскорта) идёт через {map}. Уничтожьте грузовики за {min}:{sec} мин.!',
+    'tr': 'Klan etkinliği Demaner Konvoyu: bir DemaNeR konvoyu ({f} yük gemisi, {e} eskort) {map} haritasından geçiyor. Yük gemilerini {min}:{sec} dakika içinde yok et!',
+    'de': 'Clan-Event Demaner-Eskorte: Ein DemaNeR-Konvoi ({f} Frachter, {e} Begleitschiffe) durchquert {map}. Zerstöre die Frachter innerhalb von {min}:{sec} Minuten!',
+    'es': 'Evento de clan Escolta Demaner: un convoy DemaNeR ({f} cargueros, {e} escoltas) cruza {map}. ¡Destruye los cargueros en {min}:{sec} minutos!',
+    'fr': 'Événement de clan Escorte Demaner : un convoi DemaNeR ({f} cargos, {e} escortes) traverse {map}. Détruis les cargos en {min}:{sec} minutes !',
+    'pl': 'Wydarzenie klanowe Eskorta Demaner: konwój DemaNeR ({f} frachtowce, {e} eskorty) przelatuje przez {map}. Zniszcz frachtowce w ciągu {min}:{sec} min!',
+    'pt': 'Evento de clã Escolta Demaner: um comboio DemaNeR ({f} cargueiros, {e} escoltas) atravessa {map}. Destrua os cargueiros em {min}:{sec} minutos!',
+}
+CLAN_DM_KILLED = {
+    'en': 'Demaner Escort: {n} of {total} freighters destroyed.', 'ru': 'Конвой Demaner: уничтожено грузовиков — {n} из {total}.',
+    'tr': 'Demaner Konvoyu: {total} yük gemisinden {n} tanesi yok edildi.', 'de': 'Demaner-Eskorte: {n} von {total} Frachtern zerstört.',
+    'es': 'Escolta Demaner: {n} de {total} cargueros destruidos.', 'fr': 'Escorte Demaner : {n} cargos sur {total} détruits.',
+    'pl': 'Eskorta Demaner: zniszczono {n} z {total} frachtowców.', 'pt': 'Escolta Demaner: {n} de {total} cargueiros destruídos.',
+}
+CLAN_DM_LEFT = {
+    'en': 'Demaner Escort: the DemaNeR convoy has left {map}.', 'ru': 'Конвой Demaner: конвой DemaNeR покинул {map}.',
+    'tr': 'Demaner Konvoyu: DemaNeR konvoyu {map} haritasından ayrıldı.', 'de': 'Demaner-Eskorte: Der DemaNeR-Konvoi hat {map} verlassen.',
+    'es': 'Escolta Demaner: el convoy DemaNeR ha salido de {map}.', 'fr': 'Escorte Demaner : le convoi DemaNeR a quitté {map}.',
+    'pl': 'Eskorta Demaner: konwój DemaNeR opuścił {map}.', 'pt': 'Escolta Demaner: o comboio DemaNeR saiu de {map}.',
+}
+CLAN_PR_WAVE = {
+    'en': 'Pirate Raid: wave {n} of {total}, {count} pirates!', 'ru': 'Пиратский налёт: волна {n} из {total}, пиратов — {count}!',
+    'tr': 'Korsan Baskını: {total} dalgadan {n}. dalga, {count} korsan!', 'de': 'Piratenüberfall: Welle {n} von {total}, {count} Piraten!',
+    'es': 'Asalto pirata: oleada {n} de {total}, ¡{count} piratas!', 'fr': 'Raid pirate : vague {n} sur {total}, {count} pirates !',
+    'pl': 'Napad piratów: fala {n} z {total}, piratów: {count}!', 'pt': 'Ataque pirata: onda {n} de {total}, {count} piratas!',
+}
+CLAN_PR_BOSS = {
+    'en': 'Pirate Raid: the {count} Stingers are coming!', 'ru': 'Пиратский налёт: идут Стингеры ({count})!',
+    'tr': 'Korsan Baskını: {count} Stinger geliyor!', 'de': 'Piratenüberfall: Die {count} Stinger kommen!',
+    'es': 'Asalto pirata: ¡llegan los {count} Stingers!', 'fr': 'Raid pirate : les {count} Stingers arrivent !',
+    'pl': 'Napad piratów: nadlatują Stingery ({count})!', 'pt': 'Ataque pirata: os {count} Stingers estão chegando!',
+}
+CLAN_EVENT_DONE = {
+    'en': 'Clan event completed: {name}!', 'ru': 'Клановое событие выполнено: {name}!', 'tr': 'Klan etkinliği tamamlandı: {name}!',
+    'de': 'Clan-Event abgeschlossen: {name}!', 'es': '¡Evento de clan completado: {name}!', 'fr': 'Événement de clan terminé : {name} !',
+    'pl': 'Wydarzenie klanowe ukończone: {name}!', 'pt': 'Evento de clã concluído: {name}!',
+}
+# the clan event portals (clan_portal.py, 2026-12-19: "зашел в порт и немедленный старт события"); {name} = CLAN_EVENT_NAME, {bot} a clan bot
+CP_PORTAL = {
+    'en': "Clan event {name}: its portal is open next to your base on {map}. Fly into it to start.",
+    'ru': "Клановое событие «{name}»: портал открыт рядом с вашей базой на {map}. Влетите в него, чтобы начать.",
+    'tr': "Klan etkinliği {name}: portalı {map} haritasında üssünün yanında açıldı. Başlamak için içine uç.",
+    'de': "Clan-Event {name}: Sein Portal ist neben deiner Basis auf {map} geöffnet. Flieg hinein, um zu starten.",
+    'es': "Evento de clan {name}: su portal está abierto junto a tu base en {map}. Entra en él para empezar.",
+    'fr': "Événement de clan {name} : son portail est ouvert près de ta base sur {map}. Entre dedans pour commencer.",
+    'pl': "Wydarzenie klanowe {name}: jego portal jest otwarty obok twojej bazy na {map}. Wleć do niego, aby zacząć.",
+    'pt': "Evento de clã {name}: o portal está aberto ao lado da sua base em {map}. Entre nele para começar.",
+}
+CP_JOINED = {
+    'en': "{bot} joined {name} ({n} of {max} inside).",
+    'ru': "{bot} присоединяется к событию «{name}» (внутри {n} из {max}).",
+    'tr': "{bot}, {name} etkinliğine katıldı (içeride {n}/{max}).",
+    'de': "{bot} ist {name} beigetreten ({n} von {max} drin).",
+    'es': "{bot} se ha unido a {name} ({n} de {max} dentro).",
+    'fr': "{bot} a rejoint {name} ({n} sur {max} à l’intérieur).",
+    'pl': "{bot} dołącza do wydarzenia {name} (w środku {n} z {max}).",
+    'pt': "{bot} entrou em {name} ({n} de {max} lá dentro).",
+}
+CP_LEFT = {
+    'en': '{name} is over: you left its map.', 'ru': 'Событие «{name}» окончено: вы покинули его карту.',
+    'tr': '{name} sona erdi: haritasından ayrıldın.', 'de': '{name} ist vorbei: Du hast seine Karte verlassen.',
+    'es': '{name} ha terminado: has salido de su mapa.', 'fr': '{name} est terminé : tu as quitté sa carte.',
+    'pl': 'Wydarzenie {name} zakończone: opuściłeś jego mapę.', 'pt': '{name} terminou: você saiu do mapa dele.',
+}
+CP_DIED = {
+    'en': "{name} is over: your ship was destroyed and no tries are left.",
+    'ru': "Событие «{name}» окончено: ваш корабль уничтожен, попыток больше нет.",
+    'tr': "{name} sona erdi: gemin yok edildi ve hiç hakkın kalmadı.",
+    'de': "{name} ist vorbei: Dein Schiff wurde zerstört und du hast keine Versuche mehr.",
+    'es': "{name} ha terminado: tu nave ha sido destruida y no te quedan intentos.",
+    'fr': "{name} est terminé : ton vaisseau a été détruit et il ne te reste aucun essai.",
+    'pl': "Wydarzenie {name} zakończone: twój statek został zniszczony i nie masz już prób.",
+    'pt': "{name} terminou: sua nave foi destruída e não restam tentativas.",
+}
+CP_EXPIRED = {
+    'en': '{name} is over: nobody entered it for 24 hours.', 'ru': 'Событие «{name}» окончено: в него никто не входил 24 часа.',
+    'tr': '{name} sona erdi: 24 saat boyunca kimse girmedi.', 'de': '{name} ist vorbei: 24 Stunden lang ist niemand hineingeflogen.',
+    'es': '{name} ha terminado: nadie entró en 24 horas.', 'fr': '{name} est terminé : personne n’y est entré pendant 24 heures.',
+    'pl': 'Wydarzenie {name} zakończone: nikt nie wleciał do niego przez 24 godziny.', 'pt': '{name} terminou: ninguém entrou nele em 24 horas.',
+}
+CP_TIME = {
+    'en': '{name} is over: the convoy got away.', 'ru': 'Событие «{name}» окончено: конвой ушёл.',
+    'tr': '{name} sona erdi: konvoy kaçtı.', 'de': '{name} ist vorbei: Der Konvoi ist entkommen.',
+    'es': '{name} ha terminado: el convoy ha escapado.', 'fr': '{name} est terminé : le convoi s’est échappé.',
+    'pl': 'Wydarzenie {name} zakończone: konwój uciekł.', 'pt': '{name} terminou: o comboio escapou.',
+}
+CP_OVER = {
+    'en': 'This clan event is over. Returning home.', 'ru': 'Это клановое событие окончено. Возвращение домой.',
+    'tr': 'Bu klan etkinliği sona erdi. Eve dönülüyor.', 'de': 'Dieses Clan-Event ist vorbei. Rückkehr nach Hause.',
+    'es': 'Este evento de clan ha terminado. Volviendo a casa.', 'fr': 'Cet événement de clan est terminé. Retour à la maison.',
+    'pl': 'To wydarzenie klanowe się zakończyło. Powrót do domu.', 'pt': 'Este evento de clã terminou. Voltando para casa.',
+}
+CP_BOT_LEFT = {
+    'en': '{bot} left {name}.', 'ru': '{bot} покидает событие «{name}».', 'tr': '{bot}, {name} etkinliğinden ayrıldı.',
+    'de': '{bot} hat {name} verlassen.', 'es': '{bot} ha abandonado {name}.', 'fr': '{bot} a quitté {name}.',
+    'pl': '{bot} opuszcza wydarzenie {name}.', 'pt': '{bot} saiu de {name}.',
+}
+CP_PAUSE_DIED = {
+    'en': "Your ship was destroyed. {name} goes on: tries left {lives}. Its portal waits next to your base on {map}.",
+    'ru': "Ваш корабль уничтожен. Событие «{name}» продолжается, осталось попыток: {lives}. Портал ждёт рядом с вашей базой на {map}.",
+    'tr': "Gemin yok edildi. {name} devam ediyor: kalan hak {lives}. Portalı {map} haritasında üssünün yanında bekliyor.",
+    'de': "Dein Schiff wurde zerstört. {name} geht weiter: verbleibende Versuche {lives}. Sein Portal wartet neben deiner Basis auf {map}.",
+    'es': "Tu nave ha sido destruida. {name} continúa: intentos restantes {lives}. Su portal te espera junto a tu base en {map}.",
+    'fr': "Ton vaisseau a été détruit. {name} continue : essais restants {lives}. Son portail t’attend près de ta base sur {map}.",
+    'pl': "Twój statek został zniszczony. Wydarzenie {name} trwa dalej: pozostałe próby: {lives}. Portal czeka obok twojej bazy na {map}.",
+    'pt': "Sua nave foi destruída. {name} continua: tentativas restantes {lives}. O portal espera ao lado da sua base em {map}.",
+}
+CP_PAUSE_LEFT = {
+    'en': "You left the map of {name}. It waits for you: fly into its portal next to your base on {map} to go on.",
+    'ru': "Вы покинули карту события «{name}». Оно вас ждёт: влетите в портал рядом с вашей базой на {map}, чтобы продолжить.",
+    'tr': "{name} haritasından ayrıldın. Etkinlik seni bekliyor: devam etmek için {map} haritasında üssünün yanındaki portala uç.",
+    'de': "Du hast die Karte von {name} verlassen. Es wartet auf dich: Flieg in sein Portal neben deiner Basis auf {map}, um weiterzumachen.",
+    'es': "Has salido del mapa de {name}. Te espera: entra en su portal junto a tu base en {map} para continuar.",
+    'fr': "Tu as quitté la carte de {name}. Il t’attend : entre dans son portail près de ta base sur {map} pour continuer.",
+    'pl': "Opuściłeś mapę wydarzenia {name}. Czeka na ciebie: wleć do portalu obok twojej bazy na {map}, aby kontynuować.",
+    'pt': "Você saiu do mapa de {name}. Ele espera por você: entre no portal ao lado da sua base em {map} para continuar.",
+}
+CP_RESUME = {
+    'en': "{name} goes on from where it stopped. Tries left: {lives}.",
+    'ru': "Событие «{name}» продолжается с того места, где остановилось. Осталось попыток: {lives}.",
+    'tr': "{name} kaldığı yerden devam ediyor. Kalan hak: {lives}.",
+    'de': "{name} geht dort weiter, wo es aufgehört hat. Verbleibende Versuche: {lives}.",
+    'es': "{name} continúa donde se quedó. Intentos restantes: {lives}.",
+    'fr': "{name} reprend là où il s’était arrêté. Essais restants : {lives}.",
+    'pl': "Wydarzenie {name} trwa od miejsca, w którym się zatrzymało. Pozostałe próby: {lives}.",
+    'pt': "{name} continua de onde parou. Tentativas restantes: {lives}.",
+}
+map_level_letter = {          # merged from texts_q_mapru.json (merge_texts.py)
+    'en': 'easy E, normal N, hard H, low L, high H',
+    'ru': 'easy Л, normal Н, hard С, low Н, high В',
+    'tr': 'easy K, normal N, hard Z, low D, high Y',
+    'de': 'easy E, normal N, hard S, low N, high H',
+    'es': 'easy F, normal N, hard D, low B, high A',
+    'fr': 'easy F, normal N, hard D, low B, high H',
+    'pl': 'easy Ł, normal N, hard T, low N, high W',
+    'pt': 'easy F, normal N, hard D, low I, high S',
+}

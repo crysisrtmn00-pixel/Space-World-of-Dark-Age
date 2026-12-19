@@ -142,7 +142,8 @@ def rank_for(points):
 # General 3, Chief Colonel 5, Colonel 20 people; the rest by percentage (Basic Colonel 1% ... Basic Space Pilot 20%). While a bot pack is in the world
 # this ranking alone decides the rank (player request 2026-10-30; owner request 2026-11-02: no threshold ceiling, the rules apply from the first day
 # whatever the level, so the company's best pilot is Chief General even when everyone is new). Without bots, only the thresholds as before.
-# The Level Based Rank Threshold setting (off by default) brings the threshold ceiling back: capped().
+# The Level Based Rank Threshold setting brings the threshold ceiling back: capped(). On by default since 2026-12-19 (user report: the ship
+# showed General with 83,686 rank points while the World Editor's thresholds asked 4,200,000), so the rank never passes the thresholds.
 RANKING_SEC = 30
 _RANKING = {}                        # company -> (timestamp, [(points, uid)])
 _SORTED = {}                         # company -> (that list, its sorted (points, -uid) keys, uid -> points): company_rank by bisection
@@ -244,7 +245,8 @@ def points_below(p, rank, now=None):
 
 def capped(threshold_rank, place):
     """The rank from the threshold rank and the company place (None: no bots -> thresholds). The Level Based Rank Threshold setting brings
-    back the system before 2026-11-02 (player request 2026-11-03): the thresholds are a ceiling on the place, the smaller of the two."""
+    back the system before 2026-11-02 (player request 2026-11-03; the default since 2026-12-19): the thresholds are a ceiling on the
+    place, the smaller of the two."""
     if place is None:
         return threshold_rank
     return min(threshold_rank, place) if SET.get('level_rank_threshold') else place

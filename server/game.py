@@ -78,12 +78,14 @@ import live_status as CD   # noqa: E402
 import extra_events as EXE  # noqa: E402
 import galactic_strife as GS  # noqa: E402
 import pilot as PILOT  # noqa: E402  (Auto Mode)
+import omega_gates as OMG  # noqa: E402  (Omega AutoTactic in the gates, 2026-12-19)
 import cbs as CBS
 import stores as STO
 import inventory as INV
 import multiplayer as CO
 import community as TP
 import clan as KL
+import clan_events as CEV
 import group as GR
 import contacts as CT
 import bot.manager as BOT  # noqa: E402  (bot players: belgeler/BOTLAR.md)
@@ -510,7 +512,9 @@ class Session:
         self.shop.cbs = self.cbs                 # Assembly: idle modules are in the inventory, upgradeable (shop.module_items)
         self.store = STO.Stores(self.profile, self.shop, log)              # Ö7: shop windows that run on uridium
         self.extra.add(self.store)
+        self.extra.add(CEV.ClanEvents(self.profile, self.shop, log))      # clan events in space (clan_events.py: Demaner Escort, Pirate Raid)
         self.extra.add(PILOT.Pilot(self, log))                # Auto Mode (pilot/): the server flies the ship; local feature
+        self.extra.add(OMG.OmegaGates(self, log))             # Omega AutoTactic through the gates: repair, back in, gate choice (omega_gates.py)
         self.profile.window_hooks['returnee_login'] = self.store.returnee_active
         self.profile.window_hooks['battle_pass'] = lambda: self.ticket.ensure() is not None
         self.extra.rbp.hero = lambda: bool(self.store.rh().get('connected'))           # Recall Battle Pass: the state in Return of Hero
@@ -633,6 +637,15 @@ class Session:
         if self.profile.d.get('clan'):
             msgs += self.quest.event('clan')                 # IN_CLAN: klanda olmak
         return msgs
+
+    def daily_auto_claim(self):
+        """'Hide login pop-ups' (no_ads / --no-popups) keeps the daily login calendar out of the login bundle, and the calendar has no menu
+        icon to open it later: its rewards could never be claimed with the setting on (pass audit 2026-12-19: the save's calendar stayed at
+        day 0). Today's reward is collected for the player instead, from the session's calendar tick (the first one runs as the world starts,
+        then every 30 s: a new day while online too) -> the reward messages (no calendar window)."""
+        if not (NO_POPUPS or SET.get('no_ads')) or self.daily.claimed_today() or self.daily.fields()['end']:     # end: all 25 days taken
+            return []
+        return [m for m in self.daily.claim() if m[0] not in ('DailyLoginClaimTodayCommand', 'DailyLoginRewardDayCommand')]
 
     def pass_event(self, kind, **kw):
         """Season Pass, Battle Pass and Unity reward quests (each sends its own message)."""
@@ -920,6 +933,9 @@ class Session:
             day = self.reward.day_tick(now)            # Monthly Deluxe: the window's new day after midnight (daily_rewards.py)
             if day:
                 self.send(day, 'Monthly Deluxe: new day')
+            daily = self.daily_auto_claim()            # login calendar with the login pop-ups hidden: at login and after midnight
+            if daily:
+                self.send(daily, 'daily login: reward (pop-ups hidden)')
             cur = CAL.active(now)
             if cur != self.cal_sent:
                 items = self.profile.event_window_items()
@@ -1052,7 +1068,9 @@ class Session:
             save_profile(self.profile)
             self.send(msgs + [('JumpToServerCommand', {})], quiet=True)
             self.map_pending = True      # before the login bundle: even if the client's ReadyRequest comes right away it does not slip through
-            RT.daily_rank(self.profile)        # rank if the day changed (the client reads it only from ShipInitializationCommand)
+            # rank if the day changed (the client reads it only from ShipInitializationCommand); on the same day too when the thresholds,
+            # the setting or the company place moved it (2026-12-19)
+            RT.daily_rank(self.profile) or RT.live_rank(self.profile)
             self.send(self.with_quests(login_batch('entry', first=False, profile=self.profile)),
                       'map change: %s -> %s, login bundle' % (H.name(old), H.name(dest)))
             self.profile.d['position'].pop('at_portal', None)
@@ -1120,7 +1138,7 @@ class Session:
                 self.close()
                 return
             self.revive_on_login()
-            RT.daily_rank(self.profile)                     # daily rank (ShipInitializationCommand.dailyRank)
+            RT.daily_rank(self.profile) or RT.live_rank(self.profile)     # daily rank (ShipInitializationCommand.dailyRank); same day: recomputed
             self.refresh_speed()                            # the world's speed values (World Editor) right from the login
             self.send(self.with_quests(login_batch('entry', profile=self.profile)), 'login bundle')
             self.map_pending = True
@@ -1705,8 +1723,14 @@ def watch_world():
                 SHP.refresh()
             if 'social.json' in changed:
                 MZ.refresh()
+            if 'tickets.json' in changed:          # the World Editor's VIP pack list (daily_rewards.DELUXE_WORLD): the open windows get it now
+                for s in [s for s in list(SESSIONS) if s.profile is not None and getattr(s, 'reward', None)]:
+                    try:
+                        s.send([s.reward.deluxe_info()], 'Monthly Deluxe: World Editor list')
+                    except Exception:
+                        log('could not send the VIP pack list: %s' % traceback.format_exc())
             if changed:
-                log('world updated live: %s' % ', '.join({'shop': 'shop', 'social.json': 'auction'}[d] for d in changed))
+                log('world updated live: %s' % ', '.join({'shop': 'shop', 'social.json': 'auction', 'tickets.json': 'VIP pack of the month'}[d] for d in changed))
         except Exception:
             log('could not watch the world: %s' % traceback.format_exc())
 

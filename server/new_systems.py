@@ -26,6 +26,7 @@ class NewSystems:
         self.armory = AU.Armory(profile, log)
         self.qfc = QF.Qfc(profile, log)
         self.autopilot = OP.Autopilot(profile, log)
+        self.autopilot.shop = shop                                   # the Preparation tab's ammo: the shop's ammunition tab
         self.synthesis = SY.Synthesis(profile, log)                  # Stage 9b: Synthesis window
         for x in (self.nova, self.armory, self.qfc, self.synthesis):
             x.m = shop

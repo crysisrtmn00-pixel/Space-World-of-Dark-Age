@@ -424,11 +424,16 @@ public partial class LiveCheck : MonoBehaviour                // (2026-12-18) pa
             steps.Add(() => { UIComponentSystem.CloseWindow(UI(), WindowId.WindowIDNewHangar); return 2f; });
         }
         Round1218(only);                                 // (2026-12-18) deluxe, achvtab, profedit, chatlog, chatnick, fight (LiveCheck1218.cs)
+        Round1219b(only);                                // (2026-12-19) clan event portals (LiveCheck1219b.cs)
+        OmegaAmmo1219(only);                             // (2026-12-19) the Omega PREPARATION tab's ammo (LiveCheckOmegaAmmo.cs)
+        RoundOmegaGG(only);                              // (2026-12-19) Omega through every gate (LiveCheckOmegaGG.cs)
+        Orbit1219(only);                                 // (2026-12-19) Omega flies round its target (LiveCheckOrbit.cs)
         Fixes1127(only);
         Reports1208(only);
         HudWin1212(only);
         Profile1218(only);
         Dossier1219(only);                               // (2026-12-19) the dossier's PROFILE labels in 8 languages (LiveCheckDossier.cs)
+        Rewards1219t(only);                              // (2026-12-19) the Target window's kill rewards (LiveCheck1219t.cs)
         step = 0;
     }
 
@@ -1805,6 +1810,18 @@ public partial class LiveCheck : MonoBehaviour                // (2026-12-18) pa
             steps.Add(() => { ClanWindow.ScrollTo(1f); ClanWindow.Show("members", "list"); return 2f; });
             steps.Add(() => { MenuClick(WindowId.WindowIDClan); return 3f; });
         }
+        if (only.Contains("clandd"))                     // (2026-12-19) the clan window's Bonus and Event tabs (the original clan bonus, clan
+        {                                                // events and upgrade points): texts, a screenshot of each, the Event tab's bottom too
+            steps.Add(() => { ClanWindow.Show("bonus", null); MenuClick(WindowId.WindowIDClan); return 8f; });
+            steps.Add(() => { Log?.LogInfo("live check: clandd bonus: " + ClanWindow.Report()); Texts("clan bonus", Named("openorbit_clan_window")); Shot("clandd_bonus"); return 1f; });
+            steps.Add(() => { ClanWindow.ScrollTo(0f); return 2f; });
+            steps.Add(() => { Shot("clandd_bonus_bottom"); return 1f; });
+            steps.Add(() => { ClanWindow.Show("event", null); return 3f; });
+            steps.Add(() => { Log?.LogInfo("live check: clandd event: " + ClanWindow.Report()); Texts("clan event", Named("openorbit_clan_window")); Shot("clandd_event"); return 1f; });
+            steps.Add(() => { ClanWindow.ScrollTo(0f); return 2f; });
+            steps.Add(() => { Texts("clan event bottom", Named("openorbit_clan_window")); Shot("clandd_event_bottom"); return 1f; });
+            steps.Add(() => { ClanWindow.ScrollTo(1f); ClanWindow.Show("info", null); MenuClick(WindowId.WindowIDClan); return 3f; });
+        }
         if (only.Contains("rbars"))                      // a reactor on the map selected like a player (a click on it): its HP / shield bars and data
         {                                                // (ReactorVisual hides only the carrier's model)
             string rname = Arg("name", "-R01");
@@ -2095,6 +2112,8 @@ public partial class LiveCheck : MonoBehaviour                // (2026-12-18) pa
             Log?.LogWarning($"live check: gg {when}: generator: {e.Message}");
         }
         Log?.LogInfo($"live check: gg {when}: hermes {GateTwelve.Report(com)}; GG tokens: {GateTokens.Report()}");   // (2026-12-19)
+        try { Log?.LogInfo($"live check: gg {when}: fit: {GateFit.Detail(v)}"); }   // texts that fit (2026-12-19 evening)
+        catch (Exception e) { Log?.LogWarning($"live check: gg {when}: fit: {e.Message}"); }
         int buttons = 0;
         foreach (var x in v.UITransform.GetComponentsInChildren<Transform>(true))
             if (x != null && x.name.StartsWith("gateBtn", StringComparison.Ordinal))

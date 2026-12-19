@@ -32,7 +32,7 @@ is closed (Social.tick -> settle + auto):
 On a multiplayer server the lots are the same for everyone: the other players' bids compete too (highest bid; on a tie, whoever bid first), and the
 winner of the period is decided once, in the session that computes it first (RESULT): before, every player could win the same lot with their own bid.
 """
-import os, random, threading, time
+import calendar, os, random, threading, time
 import game_data as DATA
 from bot import glyphs as GL                    # names as the client draws them (2026-12-13)
 
@@ -158,6 +158,10 @@ LAST_SEC = 5                      # the rival gives its answer at the latest thi
 LOCK = threading.Lock()
 RESULT = {}                      # (type, lot, end) -> the highest player bid of the period (bid, time, name, id)
 EVENT_LIMIT = 60
+# the panel's Chronicle tab (user request 2026-12-19): every finished round the save saw, kept in the profile ('chronicle', newest
+# first, at most CHRON_LIMIT). A round is written SWEEP_DELAY after its end, when the bots have settled theirs (bot/society.settle_bot: 120 s)
+CHRON_LIMIT = int(D.get('chronicle_limit', 1000))
+SWEEP_DELAY = 180
 # on-screen message in the game (alarm and auto-bid limit): by the client's language (Turkish, other languages English)
 SCREEN = {'outbid': ('Açık artırma: %s teklifin geçildi.', 'Auction: you were outbid on %s.'),
          'ending': ('Açık artırma: %s için %d dakika kaldı.', 'Auction: %d minutes left for %s.'),
@@ -288,6 +292,16 @@ def stamp(t):
     return time.strftime('%Y-%m-%d %H:%M:%S', time.gmtime(t))
 
 
+def round_end(h):
+    """The end moment of a history/chronicle record (UTC seconds): its 'end', else its 'date' (the period's start) + the period."""
+    if h.get('end'):
+        return int(h['end'])
+    try:
+        return calendar.timegm(time.strptime(h['date'], '%Y-%m-%d %H:%M:%S')) + SPAN.get(h.get('type'), 0)
+    except (KeyError, TypeError, ValueError):
+        return 0
+
+
 class Auction:
     def __init__(self, profile, log=print):
         self.p, self.log = profile, log
@@ -302,6 +316,9 @@ class Auction:
             d.setdefault('auto', {})
             d.setdefault('alarms', {})
             d.setdefault('events', [])
+            d.setdefault('chronicle', [])        # finished rounds for the panel's Chronicle tab (sweep)
+            d.setdefault('outbid', {})           # "type|lot" -> the player's last bid outbid in a period (outbid), until its round is written
+            d.setdefault('swept', {})            # period kind -> the end of the last period written into the chronicle
 
     @property
     def d(self):
@@ -591,6 +608,7 @@ class Auction:
                 continue
             with self.p.lock:
                 self.d['bids'].pop(key, None)
+                self.d['outbid'][key] = dict(b)         # its round goes into the chronicle with this bid (sweep)
                 self.p.dirty = True
             back_cr = outbid_back(b['bid'])
             if back_cr:
@@ -607,6 +625,8 @@ class Auction:
         reschedule(now)                       # the panel changed the end times: every running bid on the server moves to the new end
         with self.p.lock:
             if move_bids(self.d['bids'], now):         # this save's own, if the server-wide pass did not see it (loaded later)
+                self.p.dirty = True
+            if move_bids(self.d['outbid'], now):       # an outbid bid's round ends with its period's new end too
                 self.p.dirty = True
         msgs, back = self.outbid(now)
         idx = []                     # (2026-12-13) one index of every bid for the ended periods (no bid joins an ended period), not one
@@ -639,9 +659,11 @@ class Auction:
                 if back_cr:
                     self.p.gain(credits=back_cr, reason='auction_bookMoneyBack', detail=loot)
                 with self.p.lock:
-                    self.d['history'].insert(0, {'group': lot['group'], 'who': rid, 'bid': riv, 'date': stamp(b['end_time'] - span),
-                                                'loot': loot, 'type': kind, 'name': rname})
+                    rec = {'group': lot['group'], 'who': rid, 'bid': riv, 'date': stamp(b['end_time'] - span), 'loot': loot, 'type': kind,
+                           'name': rname, 'mine': int(b['bid']), 'end': int(b['end_time']), 'count': lot['count']}
+                    self.d['history'].insert(0, rec)
                     del self.d['history'][D['history_limit']:]
+                    self.chronicle_add([dict(rec)], key)
                 self.log('   auction lost: %s (%s %d credits; %d of the bid %d back)' % (loot, rname, riv, back_cr, b['bid']))
                 msgs += self.mail(lot, b, 1) + self.event('lost', lot, price=riv, name=rname)
                 continue
@@ -652,15 +674,118 @@ class Auction:
                 continue
             pl = self.p.d['pilot']
             with self.p.lock:
-                self.d['history'].insert(0, {'group': lot['group'], 'who': self.p.user_id, 'bid': b['bid'],
-                                            'date': stamp(b['end_time'] - span), 'loot': loot, 'type': kind, 'name': pl.get('userName', '')})
+                rec = {'group': lot['group'], 'who': self.p.user_id, 'bid': b['bid'], 'date': stamp(b['end_time'] - span), 'loot': loot,
+                       'type': kind, 'name': pl.get('userName', ''), 'mine': int(b['bid']), 'end': int(b['end_time']), 'count': lot['count']}
+                self.d['history'].insert(0, rec)
                 del self.d['history'][D['history_limit']:]
+                self.chronicle_add([dict(rec)], key)
                 self.p.dirty = True
             self.log('   auction won: %s x%d (%d credits)' % (loot, lot['count'], b['bid']))
             msgs += (self.m.reward(loot, lot['count']) if self.m else []) + self.mail(lot, b, 2) + self.event('won', lot, price=b['bid'])
+        try:
+            self.sweep(now)
+        except Exception as e:                       # the chronicle must never stop the auction's tick
+            self.log('   auction chronicle error: %r' % (e,))
         if (msgs or back) and self.m:
             msgs += self.m.money_msgs()
         return msgs
+
+    # -------------------------------------------------------- chronicle (the panel's Chronicle tab, user request 2026-12-19)
+    def chronicle_add(self, rows, outbid_key=None):
+        """Finished rounds -> the profile's chronicle (newest first, at most CHRON_LIMIT). Called with self.p.lock held."""
+        c = self.d['chronicle']
+        if outbid_key is not None:
+            self.d['outbid'].pop(outbid_key, None)      # the round is written with the player's final bid
+        c.extend(rows)
+        c.sort(key=round_end, reverse=True)
+        del c[CHRON_LIMIT:]
+        self.p.dirty = True
+
+    def sweep(self, now):
+        """Every period that ended at least SWEEP_DELAY ago and is not in the chronicle yet: its rounds without a running bid of the player's
+        (settle wrote those) -> the chronicle: the winner among the other players and bots (their own history records), or the virtual
+        rival's final bid; the player's bid if it was outbid during the period ('outbid'). A lot nobody bid on leaves no row. If the game
+        was closed over several periods, the last one is written (the rivals' and bots' older rounds are not known any more), plus every
+        outbid bid of the player's."""
+        t = now - SWEEP_DELAY
+        swept, targets = self.d['swept'], {}
+        for kind, span in SPAN.items():
+            e = period_end(kind, t) - span
+            if swept.get(kind, 0) < e:
+                targets[kind] = e
+        ob = {k: r for k, r in list(self.d['outbid'].items()) if r and r.get('end_time', 0) <= t}
+        if not targets and not ob:
+            return 0
+        import community as TP
+        level = rival_level()
+        with self.p.lock:
+            have = {(h.get('type'), h.get('loot'), h.get('date')) for h in list(self.d['chronicle']) + list(self.d['history'])}
+        # rounds to write: (kind, loot, end) -> the player's outbid record or None
+        want = {}
+        for kind, e in targets.items():
+            for lot in LOTS.values():
+                if lot['type'] == kind:
+                    want[(kind, lot['loot'], e)] = None
+        for key, r in ob.items():
+            kind, loot = key.split('|', 1)
+            if kind in SPAN:
+                want[(kind, loot, int(r['end_time']))] = r
+        dates = {(kind, stamp(e - SPAN[kind])) for kind, _, e in want}
+        others = {}                                          # (kind, loot, date) -> the highest winner record of another player or bot
+        for uid, name, prof, rec in TP.auction_records():
+            if prof is self.p:
+                continue
+            for h in (rec or {}).get('history') or ():
+                if h.get('who') == uid and (h.get('type'), h.get('date')) in dates:
+                    k = (h['type'], h['loot'], h['date'])
+                    if k not in others or h['bid'] > others[k]['bid']:
+                        others[k] = h
+        rows = []
+        for (kind, loot, e), r in want.items():
+            date = stamp(e - SPAN[kind])
+            if (kind, loot, date) in have:
+                continue
+            lot = LOTS.get((kind, loot))
+            o = others.get((kind, loot, date))
+            v, name, rid = rival(lot, e, e, r, level) if lot and level else (0, '', 0)
+            if o and o['bid'] >= v:
+                v, name, rid = int(o['bid']), o.get('name', ''), o['who']
+            mine = int(r['bid']) if r else 0
+            if not v and not mine:
+                continue
+            rows.append({'group': (lot or {}).get('group') or (o or {}).get('group') or '', 'who': rid, 'bid': v, 'date': date, 'loot': loot,
+                         'type': kind, 'name': name, 'mine': mine, 'end': int(e), 'count': (lot or {}).get('count', 1)})
+        with self.p.lock:
+            for key in ob:
+                if self.d['outbid'].get(key) is ob[key]:
+                    self.d['outbid'].pop(key, None)
+            for kind, e in targets.items():
+                swept[kind] = e
+            self.chronicle_add(rows)
+        return len(rows)
+
+    def chronicle(self, now=None):
+        """The panel's Chronicle tab: the stored rounds + the player's older history (before 2026-12-19) + what history() knows now (the
+        other players' and bots' wins, the rival winners of the last periods), one row per round, newest first."""
+        now = now or time.time()
+        uid, out, seen = self.p.user_id, [], set()
+        with self.p.lock:
+            stored = list(self.d['chronicle']) + list(self.d['history'])
+        for h in stored + self.history(now):
+            k = (h.get('type'), h.get('loot'), h.get('date'))
+            if k in seen or h.get('type') not in SPAN:
+                continue
+            seen.add(k)
+            lot = LOTS.get((h['type'], h['loot'])) or {}
+            mine = h.get('mine')
+            if mine is None and h.get('who') == uid:
+                mine = h.get('bid')                  # an older record of a win: the winning bid was the player's
+            out.append({'type': h['type'], 'loot': h['loot'], 'group': h.get('group') or lot.get('group') or '',
+                         'count': h.get('count') or lot.get('count') or 1, 'who': h.get('who') or 0, 'name': h.get('name') or '',
+                         'bid': int(h.get('bid') or 0), 'mine': mine if mine is None else int(mine), 'end': round_end(h),
+                         'won': bool(uid) and h.get('who') == uid})
+        out.sort(key=lambda h: h['end'], reverse=True)
+        return out[:CHRON_LIMIT]
 
     def mail(self, lot, b, msg_type):
         if not (self.mailer and self.d['confirm_mail']):

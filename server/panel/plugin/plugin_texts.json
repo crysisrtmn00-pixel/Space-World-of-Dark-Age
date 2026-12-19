@@ -17,6 +17,60 @@
   "ru": " (можно ставить)",
   "tr": " (reaktör kurulabilir)"
  },
+ "%NAME% has no portal waiting for you.": {
+  "de": "%NAME% hat kein Portal, das auf dich wartet.",
+  "es": "%NAME% no tiene ningún portal esperándote.",
+  "fr": "%NAME% n'a aucun portail qui vous attend.",
+  "pl": "„%NAME%” nie ma portalu, który na ciebie czeka.",
+  "pt": "%NAME% não tem nenhum portal esperando por você.",
+  "ru": "У события «%NAME%» нет портала, который ждёт вас.",
+  "tr": "%NAME% için seni bekleyen bir portal yok."
+ },
+ "%NAME% is already active.": {
+  "de": "%NAME% ist schon aktiv.",
+  "es": "%NAME% ya está activo.",
+  "fr": "%NAME% est déjà actif.",
+  "pl": "%NAME% jest już aktywne.",
+  "pt": "%NAME% já está ativo.",
+  "ru": "«%NAME%» уже активно.",
+  "tr": "%NAME% zaten etkin."
+ },
+ "%NAME% is on. It starts when a clan member flies to %MAP%.": {
+  "de": "%NAME% ist an. Es beginnt, sobald ein Clanmitglied nach %MAP% fliegt.",
+  "es": "%NAME% está activado. Empieza cuando un miembro del clan vuela a %MAP%.",
+  "fr": "%NAME% est activé. Il commence quand un membre du clan arrive sur %MAP%.",
+  "pl": "%NAME% włączone. Zacznie się, gdy członek klanu przyleci na %MAP%.",
+  "pt": "%NAME% está ativado. Começa quando um membro do clã voar para %MAP%.",
+  "ru": "«%NAME%» включено. Оно начнётся, когда участник клана прилетит на %MAP%.",
+  "tr": "%NAME% açık. Bir klan üyesi %MAP% haritasına uçtuğunda başlar."
+ },
+ "%NAME% is on: its portal is open next to you. Fly into it to start.": {
+  "de": "%NAME% ist aktiv: Sein Portal ist direkt neben dir offen. Flieg hinein, um zu starten.",
+  "es": "%NAME% está activo: su portal está abierto a tu lado. Vuela dentro para empezar.",
+  "fr": "%NAME% est actif : son portail est ouvert à côté de vous. Entrez-y pour commencer.",
+  "pl": "„%NAME%” włączone: jego portal jest otwarty obok ciebie. Wleć w niego, aby zacząć.",
+  "pt": "%NAME% está ativo: o portal está aberto ao seu lado. Voe para dentro dele para começar.",
+  "ru": "«%NAME%» включено: его портал открыт рядом с вами. Влетите в него, чтобы начать.",
+  "tr": "%NAME% etkin: portalı yanında açıldı. Başlatmak için içine uç."
+ },
+ "%NAME% is on: its portal is open on your company's %MAP% map, next to the home base. Fly into it to start.": {
+  "de": "%NAME% ist aktiv: Sein Portal ist auf der %MAP%-Karte deiner Firma offen, neben der Heimatbasis. Flieg hinein, um zu starten.",
+  "es": "%NAME% está activo: su portal está abierto en el mapa %MAP% de tu compañía, junto a la base. Entra para empezar.",
+  "fr": "%NAME% est activé : son portail est ouvert sur la carte %MAP% de votre firme, à côté de la base. Entrez-y pour commencer.",
+  "pl": "%NAME% włączone: jego portal jest otwarty na mapie %MAP% twojej firmy, obok bazy. Wleć w niego, aby zacząć.",
+  "pt": "%NAME% está ativo: o portal está aberto no mapa %MAP% da sua empresa, ao lado da base. Entre nele para começar.",
+  "ru": "«%NAME%» включено: его портал открыт на карте %MAP% вашей фракции, рядом с базой. Влетите в него, чтобы начать.",
+  "tr": "%NAME% açık: portalı şirketinin %MAP% haritasında, ana üssün yanında. Başlatmak için içine uç."
+ },
+ "%NAME%: %URI% U. of clan uridium and %POINTS% clan upgrade points are needed.": {
+  "de": "%NAME%: %URI% U. Clan-Uridium und %POINTS% Clan-Upgradepunkte sind nötig.",
+  "es": "%NAME%: se necesitan %URI% U. de uridio del clan y %POINTS% puntos de mejora del clan.",
+  "fr": "%NAME% : il faut %URI% U. d’uridium du clan et %POINTS% points d’amélioration du clan.",
+  "pl": "%NAME%: potrzeba %URI% U. uridium klanu i %POINTS% pkt. ulepszeń klanu.",
+  "pt": "%NAME%: são necessários %URI% U. de urídio do clã e %POINTS% pontos de melhoria do clã.",
+  "ru": "«%NAME%»: нужно %URI% U. уридия клана и %POINTS% очков улучшения клана.",
+  "tr": "%NAME%: %URI% U. klan uridyumu ve %POINTS% klan geliştirme puanı gerekir."
+ },
  "(1 GG token)": {
   "de": "(1 GG-Token)",
   "es": "(1 ficha GG)",
@@ -107,6 +161,15 @@
   "ru": "/мин",
   "tr": "/dk"
  },
+ "A DemaNeR convoy of {0} freighters and {1} escorts crosses {2} for {3} minutes from its first appearance. Destroy all the freighters to complete the event; the escorts defend the convoy. The aliens give their own rewards.": {
+  "de": "Ein DemaNeR-Konvoi aus {0} Frachtern und {1} Begleitschiffen durchquert {2} ab seinem ersten Erscheinen {3} Minuten lang. Zerstöre alle Frachter, um das Event abzuschließen; die Begleitschiffe verteidigen den Konvoi. Die Aliens geben ihre eigene Belohnung.",
+  "es": "Un convoy DemaNeR de {0} cargueros y {1} escoltas cruza {2} durante {3} minutos desde su primera aparición. Destruye todos los cargueros para completar el evento; las escoltas defienden el convoy. Los alienígenas dan sus propias recompensas.",
+  "fr": "Un convoi DemaNeR de {0} cargos et {1} escortes traverse {2} pendant {3} minutes après sa première apparition. Détruis tous les cargos pour terminer l’événement ; les escortes défendent le convoi. Les aliens donnent leurs propres récompenses.",
+  "pl": "Konwój DemaNeR z {0} frachtowcami i {1} statkami eskorty przelatuje przez {2} przez {3} minut od pierwszego pojawienia się. Zniszcz wszystkie frachtowce, aby ukończyć wydarzenie; eskorta broni konwoju. Obcy dają swoje zwykłe nagrody.",
+  "pt": "Um comboio DemaNeR de {0} cargueiros e {1} escoltas atravessa {2} durante {3} minutos desde que aparece. Destrua todos os cargueiros para concluir o evento; as escoltas defendem o comboio. Os alienígenas dão suas próprias recompensas.",
+  "ru": "Конвой DemaNeR из {0} грузовиков и {1} кораблей эскорта идёт через {2} {3} минут с момента появления. Уничтожьте все грузовики, чтобы выполнить событие; эскорт защищает конвой. Пришельцы дают свою обычную награду.",
+  "tr": "{0} yük gemisi ve {1} eskorttan oluşan bir DemaNeR konvoyu ilk görünüşünden itibaren {3} dakika boyunca {2} haritasından geçer. Etkinliği tamamlamak için tüm yük gemilerini yok et; eskortlar konvoyu korur. Uzaylılar kendi ödüllerini verir."
+ },
  "Accept": {
   "de": "Annehmen",
   "es": "Aceptar",
@@ -133,6 +196,69 @@
   "pt": "Ações",
   "ru": "Действия",
   "tr": "İşlemler"
+ },
+ "Activate": {
+  "de": "Aktivieren",
+  "es": "Activar",
+  "fr": "Activer",
+  "pl": "Aktywuj",
+  "pt": "Ativar",
+  "ru": "Включить",
+  "tr": "Etkinleştir"
+ },
+ "Activated by {0}.": {
+  "de": "Aktiviert von {0}.",
+  "es": "Activado por {0}.",
+  "fr": "Activé par {0}.",
+  "pl": "Włączył: {0}.",
+  "pt": "Ativado por {0}.",
+  "ru": "Включил: {0}.",
+  "tr": "Etkinleştiren: {0}."
+ },
+ "Activated by {0}: waiting for them to enter.": {
+  "de": "Aktiviert von {0}: Warten, bis er das Portal betritt.",
+  "es": "Activado por {0}: esperando a que entre en el portal.",
+  "fr": "Activé par {0} : en attente de son entrée dans le portail.",
+  "pl": "Włączył {0}: czekamy, aż wleci do portalu.",
+  "pt": "Ativado por {0}: aguardando a entrada no portal.",
+  "ru": "Включил {0}: ждём, когда он влетит в портал.",
+  "tr": "{0} etkinleştirdi: portala girmesi bekleniyor."
+ },
+ "Active": {
+  "de": "Aktiv",
+  "es": "Activo",
+  "fr": "Actif",
+  "pl": "Aktywne",
+  "pt": "Ativo",
+  "ru": "Активно",
+  "tr": "Etkin"
+ },
+ "Active on {0}: the Stingers.": {
+  "de": "Aktiv auf {0}: die Stinger.",
+  "es": "Activo en {0}: los Stingers.",
+  "fr": "Actif sur {0} : les Stingers.",
+  "pl": "Aktywne na {0}: Stingery.",
+  "pt": "Ativo em {0}: os Stingers.",
+  "ru": "Активно на {0}: Стингеры.",
+  "tr": "{0} haritasında etkin: Stinger'lar."
+ },
+ "Active on {0}: wave {1} of {2}.": {
+  "de": "Aktiv auf {0}: Welle {1} von {2}.",
+  "es": "Activo en {0}: oleada {1} de {2}.",
+  "fr": "Actif sur {0} : vague {1} sur {2}.",
+  "pl": "Aktywne na {0}: fala {1} z {2}.",
+  "pt": "Ativo em {0}: onda {1} de {2}.",
+  "ru": "Активно на {0}: волна {1} из {2}.",
+  "tr": "{0} haritasında etkin: {2} dalgadan {1}."
+ },
+ "Active: it starts when a clan member flies to {0}.": {
+  "de": "Aktiv: Es beginnt, sobald ein Clanmitglied nach {0} fliegt.",
+  "es": "Activo: empieza cuando un miembro del clan vuela a {0}.",
+  "fr": "Actif : il commence quand un membre du clan arrive sur {0}.",
+  "pl": "Aktywne: zacznie się, gdy członek klanu przyleci na {0}.",
+  "pt": "Ativo: começa quando um membro do clã voar para {0}.",
+  "ru": "Активно: начнётся, когда участник клана прилетит на {0}.",
+  "tr": "Etkin: bir klan üyesi {0} haritasına uçtuğunda başlar."
  },
  "All clans": {
   "de": "Alle Clans",
@@ -314,6 +440,15 @@
   "ru": "Статистики боевой станции",
   "tr": "Savaş istasyonu istatistikleri"
  },
+ "Bonus": {
+  "de": "Bonus",
+  "es": "Bonificación",
+  "fr": "Bonus",
+  "pl": "Bonus",
+  "pt": "Bônus",
+  "ru": "Бонус",
+  "tr": "Bonus"
+ },
  "Booster gate": {
   "de": "Booster-Tor",
   "es": "Portal de potenciadores",
@@ -322,6 +457,15 @@
   "pt": "Portal de propulsores",
   "ru": "Врата бустеров",
   "tr": "Destek kapısı"
+ },
+ "Bots with you:": {
+  "de": "Bots bei dir:",
+  "es": "Bots contigo:",
+  "fr": "Bots avec vous :",
+  "pl": "Boty z tobą:",
+  "pt": "Bots com você:",
+  "ru": "Боты с вами:",
+  "tr": "Seninle olan botlar:"
  },
  "Build stations": {
   "de": "Stationen bauen",
@@ -413,6 +557,42 @@
   "ru": "Клан",
   "tr": "Klan"
  },
+ "Clan bonus": {
+  "de": "Clan-Bonus",
+  "es": "Bonificación del clan",
+  "fr": "Bonus de clan",
+  "pl": "Bonus klanu",
+  "pt": "Bônus do clã",
+  "ru": "Бонус клана",
+  "tr": "Klan bonusu"
+ },
+ "Clan bonus %NAME%: %AMOUNT%%.": {
+  "de": "Clan-Bonus %NAME%: %AMOUNT% %.",
+  "es": "Bonificación del clan %NAME%: %AMOUNT% %.",
+  "fr": "Bonus de clan %NAME% : %AMOUNT% %.",
+  "pl": "Bonus klanu %NAME%: %AMOUNT%%.",
+  "pt": "Bônus do clã %NAME%: %AMOUNT%%.",
+  "ru": "Бонус клана «%NAME%»: %AMOUNT%%.",
+  "tr": "Klan bonusu %NAME%: %AMOUNT%%."
+ },
+ "Clan bots in the run:": {
+  "de": "Clan-Bots im Lauf:",
+  "es": "Bots del clan en la partida:",
+  "fr": "Bots du clan dans la partie :",
+  "pl": "Boty klanu w wydarzeniu:",
+  "pt": "Bots do clã na rodada:",
+  "ru": "Боты клана в событии:",
+  "tr": "Etkinlikteki klan botları:"
+ },
+ "Clan bots online may join: up to {0}.": {
+  "de": "Clan-Bots, die online sind, können mitmachen: bis zu {0}.",
+  "es": "Los bots del clan conectados pueden unirse: hasta {0}.",
+  "fr": "Les bots du clan en ligne peuvent se joindre : jusqu'à {0}.",
+  "pl": "Boty klanu online mogą dołączyć: do {0}.",
+  "pt": "Bots do clã online podem participar: até {0}.",
+  "ru": "Боты клана в сети могут присоединиться: до {0}.",
+  "tr": "Çevrimiçi klan botları katılabilir: en fazla {0}."
+ },
  "Clan description": {
   "de": "Clanbeschreibung",
   "es": "Descripción del clan",
@@ -421,6 +601,15 @@
   "pt": "Descrição do clã",
   "ru": "Описание клана",
   "tr": "Klan açıklaması"
+ },
+ "Clan event": {
+  "de": "Clan-Event",
+  "es": "Evento del clan",
+  "fr": "Événement de clan",
+  "pl": "Wydarzenie klanu",
+  "pt": "Evento do clã",
+  "ru": "Событие клана",
+  "tr": "Klan etkinliği"
  },
  "Clan information": {
   "de": "Clan-Informationen",
@@ -457,6 +646,15 @@
   "pt": "Membros do clã",
   "ru": "Участники клана",
   "tr": "Klan üyeleri"
+ },
+ "Clan members inside: {0} of {1}": {
+  "de": "Clanmitglieder drinnen: {0} von {1}",
+  "es": "Miembros del clan dentro: {0} de {1}",
+  "fr": "Membres du clan à l'intérieur : {0} sur {1}",
+  "pl": "Członkowie klanu w środku: {0} z {1}",
+  "pt": "Membros do clã lá dentro: {0} de {1}",
+  "ru": "Участников клана внутри: {0} из {1}",
+  "tr": "İçerideki klan üyeleri: {0}/{1}"
  },
  "Clan name:": {
   "de": "Clanname:",
@@ -521,6 +719,33 @@
   "ru": "Тег клана:",
   "tr": "Klan etiketi:"
  },
+ "Clan upgrade points come from uridium given to the clan (1 point per {0} U: donations and the uridium tax), from the members' play (1 point per {1} EP from aliens, players, quests and gates) and from the clan's battle stations ({2} point per minute each).": {
+  "de": "Clan-Upgradepunkte gibt es für Uridium, das dem Clan gegeben wird (1 Punkt pro {0} U: Spenden und die Uridium-Steuer), für das Spiel der Mitglieder (1 Punkt pro {1} EP von Aliens, Spielern, Aufträgen und Toren) und für die Kampfstationen des Clans (je {2} Punkt pro Minute).",
+  "es": "Los puntos de mejora del clan salen del uridio entregado al clan (1 punto por cada {0} U: donaciones y el impuesto de uridio), del juego de los miembros (1 punto por cada {1} de EXP de alienígenas, jugadores, misiones y portales) y de las estaciones de batalla del clan ({2} punto por minuto cada una).",
+  "fr": "Les points d’amélioration du clan viennent de l’uridium donné au clan (1 point pour {0} U : dons et taxe d’uridium), du jeu des membres (1 point pour {1} EXP gagnés sur les aliens, les joueurs, les quêtes et les portails) et des stations de combat du clan ({2} point par minute chacune).",
+  "pl": "Punkty ulepszeń klanu pochodzą z uridium przekazanego klanowi (1 punkt za {0} U: darowizny i podatek od uridium), z gry członków (1 punkt za {1} PD z obcych, graczy, misji i bram) oraz ze stacji bojowych klanu ({2} punkt na minutę z każdej).",
+  "pt": "Os pontos de melhoria do clã vêm do urídio dado ao clã (1 ponto a cada {0} U: doações e o imposto de urídio), do jogo dos membros (1 ponto a cada {1} de EXP de alienígenas, jogadores, missões e portões) e das estações de batalha do clã ({2} ponto por minuto cada uma).",
+  "ru": "Очки улучшения клана дают уридий, отданный клану (1 очко за {0} U: пожертвования и налог с уридия), игра участников (1 очко за {1} опыта с пришельцев, игроков, заданий и врат) и боевые станции клана ({2} очко в минуту с каждой).",
+  "tr": "Klan geliştirme puanları klana verilen uridyumdan (her {0} U için 1 puan: bağışlar ve uridyum vergisi), üyelerin oyunundan (uzaylılar, oyuncular, görevler ve kapılardan her {1} deneyim için 1 puan) ve klanın savaş istasyonlarından (her biri dakikada {2} puan) gelir."
+ },
+ "Clan upgrade points:": {
+  "de": "Clan-Upgradepunkte:",
+  "es": "Puntos de mejora del clan:",
+  "fr": "Points d’amélioration du clan :",
+  "pl": "Punkty ulepszeń klanu:",
+  "pt": "Pontos de melhoria do clã:",
+  "ru": "Очки улучшения клана:",
+  "tr": "Klan geliştirme puanları:"
+ },
+ "Clan uridium:": {
+  "de": "Clan-Uridium:",
+  "es": "Uridio del clan:",
+  "fr": "Uridium du clan :",
+  "pl": "Uridium klanu:",
+  "pt": "Urídio do clã:",
+  "ru": "Уридий клана:",
+  "tr": "Klan uridyumu:"
+ },
  "Clans": {
   "de": "Clans",
   "es": "Clanes",
@@ -565,6 +790,15 @@
   "pt": "Concluir agora",
   "ru": "Закрыть немедленно",
   "tr": "Hemen tamamla"
+ },
+ "Completed.": {
+  "de": "Abgeschlossen.",
+  "es": "Completado.",
+  "fr": "Terminé.",
+  "pl": "Ukończono.",
+  "pt": "Concluído.",
+  "ru": "Выполнено.",
+  "tr": "Tamamlandı."
  },
  "Construction started": {
   "de": "Bau begonnen",
@@ -728,6 +962,24 @@
   "ru": "Удалить ранг «{0}»? Его участники станут обычными участниками.",
   "tr": "{0} rütbesi silinsin mi? Üyeleri sıradan üye olur."
  },
+ "Demaner Escort": {
+  "de": "Demaner-Eskorte",
+  "es": "Escolta Demaner",
+  "fr": "Escorte Demaner",
+  "pl": "Eskorta Demaner",
+  "pt": "Escolta Demaner",
+  "ru": "Конвой Demaner",
+  "tr": "Demaner Konvoyu"
+ },
+ "Demaner Escort at full strength on its own map: {0} freighters and {1} escorts, {2} minutes from the moment the first pilot flies in, without invulnerability shields, the same for one pilot or a group. Destroy all the freighters to complete the event. Up to {3} clan members inside. The run has {4} lives: after a death, fly into the portal on {5} again and the fight goes on where it stopped. The reward goes to every clan member, also to those who did not take part.": {
+  "de": "Demaner-Konvoi in voller Stärke auf seiner eigenen Karte: {0} Frachter und {1} Begleitschiffe, {2} Minuten ab dem Moment, in dem der erste Pilot hineinfliegt, ohne Unverwundbarkeitsschilde, gleich für einen Piloten oder eine Gruppe. Zerstöre alle Frachter, um das Event abzuschließen. Bis zu {3} Clanmitglieder drinnen. Der Lauf hat {4} Leben: Nach einem Tod flieg wieder in das Portal auf {5}, und der Kampf geht dort weiter, wo er aufgehört hat. Die Belohnung erhält jedes Clanmitglied, auch wer nicht teilgenommen hat.",
+  "es": "Convoy Demaner a plena potencia en su propio mapa: {0} cargueros y {1} escoltas, {2} minutos desde que entra el primer piloto, sin escudos de invulnerabilidad, igual para un piloto solo o un grupo. Destruye todos los cargueros para completar el evento. Hasta {3} miembros del clan dentro. La partida tiene {4} vidas: tras morir, vuelve a entrar por el portal de {5} y el combate sigue donde se quedó. La recompensa es para cada miembro del clan, también para quienes no participaron.",
+  "fr": "Convoi Demaner à pleine puissance sur sa propre carte : {0} cargos et {1} escortes, {2} minutes à partir de l'entrée du premier pilote, sans boucliers d'invulnérabilité, la même force pour un pilote seul ou un groupe. Détruisez tous les cargos pour terminer l'événement. Jusqu'à {3} membres du clan à l'intérieur. La partie a {4} vies : après une mort, entrez de nouveau dans le portail sur {5} et le combat reprend là où il s'est arrêté. La récompense va à chaque membre du clan, même à ceux qui n'ont pas participé.",
+  "pl": "Konwój Demaner w pełnej sile na własnej mapie: {0} frachtowce i {1} statków eskorty, {2} minut od chwili, gdy wleci pierwszy pilot, bez tarcz nieśmiertelności, tak samo dla jednego pilota i dla grupy. Zniszcz wszystkie frachtowce, aby ukończyć wydarzenie. Do {3} członków klanu w środku. Wydarzenie ma {4} żyć: po śmierci wleć ponownie w portal na {5}, a walka potoczy się dalej od miejsca, w którym stanęła. Nagrodę dostaje każdy członek klanu, także ci, którzy nie brali udziału.",
+  "pt": "Comboio Demaner com força total no seu próprio mapa: {0} cargueiros e {1} escoltas, {2} minutos a partir do momento em que o primeiro piloto entra, sem escudos de invulnerabilidade, igual para um piloto sozinho ou um grupo. Destrua todos os cargueiros para concluir o evento. Até {3} membros do clã lá dentro. A rodada tem {4} vidas: depois de morrer, entre de novo no portal em {5} e o combate continua de onde parou. A recompensa vai para cada membro do clã, também para quem não participou.",
+  "ru": "Конвой Demaner в полную силу на своей карте: грузовиков — {0}, кораблей эскорта — {1}, время — {2} мин. с момента, как первый пилот влетит в портал. Щитов неуязвимости нет, сила одна и та же для одиночки и для группы. Уничтожьте все грузовики, чтобы выполнить событие. Внутри может быть до {3} участников клана. У забега {4} жизней: после гибели снова влетите в портал на {5}, и бой продолжится с того места, где остановился. Награду получает каждый участник клана, даже тот, кто не участвовал.",
+  "tr": "Tam güçte Demaner Konvoyu, kendi haritasında: {0} yük gemisi ve {1} eskort, ilk pilotun girdiği andan itibaren {2} dakika; dokunulmazlık kalkanı yok, tek pilot ya da grup için aynı. Etkinliği tamamlamak için tüm yük gemilerini yok et. İçeride en fazla {3} klan üyesi olabilir. Etkinliğin {4} canı var: ölünce {5} haritasındaki portala yeniden uç, savaş kaldığı yerden devam eder. Ödül, katılmayanlar dahil her klan üyesine verilir."
+ },
  "Deposit": {
   "de": "Einzahlung",
   "es": "Depósito",
@@ -745,6 +997,15 @@
   "pt": "Estações destruídas:",
   "ru": "Разрушенные станции:",
   "tr": "Yok edilen istasyonlar:"
+ },
+ "Difficulty {0}%": {
+  "de": "Schwierigkeit {0}%",
+  "es": "Dificultad {0}%",
+  "fr": "Difficulté {0}%",
+  "pl": "Trudność {0}%",
+  "pt": "Dificuldade {0}%",
+  "ru": "Сложность {0}%",
+  "tr": "Zorluk %{0}"
  },
  "Diplomacy": {
   "de": "Diplomatie",
@@ -808,6 +1069,33 @@
   "pt": "Dissolver o clã {0} para sempre? Todos os membros saem, a diplomacia e as estações de batalha se perdem. Digite o tag do clã para confirmar.",
   "ru": "Распустить клан {0} навсегда? Все участники покинут его, дипломатия и боевые станции будут потеряны. Для подтверждения введите тег клана.",
   "tr": "{0} klanı kalıcı olarak dağıtılsın mı? Tüm üyeler ayrılır, diplomasi ve savaş istasyonları kaybolur. Onaylamak için klan etiketini yazın."
+ },
+ "Donate": {
+  "de": "Spenden",
+  "es": "Donar",
+  "fr": "Donner",
+  "pl": "Przekaż",
+  "pt": "Doar",
+  "ru": "Пожертвовать",
+  "tr": "Bağışla"
+ },
+ "Donate uridium": {
+  "de": "Uridium spenden",
+  "es": "Donar uridio",
+  "fr": "Donner de l’uridium",
+  "pl": "Przekaż uridium",
+  "pt": "Doar urídio",
+  "ru": "Пожертвовать уридий",
+  "tr": "Uridyum bağışla"
+ },
+ "Donation": {
+  "de": "Spende",
+  "es": "Donación",
+  "fr": "Don",
+  "pl": "Darowizna",
+  "pt": "Doação",
+  "ru": "Пожертвование",
+  "tr": "Bağış"
  },
  "Done.": {
   "de": "Erledigt.",
@@ -917,6 +1205,15 @@
   "ru": "Завершить",
   "tr": "Savaşı bitir"
  },
+ "Enter an amount of uridium.": {
+  "de": "Gib eine Menge Uridium ein.",
+  "es": "Introduce una cantidad de uridio.",
+  "fr": "Saisis une quantité d’uridium.",
+  "pl": "Podaj ilość uridium.",
+  "pt": "Digite uma quantidade de urídio.",
+  "ru": "Введите количество уридия.",
+  "tr": "Bir uridyum miktarı gir."
+ },
  "Enter an amount.": {
   "de": "Gib einen Betrag ein.",
   "es": "Introduce una cantidad.",
@@ -943,6 +1240,15 @@
   "pt": "Central de eventos",
   "ru": "Центр событий",
   "tr": "Etkinlik Merkezi"
+ },
+ "Every member of the clan gets the bonus: shield and hull of the ship, experience and honor of every reward. 1% per level, at most 10%.": {
+  "de": "Jedes Clanmitglied erhält den Bonus: Schild und Hülle des Schiffs, Erfahrung und Ehre jeder Belohnung. 1 % pro Stufe, höchstens 10 %.",
+  "es": "Cada miembro del clan recibe la bonificación: escudo y casco de la nave, experiencia y honor de cada recompensa. 1 % por nivel, como máximo 10 %.",
+  "fr": "Chaque membre du clan reçoit le bonus : bouclier et coque du vaisseau, expérience et honneur de chaque récompense. 1 % par niveau, 10 % au maximum.",
+  "pl": "Bonus dostaje każdy członek klanu: tarcza i kadłub statku, doświadczenie i honor z każdej nagrody. 1% na poziom, najwyżej 10%.",
+  "pt": "Cada membro do clã recebe o bônus: escudo e casco da nave, experiência e honra de cada recompensa. 1% por nível, no máximo 10%.",
+  "ru": "Бонус получает каждый участник клана: щит и прочность корабля, опыт и честь с каждой награды. 1% за уровень, максимум 10%.",
+  "tr": "Bonusu klanın her üyesi alır: geminin kalkanı ve gövdesi, her ödülün deneyimi ve onuru. Seviye başına %1, en fazla %10."
  },
  "Experience": {
   "de": "Erfahrung",
@@ -1052,6 +1358,15 @@
   "ru": "Честь",
   "tr": "Onur"
  },
+ "Hull": {
+  "de": "Hülle",
+  "es": "Casco",
+  "fr": "Coque",
+  "pl": "Kadłub",
+  "pt": "Casco",
+  "ru": "Прочность",
+  "tr": "Gövde"
+ },
  "In the treasury: {0} C. and {1} U. The fee: {2}% of a credit payout, {3}% of a uridium payout.": {
   "de": "In der Kasse: {0} C. und {1} U. Gebühr: {2} % einer Credit-Auszahlung, {3} % einer Uridium-Auszahlung.",
   "es": "En la tesorería: {0} C. y {1} U. Comisión: {2} % de un pago en créditos, {3} % de un pago en uridio.",
@@ -1105,6 +1420,24 @@
   "pt": "Imagens grandes são reduzidas automaticamente",
   "ru": "Большие картинки уменьшаются сами",
   "tr": "Büyük resimler otomatik olarak küçültülür"
+ },
+ "Last run completed on {0}.": {
+  "de": "Letzter Durchgang abgeschlossen am {0}.",
+  "es": "Última ejecución completada el {0}.",
+  "fr": "Dernière session terminée le {0}.",
+  "pl": "Ostatnie uruchomienie ukończone {0}.",
+  "pt": "Última execução concluída em {0}.",
+  "ru": "Последний запуск выполнен {0}.",
+  "tr": "Son çalıştırma {0} tarihinde tamamlandı."
+ },
+ "Last run ended on {0} without success.": {
+  "de": "Letzter Durchgang endete am {0} ohne Erfolg.",
+  "es": "La última ejecución terminó el {0} sin éxito.",
+  "fr": "La dernière session s’est terminée le {0} sans succès.",
+  "pl": "Ostatnie uruchomienie zakończyło się {0} bez powodzenia.",
+  "pt": "A última execução terminou em {0} sem sucesso.",
+  "ru": "Последний запуск закончился {0} без успеха.",
+  "tr": "Son çalıştırma {0} tarihinde başarısız bitti."
  },
  "Latest news": {
   "de": "Neueste Nachrichten",
@@ -1178,6 +1511,15 @@
   "ru": "Ур.",
   "tr": "Svy."
  },
+ "Level %LEVEL%: %URI% U. of clan uridium and %POINTS% clan upgrade points are needed.": {
+  "de": "Stufe %LEVEL%: %URI% U. Clan-Uridium und %POINTS% Clan-Upgradepunkte sind nötig.",
+  "es": "Nivel %LEVEL%: se necesitan %URI% U. de uridio del clan y %POINTS% puntos de mejora del clan.",
+  "fr": "Niveau %LEVEL% : il faut %URI% U. d’uridium du clan et %POINTS% points d’amélioration du clan.",
+  "pl": "Poziom %LEVEL%: potrzeba %URI% U. uridium klanu i %POINTS% pkt. ulepszeń klanu.",
+  "pt": "Nível %LEVEL%: são necessários %URI% U. de urídio do clã e %POINTS% pontos de melhoria do clã.",
+  "ru": "Уровень %LEVEL%: нужно %URI% U. уридия клана и %POINTS% очков улучшения клана.",
+  "tr": "Seviye %LEVEL%: %URI% U. klan uridyumu ve %POINTS% klan geliştirme puanı gerekir."
+ },
  "Level: {0}": {
   "de": "Stufe: {0}",
   "es": "Nivel: {0}",
@@ -1186,6 +1528,24 @@
   "pt": "Nível: {0}",
   "ru": "Уровень: {0}",
   "tr": "Seviye: {0}"
+ },
+ "Lives left: {0} of {1}": {
+  "de": "Verbleibende Leben: {0} von {1}",
+  "es": "Vidas restantes: {0} de {1}",
+  "fr": "Vies restantes : {0} sur {1}",
+  "pl": "Pozostałe życia: {0} z {1}",
+  "pt": "Vidas restantes: {0} de {1}",
+  "ru": "Осталось жизней: {0} из {1}",
+  "tr": "Kalan can: {0}/{1}"
+ },
+ "Lives: {0}. Up to {1} clan members inside; clan bots online may join.": {
+  "de": "Leben: {0}. Bis zu {1} Clanmitglieder drinnen; Clan-Bots, die online sind, können mitmachen.",
+  "es": "Vidas: {0}. Hasta {1} miembros del clan dentro; los bots del clan conectados pueden unirse.",
+  "fr": "Vies : {0}. Jusqu'à {1} membres du clan à l'intérieur ; les bots du clan en ligne peuvent se joindre.",
+  "pl": "Życia: {0}. Do {1} członków klanu w środku; boty klanu online mogą dołączyć.",
+  "pt": "Vidas: {0}. Até {1} membros do clã lá dentro; bots do clã online podem participar.",
+  "ru": "Жизней: {0}. Внутри может быть до {1} участников клана; боты клана в сети могут присоединиться.",
+  "tr": "Can: {0}. İçeride en fazla {1} klan üyesi olabilir; çevrimiçi klan botları katılabilir."
  },
  "Loading…": {
   "de": "Wird geladen…",
@@ -1204,6 +1564,15 @@
   "pt": "Registro",
   "ru": "Журнал",
   "tr": "Kayıt"
+ },
+ "Log disks": {
+  "de": "Logdisks",
+  "es": "Discos de registro",
+  "fr": "Disques de journal",
+  "pl": "Dyski z logami",
+  "pt": "Discos de registro",
+  "ru": "Лог-диски",
+  "tr": "Kayıt diskleri"
  },
  "Logbook": {
   "de": "Logbuch",
@@ -1285,6 +1654,15 @@
   "pt": "Tamanho máx. do arquivo: 10 MB",
   "ru": "Макс. размер файла: 10 МБ",
   "tr": "En büyük dosya boyutu: 10 MB"
+ },
+ "Maximum level": {
+  "de": "Höchste Stufe",
+  "es": "Nivel máximo",
+  "fr": "Niveau maximal",
+  "pl": "Maksymalny poziom",
+  "pt": "Nível máximo",
+  "ru": "Максимальный уровень",
+  "tr": "En yüksek seviye"
  },
  "Member": {
   "de": "Mitglied",
@@ -1493,6 +1871,15 @@
   "ru": "Не больше 10 МБ",
   "tr": "En fazla 10 MB"
  },
+ "No lives left.": {
+  "de": "Keine Leben mehr.",
+  "es": "No quedan vidas.",
+  "fr": "Plus aucune vie.",
+  "pl": "Nie zostało żadne życie.",
+  "pt": "Não restam vidas.",
+  "ru": "Жизни закончились.",
+  "tr": "Can kalmadı."
+ },
  "No messages.": {
   "de": "Keine Nachrichten.",
   "es": "No hay mensajes.",
@@ -1609,6 +1996,15 @@
   "pt": "Uma vez por piloto",
   "ru": "Один раз",
   "tr": "Pilot başına bir kez"
+ },
+ "Only the leader and ranks with the right to pay out from the treasury can buy bonuses and start events.": {
+  "de": "Nur der Anführer und Ränge mit dem Recht auf Auszahlungen aus der Clankasse können Boni kaufen und Events starten.",
+  "es": "Solo el líder y los rangos con derecho a pagar desde el tesoro pueden comprar bonificaciones e iniciar eventos.",
+  "fr": "Seuls le chef et les rangs ayant le droit de payer depuis le trésor peuvent acheter des bonus et lancer des événements.",
+  "pl": "Tylko lider i rangi z prawem do wypłat ze skarbca mogą kupować bonusy i uruchamiać wydarzenia.",
+  "pt": "Só o líder e as patentes com direito a pagar do tesouro podem comprar bônus e iniciar eventos.",
+  "ru": "Покупать бонусы и запускать события могут только лидер и ранги с правом выплат из казны.",
+  "tr": "Bonusları yalnızca lider ve kasadan ödeme yapma hakkı olan rütbeler alabilir ve etkinlik başlatabilir."
  },
  "Osmium": {
   "de": "Osmium",
@@ -1754,6 +2150,24 @@
   "ru": "Пилот",
   "tr": "Pilot"
  },
+ "Pirate Raid": {
+  "de": "Piratenüberfall",
+  "es": "Asalto pirata",
+  "fr": "Raid pirate",
+  "pl": "Napad piratów",
+  "pt": "Ataque pirata",
+  "ru": "Пиратский налёт",
+  "tr": "Korsan Baskını"
+ },
+ "Pirate Raid at full strength on its own map: {0} waves of {1} pirates, then the Stingers ({2}), without invulnerability shields, the same for one pilot or a group. Up to {3} clan members inside. The run has {4} lives: after a death, fly into the portal on {5} again and the raid goes on where it stopped. The reward goes to every clan member, also to those who did not take part.": {
+  "de": "Piratenüberfall in voller Stärke auf seiner eigenen Karte: {0} Wellen mit je {1} Piraten, dann die Stinger ({2}), ohne Unverwundbarkeitsschilde, gleich für einen Piloten oder eine Gruppe. Bis zu {3} Clanmitglieder drinnen. Der Lauf hat {4} Leben: Nach einem Tod flieg wieder in das Portal auf {5}, und der Überfall geht dort weiter, wo er aufgehört hat. Die Belohnung erhält jedes Clanmitglied, auch wer nicht teilgenommen hat.",
+  "es": "Asalto pirata a plena potencia en su propio mapa: {0} oleadas de {1} piratas y después los Stingers ({2}), sin escudos de invulnerabilidad, igual para un piloto solo o un grupo. Hasta {3} miembros del clan dentro. La partida tiene {4} vidas: tras morir, vuelve a entrar por el portal de {5} y el asalto sigue donde se quedó. La recompensa es para cada miembro del clan, también para quienes no participaron.",
+  "fr": "Raid pirate à pleine puissance sur sa propre carte : {0} vagues de {1} pirates, puis les Stingers ({2}), sans boucliers d'invulnérabilité, la même force pour un pilote seul ou un groupe. Jusqu'à {3} membres du clan à l'intérieur. La partie a {4} vies : après une mort, entrez de nouveau dans le portail sur {5} et le raid reprend là où il s'est arrêté. La récompense va à chaque membre du clan, même à ceux qui n'ont pas participé.",
+  "pl": "Najazd piratów w pełnej sile na własnej mapie: {0} fal po {1} piratów, potem Stingery ({2}), bez tarcz nieśmiertelności, tak samo dla jednego pilota i dla grupy. Do {3} członków klanu w środku. Wydarzenie ma {4} żyć: po śmierci wleć ponownie w portal na {5}, a najazd potoczy się dalej od miejsca, w którym stanął. Nagrodę dostaje każdy członek klanu, także ci, którzy nie brali udziału.",
+  "pt": "Ataque pirata com força total no seu próprio mapa: {0} ondas de {1} piratas, depois os Stingers ({2}), sem escudos de invulnerabilidade, igual para um piloto sozinho ou um grupo. Até {3} membros do clã lá dentro. A rodada tem {4} vidas: depois de morrer, entre de novo no portal em {5} e o ataque continua de onde parou. A recompensa vai para cada membro do clã, também para quem não participou.",
+  "ru": "Пиратский налёт в полную силу на своей карте: волн — {0}, по {1} пиратов в каждой, затем Стингеры ({2}). Щитов неуязвимости нет, сила одна и та же для одиночки и для группы. Внутри может быть до {3} участников клана. У забега {4} жизней: после гибели снова влетите в портал на {5}, и налёт продолжится с того места, где остановился. Награду получает каждый участник клана, даже тот, кто не участвовал.",
+  "tr": "Tam güçte Korsan Baskını, kendi haritasında: {1} korsandan oluşan {0} dalga, ardından Stinger'lar ({2}); dokunulmazlık kalkanı yok, tek pilot ya da grup için aynı. İçeride en fazla {3} klan üyesi olabilir. Etkinliğin {4} canı var: ölünce {5} haritasındaki portala yeniden uç, baskın kaldığı yerden devam eder. Ödül, katılmayanlar dahil her klan üyesine verilir."
+ },
  "Players": {
   "de": "Spieler",
   "es": "Jugadores",
@@ -1781,6 +2195,42 @@
   "ru": "Очки",
   "tr": "Puan"
  },
+ "Portal here": {
+  "de": "Portal hierher",
+  "es": "Portal aquí",
+  "fr": "Portail ici",
+  "pl": "Portal tutaj",
+  "pt": "Portal aqui",
+  "ru": "Портал сюда",
+  "tr": "Portalı buraya getir"
+ },
+ "Portal on {0}, next to the home base: fly in to join or to return.": {
+  "de": "Portal auf {0}, neben der Heimatbasis: flieg hinein, um mitzumachen oder zurückzukehren.",
+  "es": "Portal en {0}, junto a la base: entra para unirte o para volver.",
+  "fr": "Portail sur {0}, à côté de la base : entrez-y pour rejoindre ou revenir.",
+  "pl": "Portal na {0}, obok bazy: wleć, aby dołączyć lub wrócić.",
+  "pt": "Portal em {0}, ao lado da base: entre para participar ou voltar.",
+  "ru": "Портал на {0}, рядом с базой: влетите в него, чтобы присоединиться или вернуться.",
+  "tr": "Portal {0} haritasında, ana üssün yanında: katılmak ya da geri dönmek için içine uç."
+ },
+ "Portal open on {0}, next to the home base. Fly into it to start.": {
+  "de": "Das Portal ist auf {0} offen, neben der Heimatbasis. Flieg hinein, um zu starten.",
+  "es": "El portal está abierto en {0}, junto a la base. Entra para empezar.",
+  "fr": "Le portail est ouvert sur {0}, à côté de la base. Entrez-y pour commencer.",
+  "pl": "Portal jest otwarty na {0}, obok bazy. Wleć w niego, aby zacząć.",
+  "pt": "O portal está aberto em {0}, ao lado da base. Entre nele para começar.",
+  "ru": "Портал открыт на {0}, рядом с базой. Влетите в него, чтобы начать.",
+  "tr": "Portal {0} haritasında, ana üssün yanında açık. Başlatmak için içine uç."
+ },
+ "Portal ready on {0}. Fly into it to start.": {
+  "de": "Das Portal ist auf {0} bereit. Flieg hinein, um zu starten.",
+  "es": "El portal está listo en {0}. Vuela dentro para empezar.",
+  "fr": "Le portail est prêt sur {0}. Entrez-y pour commencer.",
+  "pl": "Portal czeka na {0}. Wleć w niego, aby zacząć.",
+  "pt": "O portal está pronto em {0}. Voe para dentro dele para começar.",
+  "ru": "Портал ждёт вас на {0}. Влетите в него, чтобы начать.",
+  "tr": "Portal {0} haritasında hazır. Başlatmak için içine uç."
+ },
  "Possible bounties": {
   "de": "Mögliche Belohnungen",
   "es": "Recompensas posibles",
@@ -1798,6 +2248,24 @@
   "pt": "Publicar notícia",
   "ru": "Написать новость",
   "tr": "Haber yaz"
+ },
+ "Price": {
+  "de": "Preis",
+  "es": "Precio",
+  "fr": "Prix",
+  "pl": "Cena",
+  "pt": "Preço",
+  "ru": "Цена",
+  "tr": "Fiyat"
+ },
+ "Price for level {0}": {
+  "de": "Preis für Stufe {0}",
+  "es": "Precio del nivel {0}",
+  "fr": "Prix du niveau {0}",
+  "pl": "Cena poziomu {0}",
+  "pt": "Preço do nível {0}",
+  "ru": "Цена за уровень {0}",
+  "tr": "Seviye {0} fiyatı"
  },
  "Price: {0} Coin = {1} shots": {
   "de": "Preis: {0} Münze = {1} Schuss",
@@ -2060,6 +2528,24 @@
   "ru": "Врата ресурсов",
   "tr": "Kaynak kapısı"
  },
+ "Reward for every clan member": {
+  "de": "Belohnung für jedes Clanmitglied",
+  "es": "Recompensa para cada miembro del clan",
+  "fr": "Récompense pour chaque membre du clan",
+  "pl": "Nagroda dla każdego członka klanu",
+  "pt": "Recompensa para cada membro do clã",
+  "ru": "Награда каждому участнику клана",
+  "tr": "Her klan üyesine ödül"
+ },
+ "Reward for every player": {
+  "de": "Belohnung für jeden Spieler",
+  "es": "Recompensa para cada jugador",
+  "fr": "Récompense pour chaque joueur",
+  "pl": "Nagroda dla każdego gracza",
+  "pt": "Recompensa para cada jogador",
+  "ru": "Награда каждому игроку",
+  "tr": "Her oyuncuya ödül"
+ },
  "Rewards & Chances": {
   "de": "Belohnungen & Chancen",
   "es": "Recompensas y probabilidades",
@@ -2168,6 +2654,42 @@
   "ru": "Права ранга «{0}»",
   "tr": "{0} yetkileri"
  },
+ "Running on {0}: {1} of {2} freighters destroyed, {3} left.": {
+  "de": "Läuft auf {0}: {1} von {2} Frachtern zerstört, noch {3}.",
+  "es": "En curso en {0}: {1} de {2} cargueros destruidos, quedan {3}.",
+  "fr": "En cours sur {0} : {1} cargos sur {2} détruits, encore {3}.",
+  "pl": "Trwa na {0}: zniszczono {1} z {2} frachtowców, zostało {3}.",
+  "pt": "Em andamento em {0}: {1} de {2} cargueiros destruídos, restam {3}.",
+  "ru": "Идёт на {0}: уничтожено грузовиков — {1} из {2}, осталось {3}.",
+  "tr": "{0} haritasında sürüyor: {2} yük gemisinden {1} tanesi yok edildi, {3} kaldı."
+ },
+ "Running: the Stingers, {0} enemies.": {
+  "de": "Läuft: die Stinger, Gegner: {0}.",
+  "es": "En curso: los Stingers, enemigos: {0}.",
+  "fr": "En cours : les Stingers, ennemis : {0}.",
+  "pl": "Trwa: Stingery, wrogów: {0}.",
+  "pt": "Em andamento: os Stingers, inimigos: {0}.",
+  "ru": "Идёт: Стингеры, врагов: {0}.",
+  "tr": "Sürüyor: Stinger'lar, düşman: {0}."
+ },
+ "Running: wave {0} of {1}, {2} enemies.": {
+  "de": "Läuft: Welle {0} von {1}, Gegner: {2}.",
+  "es": "En curso: oleada {0} de {1}, enemigos: {2}.",
+  "fr": "En cours : vague {0} sur {1}, ennemis : {2}.",
+  "pl": "Trwa: fala {0} z {1}, wrogów: {2}.",
+  "pt": "Em andamento: onda {0} de {1}, inimigos: {2}.",
+  "ru": "Идёт: волна {0} из {1}, врагов: {2}.",
+  "tr": "Sürüyor: dalga {0}/{1}, düşman: {2}."
+ },
+ "Running: {0} of {1} freighters destroyed, {2} left, {3} enemies.": {
+  "de": "Läuft: {0} von {1} Frachtern zerstört, noch {2}, Gegner: {3}.",
+  "es": "En curso: {0} de {1} cargueros destruidos, quedan {2}, enemigos: {3}.",
+  "fr": "En cours : {0} cargos sur {1} détruits, reste {2}, ennemis : {3}.",
+  "pl": "Trwa: zniszczono {0} z {1} frachtowców, zostało {2}, wrogów: {3}.",
+  "pt": "Em andamento: {0} de {1} cargueiros destruídos, restam {2}, inimigos: {3}.",
+  "ru": "Идёт: уничтожено грузовиков — {0} из {1}, осталось {2}, врагов: {3}.",
+  "tr": "Sürüyor: {1} yük gemisinden {0} tanesi yok edildi, kalan süre {2}, düşman: {3}."
+ },
  "Save": {
   "de": "Speichern",
   "es": "Guardar",
@@ -2221,6 +2743,24 @@
   "pt": "Definir o imposto",
   "ru": "Устанавливать налог",
   "tr": "Vergi belirleme"
+ },
+ "Shield": {
+  "de": "Schild",
+  "es": "Escudo",
+  "fr": "Bouclier",
+  "pl": "Tarcza",
+  "pt": "Escudo",
+  "ru": "Щит",
+  "tr": "Kalkan"
+ },
+ "Ship": {
+  "de": "Schiff",
+  "es": "Nave",
+  "fr": "Vaisseau",
+  "pl": "Statek",
+  "pt": "Nave",
+  "ru": "Корабль",
+  "tr": "Gemi"
  },
  "Shop": {
   "de": "Shop",
@@ -2293,6 +2833,15 @@
   "pt": "Iniciar diplomacia",
   "ru": "Начинать дипломатию",
   "tr": "Diplomasi başlatma"
+ },
+ "Start the clan event {0}? It costs {1}.": {
+  "de": "Clan-Event {0} starten? Es kostet {1}.",
+  "es": "¿Iniciar el evento del clan {0}? Cuesta {1}.",
+  "fr": "Lancer l’événement de clan {0} ? Il coûte {1}.",
+  "pl": "Uruchomić wydarzenie klanu {0}? Kosztuje {1}.",
+  "pt": "Iniciar o evento do clã {0}? Custa {1}.",
+  "ru": "Запустить событие клана «{0}»? Это стоит {1}.",
+  "tr": "{0} klan etkinliği başlatılsın mı? Bedeli: {1}."
  },
  "Station": {
   "de": "Station",
@@ -2537,6 +3086,51 @@
   "ru": "Картинка {0} x {1} пикс.: не больше 4096 x 4096.",
   "tr": "Resim {0} x {1} piksel: en fazla 4096 x 4096."
  },
+ "The pilot left the event map.": {
+  "de": "Der Pilot hat die Event-Karte verlassen.",
+  "es": "El piloto abandonó el mapa del evento.",
+  "fr": "Le pilote a quitté la carte de l'événement.",
+  "pl": "Pilot opuścił mapę wydarzenia.",
+  "pt": "O piloto saiu do mapa do evento.",
+  "ru": "Пилот покинул карту события.",
+  "tr": "Pilot etkinlik haritasından ayrıldı."
+ },
+ "The pilot's ship was destroyed.": {
+  "de": "Das Schiff des Piloten wurde zerstört.",
+  "es": "La nave del piloto fue destruida.",
+  "fr": "Le vaisseau du pilote a été détruit.",
+  "pl": "Statek pilota został zniszczony.",
+  "pt": "A nave do piloto foi destruída.",
+  "ru": "Корабль пилота уничтожен.",
+  "tr": "Pilotun gemisi yok edildi."
+ },
+ "The pirates raid {0}: {1} waves of Spookfish, Lanternfish, Barbs and Pikes, one corner of the map after another, then the 3 Stingers. Every clan member who flies on {0} during the raid gets the reward when the Stingers are destroyed. The raid stays active until it is completed.": {
+  "de": "Die Piraten überfallen {0}: {1} Wellen aus Spookfish, Lanternfish, Barbs und Pikes, eine Kartenecke nach der anderen, dann die 3 Stinger. Jedes Clanmitglied, das während des Überfalls auf {0} fliegt, bekommt die Belohnung, sobald die Stinger zerstört sind. Der Überfall bleibt aktiv, bis er abgeschlossen ist.",
+  "es": "Los piratas asaltan {0}: {1} oleadas de Spookfish, Lanternfish, Barbs y Pikes, una esquina del mapa tras otra, y luego los 3 Stingers. Cada miembro del clan que vuele en {0} durante el asalto recibe la recompensa cuando los Stingers son destruidos. El asalto sigue activo hasta completarse.",
+  "fr": "Les pirates attaquent {0} : {1} vagues de Spookfish, Lanternfish, Barbs et Pikes, d’un coin de la carte à l’autre, puis les 3 Stingers. Chaque membre du clan qui vole sur {0} pendant le raid reçoit la récompense quand les Stingers sont détruits. Le raid reste actif jusqu’à ce qu’il soit terminé.",
+  "pl": "Piraci napadają na {0}: {1} fale Spookfish, Lanternfish, Barb i Pike, w kolejnych rogach mapy, a potem 3 Stingery. Każdy członek klanu, który lata po {0} podczas napadu, dostaje nagrodę po zniszczeniu Stingerów. Napad pozostaje aktywny, dopóki nie zostanie ukończony.",
+  "pt": "Os piratas atacam {0}: {1} ondas de Spookfish, Lanternfish, Barbs e Pikes, um canto do mapa após o outro, e depois os 3 Stingers. Cada membro do clã que voar em {0} durante o ataque recebe a recompensa quando os Stingers forem destruídos. O ataque fica ativo até ser concluído.",
+  "ru": "Пираты нападают на {0}: {1} волны Spookfish, Lanternfish, Barb и Pike, по очереди в разных углах карты, затем 3 Стингера. Каждый участник клана, побывавший на {0} во время налёта, получит награду, когда Стингеры будут уничтожены. Налёт остаётся активным, пока его не пройдут.",
+  "tr": "Korsanlar {0} haritasına baskın yapar: haritanın köşelerinde sırayla {1} dalga Spookfish, Lanternfish, Barb ve Pike, ardından 3 Stinger. Baskın sırasında {0} haritasında bulunan her klan üyesi, Stinger'lar yok edildiğinde ödülü alır. Baskın tamamlanana kadar etkin kalır."
+ },
+ "The portal of %NAME% is next to you again.": {
+  "de": "Das Portal von %NAME% ist wieder neben dir.",
+  "es": "El portal de %NAME% vuelve a estar a tu lado.",
+  "fr": "Le portail de %NAME% est de nouveau à côté de vous.",
+  "pl": "Portal „%NAME%” znów jest obok ciebie.",
+  "pt": "O portal de %NAME% está ao seu lado de novo.",
+  "ru": "Портал события «%NAME%» снова рядом с вами.",
+  "tr": "%NAME% portalı yeniden yanında."
+ },
+ "The portal opens on the next ordinary map.": {
+  "de": "Das Portal öffnet sich auf der nächsten normalen Karte.",
+  "es": "El portal se abrirá en el próximo mapa normal.",
+  "fr": "Le portail s'ouvrira sur la prochaine carte ordinaire.",
+  "pl": "Portal otworzy się na następnej zwykłej mapie.",
+  "pt": "O portal abrirá no próximo mapa comum.",
+  "ru": "Портал откроется на следующей обычной карте.",
+  "tr": "Portal bir sonraki normal haritada açılır."
+ },
  "The request goes to the other clan's leadership; they accept or decline it.": {
   "de": "Die Anfrage geht an die Leitung des anderen Clans; sie nimmt sie an oder lehnt sie ab.",
   "es": "La petición llega a la dirección del otro clan, que la acepta o la rechaza.",
@@ -2582,6 +3176,15 @@
   "ru": "Запросов нет.",
   "tr": "İstek yok."
  },
+ "This clan bonus is at its maximum (10%).": {
+  "de": "Dieser Clan-Bonus ist schon am Maximum (10 %).",
+  "es": "Esta bonificación del clan ya está al máximo (10 %).",
+  "fr": "Ce bonus de clan est déjà au maximum (10 %).",
+  "pl": "Ten bonus klanu jest już na maksimum (10%).",
+  "pt": "Este bônus do clã já está no máximo (10%).",
+  "ru": "Этот бонус клана уже на максимуме (10%).",
+  "tr": "Bu klan bonusu en yüksek seviyede (%10)."
+ },
  "Tickets": {
   "de": "Tickets",
   "es": "Billetes",
@@ -2590,6 +3193,42 @@
   "pt": "Bilhetes",
   "ru": "Билеты",
   "tr": "Biletler"
+ },
+ "Nobody entered it for 24 hours.": {
+  "de": "24 Stunden lang ist niemand hineingeflogen.",
+  "es": "Nadie entró en 24 horas.",
+  "fr": "Personne n'y est entré pendant 24 heures.",
+  "pl": "Nikt nie wleciał do niego przez 24 godziny.",
+  "pt": "Ninguém entrou nele em 24 horas.",
+  "ru": "В него никто не входил 24 часа.",
+  "tr": "24 saat boyunca kimse girmedi."
+ },
+ "Shop discount": {
+  "de": "Shop-Rabatt",
+  "es": "Descuento en la tienda",
+  "fr": "Réduction boutique",
+  "pl": "Zniżka w sklepie",
+  "pt": "Desconto na loja",
+  "ru": "Скидка в магазине",
+  "tr": "Mağaza indirimi"
+ },
+ "This portal takes you to the Hermes Gate.": {
+  "de": "Dieses Portal bringt dich zum Hermes-Tor.",
+  "es": "Este portal te lleva a la Puerta Hermes.",
+  "fr": "Ce portail te mène au Portail Hermès.",
+  "pl": "Ten portal przenosi cię do Bramy Hermes.",
+  "pt": "Este portal leva você ao Portal Hermes.",
+  "ru": "Этот телепорт ведёт к вратам «Гермес».",
+  "tr": "Bu portal seni Hermes Kapısı'na götürür."
+ },
+ "Time ran out: the convoy got away.": {
+  "de": "Die Zeit ist um: Der Konvoi ist entkommen.",
+  "es": "Se acabó el tiempo: el convoy escapó.",
+  "fr": "Le temps est écoulé : le convoi s'est échappé.",
+  "pl": "Czas minął: konwój uciekł.",
+  "pt": "O tempo acabou: o comboio escapou.",
+  "ru": "Время вышло: конвой ушёл.",
+  "tr": "Süre doldu: konvoy kaçtı."
  },
  "To": {
   "de": "An",
@@ -2663,6 +3302,24 @@
   "ru": "Строится ({0})",
   "tr": "Yapım aşamasında ({0})"
  },
+ "Unknown clan bonus.": {
+  "de": "Unbekannter Clan-Bonus.",
+  "es": "Bonificación de clan desconocida.",
+  "fr": "Bonus de clan inconnu.",
+  "pl": "Nieznany bonus klanu.",
+  "pt": "Bônus de clã desconhecido.",
+  "ru": "Неизвестный бонус клана.",
+  "tr": "Bilinmeyen klan bonusu."
+ },
+ "Unknown clan event.": {
+  "de": "Unbekanntes Clan-Event.",
+  "es": "Evento de clan desconocido.",
+  "fr": "Événement de clan inconnu.",
+  "pl": "Nieznane wydarzenie klanu.",
+  "pt": "Evento de clã desconhecido.",
+  "ru": "Неизвестное событие клана.",
+  "tr": "Bilinmeyen klan etkinliği."
+ },
  "Until": {
   "de": "Bis",
   "es": "Hasta",
@@ -2680,6 +3337,15 @@
   "pt": "Até 4096 x 4096 pixels, exibida em 115 x 125",
   "ru": "До 4096 x 4096 пикс., в досье 115 x 125",
   "tr": "En fazla 4096 x 4096 piksel, 115 x 125 olarak gösterilir"
+ },
+ "Upgrade": {
+  "de": "Verbessern",
+  "es": "Mejorar",
+  "fr": "Améliorer",
+  "pl": "Ulepsz",
+  "pt": "Melhorar",
+  "ru": "Улучшение",
+  "tr": "Geliştir"
  },
  "Uridium": {
   "de": "Uridium",
@@ -2707,6 +3373,15 @@
   "pt": "Imposto de urídio: %AMOUNT%%.",
   "ru": "Налог с уридия: %AMOUNT%%.",
   "tr": "Uridium vergisi: %%AMOUNT%."
+ },
+ "Vanquisher, Sovereign or Peacemaker (one you do not own)": {
+  "de": "Vanquisher, Sovereign oder Peacemaker (eines, das du noch nicht hast)",
+  "es": "Vanquisher, Sovereign o Peacemaker (uno que no tengas)",
+  "fr": "Vanquisher, Sovereign ou Peacemaker (un que tu n’as pas)",
+  "pl": "Vanquisher, Sovereign lub Peacemaker (taki, którego nie masz)",
+  "pt": "Vanquisher, Sovereign ou Peacemaker (um que você não tenha)",
+  "ru": "Vanquisher, Sovereign или Peacemaker (тот, которого у вас нет)",
+  "tr": "Vanquisher, Sovereign veya Peacemaker (sahip olmadığın biri)"
  },
  "War": {
   "de": "Krieg",
@@ -2825,6 +3500,24 @@
   "ru": "Вы лидер: чтобы выйти, передайте лидерство (Игроки → Ещё) или распустите клан.",
   "tr": "Lidersin: ayrılmak için liderliği devret (Oyuncular > Daha fazla) ya da klanı dağıt."
  },
+ "You do not have that much uridium (%AMOUNT% U.).": {
+  "de": "So viel Uridium hast du nicht (%AMOUNT% U.).",
+  "es": "No tienes tanto uridio (%AMOUNT% U.).",
+  "fr": "Tu n’as pas autant d’uridium (%AMOUNT% U.).",
+  "pl": "Nie masz tyle uridium (%AMOUNT% U.).",
+  "pt": "Você não tem tanto urídio (%AMOUNT% U.).",
+  "ru": "У вас нет столько уридия (%AMOUNT% U.).",
+  "tr": "O kadar uridyumun yok (%AMOUNT% U.)."
+ },
+ "You donated %AMOUNT% uridium to the clan (+%POINTS% clan upgrade points).": {
+  "de": "Du hast dem Clan %AMOUNT% Uridium gespendet (+%POINTS% Clan-Upgradepunkte).",
+  "es": "Has donado %AMOUNT% de uridio al clan (+%POINTS% puntos de mejora del clan).",
+  "fr": "Tu as donné %AMOUNT% d’uridium au clan (+%POINTS% points d’amélioration du clan).",
+  "pl": "Przekazano klanowi %AMOUNT% uridium (+%POINTS% pkt. ulepszeń klanu).",
+  "pt": "Você doou %AMOUNT% de urídio ao clã (+%POINTS% pontos de melhoria do clã).",
+  "ru": "Вы пожертвовали клану %AMOUNT% уридия (+%POINTS% очков улучшения клана).",
+  "tr": "Klana %AMOUNT% uridyum bağışladın (+%POINTS% klan geliştirme puanı)."
+ },
  "You received ": {
   "de": "Du hast erhalten: ",
   "es": "Has recibido ",
@@ -2861,6 +3554,24 @@
   "ru": "Ваша компания:",
   "tr": "Şirketin:"
  },
+ "Your own Demaner Escort map: {0} freighters and {1} escorts, {2} minutes from the moment you fly in. Destroy all the freighters to complete the event. Each clan bot that joins makes them {3}% stronger. Leaving the map or being destroyed ends the event.": {
+  "de": "Deine eigene Karte für die Demaner-Eskorte: {0} Frachter und {1} Begleitschiffe, {2} Minuten ab deinem Einflug. Zerstöre alle Frachter, um das Event abzuschließen. Jeder Clan-Bot, der mitmacht, macht sie {3}% stärker. Wer die Karte verlässt oder zerstört wird, beendet das Event.",
+  "es": "Tu propio mapa de la Escolta Demaner: {0} cargueros y {1} escoltas, {2} minutos desde que entras. Destruye todos los cargueros para completar el evento. Cada bot del clan que se une los hace un {3}% más fuertes. Salir del mapa o ser destruido termina el evento.",
+  "fr": "Votre propre carte de l'Escorte Demaner : {0} cargos et {1} escortes, {2} minutes à partir de votre entrée. Détruisez tous les cargos pour terminer l'événement. Chaque bot du clan qui vous rejoint les rend {3} % plus forts. Quitter la carte ou être détruit met fin à l'événement.",
+  "pl": "Własna mapa eskorty Demaner: frachtowców — {0}, eskorty — {1}, czas — {2} min od wlotu. Zniszcz wszystkie frachtowce, aby ukończyć wydarzenie. Każdy dołączający bot klanu czyni wrogów silniejszymi o {3}%. Opuszczenie mapy lub zniszczenie statku kończy wydarzenie.",
+  "pt": "Seu próprio mapa da Escolta Demaner: {0} cargueiros e {1} escoltas, {2} minutos a partir da sua entrada. Destrua todos os cargueiros para concluir o evento. Cada bot do clã que entra os deixa {3}% mais fortes. Sair do mapa ou ser destruído encerra o evento.",
+  "ru": "Своя карта конвоя Demaner: грузовиков — {0}, кораблей эскорта — {1}, время — {2} мин. с момента, как вы влетите в портал. Уничтожьте все грузовики, чтобы выполнить событие. Каждый присоединившийся бот клана делает врагов на {3}% сильнее. Если покинуть карту или погибнуть, событие закончится.",
+  "tr": "Sana özel Demaner Konvoyu haritası: {0} yük gemisi ve {1} eskort, içeri girdiğin andan itibaren {2} dakika. Etkinliği tamamlamak için tüm yük gemilerini yok et. Katılan her klan botu onları %{3} güçlendirir. Haritadan ayrılmak veya yok edilmek etkinliği bitirir."
+ },
+ "Your own Pirate Raid map: {0} waves of {1} pirates, then the Stingers ({2}). Each clan bot that joins makes it harder (+{3}% per bot). Leaving the map or being destroyed ends the event.": {
+  "de": "Deine eigene Karte für den Piratenüberfall: {0} Wellen mit je {1} Piraten, danach die Stinger ({2}). Jeder Clan-Bot, der mitmacht, macht es schwerer (+{3}% pro Bot). Wer die Karte verlässt oder zerstört wird, beendet das Event.",
+  "es": "Tu propio mapa de la Incursión Pirata: {0} oleadas de {1} piratas y luego los Stingers ({2}). Cada bot del clan que se une lo hace más difícil (+{3}% por bot). Salir del mapa o ser destruido termina el evento.",
+  "fr": "Votre propre carte du Raid pirate : {0} vagues de {1} pirates, puis les Stingers ({2}). Chaque bot du clan qui vous rejoint rend le combat plus dur (+{3} % par bot). Quitter la carte ou être détruit met fin à l'événement.",
+  "pl": "Własna mapa pirackiego najazdu: fal — {0}, piratów w fali — {1}, potem Stingery ({2}). Każdy dołączający bot klanu utrudnia walkę (+{3}% na bota). Opuszczenie mapy lub zniszczenie statku kończy wydarzenie.",
+  "pt": "Seu próprio mapa do Ataque Pirata: {0} ondas de {1} piratas, depois os Stingers ({2}). Cada bot do clã que entra deixa tudo mais difícil (+{3}% por bot). Sair do mapa ou ser destruído encerra o evento.",
+  "ru": "Своя карта пиратского налёта: волн — {0}, пиратов в волне — {1}, затем Стингеры ({2}). Каждый присоединившийся бот клана усложняет бой (+{3}% за бота). Если покинуть карту или погибнуть, событие закончится.",
+  "tr": "Sana özel Korsan Baskını haritası: {1} korsanlık {0} dalga, ardından Stinger'lar ({2}). Katılan her klan botu zorluğu artırır (bot başına +%{3}). Haritadan ayrılmak veya yok edilmek etkinliği bitirir."
+ },
  "Your stations:": {
   "de": "Deine Stationen:",
   "es": "Tus estaciones:",
@@ -2869,6 +3580,15 @@
   "pt": "Suas estações:",
   "ru": "Твои станции:",
   "tr": "İstasyonların:"
+ },
+ "Your uridium goes to the clan's uridium; every {0} U gives the clan 1 upgrade point. It cannot be taken back.": {
+  "de": "Dein Uridium geht an das Uridium des Clans; je {0} U bekommt der Clan 1 Upgradepunkt. Es kann nicht zurückgenommen werden.",
+  "es": "Tu uridio pasa al uridio del clan; cada {0} U da al clan 1 punto de mejora. No se puede recuperar.",
+  "fr": "Ton uridium va dans l’uridium du clan ; chaque tranche de {0} U donne 1 point d’amélioration au clan. Il ne peut pas être repris.",
+  "pl": "Twoje uridium trafi do uridium klanu; każde {0} U daje klanowi 1 punkt ulepszeń. Nie można go odzyskać.",
+  "pt": "Seu urídio vai para o urídio do clã; cada {0} U dá ao clã 1 ponto de melhoria. Não pode ser devolvido.",
+  "ru": "Ваш уридий уйдёт в уридий клана; каждые {0} U дают клану 1 очко улучшения. Вернуть его нельзя.",
+  "tr": "Uridyumun klanın uridyumuna gider; her {0} U klana 1 geliştirme puanı kazandırır. Geri alınamaz."
  },
  "all companies": {
   "de": "allen Firmen",
@@ -2923,6 +3643,24 @@
   "pt": "créditos",
   "ru": "кредитов",
   "tr": "kredi"
+ },
+ "fighting": {
+  "de": "kämpft",
+  "es": "luchando",
+  "fr": "au combat",
+  "pl": "walczy",
+  "pt": "lutando",
+  "ru": "в бою",
+  "tr": "savaşıyor"
+ },
+ "has left": {
+  "de": "ist gegangen",
+  "es": "se ha ido",
+  "fr": "est parti",
+  "pl": "odleciał",
+  "pt": "saiu",
+  "ru": "ушёл",
+  "tr": "ayrıldı"
  },
  "incoming": {
   "de": "eingehend",
@@ -3014,6 +3752,24 @@
   "ru": "уридий",
   "tr": "uridium"
  },
+ "was destroyed": {
+  "de": "wurde zerstört",
+  "es": "fue destruido",
+  "fr": "a été détruit",
+  "pl": "zniszczony",
+  "pt": "foi destruído",
+  "ru": "уничтожен",
+  "tr": "yok edildi"
+ },
+ "went offline": {
+  "de": "ist offline",
+  "es": "se desconectó",
+  "fr": "s'est déconnecté",
+  "pl": "rozłączył się",
+  "pt": "ficou offline",
+  "ru": "вышел из сети",
+  "tr": "çevrimdışı oldu"
+ },
  "you": {
   "de": "du",
   "es": "tú",
@@ -3031,6 +3787,15 @@
   "pt": "{0} (frenético)",
   "ru": "{0} (неистовые)",
   "tr": "{0} (çılgın)"
+ },
+ "{0} clan upgrade points": {
+  "de": "{0} Clan-Upgradepunkte",
+  "es": "{0} puntos de mejora del clan",
+  "fr": "{0} points d’amélioration du clan",
+  "pl": "{0} pkt. ulepszeń klanu",
+  "pt": "{0} pontos de melhoria do clã",
+  "ru": "{0} очков улучшения клана",
+  "tr": "{0} klan geliştirme puanı"
  },
  "{0} d ago": {
   "de": "vor {0} Tg.",
@@ -3067,5 +3832,68 @@
   "pt": "{0} recompensas: ",
   "ru": "Наград: {0} — ",
   "tr": "{0} ödül: "
+ },
+ "{0} uridium + {1} clan upgrade points": {
+  "de": "{0} Uridium + {1} Clan-Upgradepunkte",
+  "es": "{0} de uridio + {1} puntos de mejora del clan",
+  "fr": "{0} d’uridium + {1} points d’amélioration du clan",
+  "pl": "{0} uridium + {1} pkt. ulepszeń klanu",
+  "pt": "{0} de urídio + {1} pontos de melhoria do clã",
+  "ru": "{0} уридия + {1} очков улучшения клана",
+  "tr": "{0} uridyum + {1} klan geliştirme puanı"
+ },
+ "{0}% chance": {
+  "de": "{0}% Chance",
+  "es": "{0}% de probabilidad",
+  "fr": "{0} % de chance",
+  "pl": "{0}% szansy",
+  "pt": "{0}% de chance",
+  "ru": "шанс {0}%",
+  "tr": "%{0} şans"
+ },
+ "{0}% chance for 1": {
+  "de": "{0}% Chance auf 1",
+  "es": "{0}% de probabilidad de 1",
+  "fr": "{0} % de chance d’en avoir 1",
+  "pl": "{0}% szansy na 1 szt.",
+  "pt": "{0}% de chance de 1",
+  "ru": "1 шт. с шансом {0}%",
+  "tr": "%{0} şansla 1 adet"
+ },
+ "{0}% experience": {
+  "de": "{0}% Erfahrung",
+  "es": "{0}% de experiencia",
+  "fr": "{0} % d’expérience",
+  "pl": "{0}% doświadczenia",
+  "pt": "{0}% de experiência",
+  "ru": "{0}% опыта",
+  "tr": "%{0} deneyim"
+ },
+ "{0}% honor": {
+  "de": "{0}% Ehre",
+  "es": "{0}% de honor",
+  "fr": "{0} % d’honneur",
+  "pl": "{0}% honoru",
+  "pt": "{0}% de honra",
+  "ru": "{0}% чести",
+  "tr": "%{0} onur"
+ },
+ "{0}% hull": {
+  "de": "{0}% Hülle",
+  "es": "{0}% de casco",
+  "fr": "{0} % de coque",
+  "pl": "{0}% kadłuba",
+  "pt": "{0}% de casco",
+  "ru": "{0}% прочности",
+  "tr": "%{0} gövde"
+ },
+ "{0}% shield": {
+  "de": "{0}% Schild",
+  "es": "{0}% de escudo",
+  "fr": "{0} % de bouclier",
+  "pl": "{0}% tarczy",
+  "pt": "{0}% de escudo",
+  "ru": "{0}% щита",
+  "tr": "%{0} kalkan"
  }
 }

@@ -12,8 +12,16 @@ import base64, copy, datetime, hashlib, json, os, re, threading, time, zlib
 import paths as PTH
 import save_migration as SM
 import game_data as DATA
+import reward_renewal as RR
+import clan_rewards as CR
 from lang import t as _
 import brand as BR
+
+# the clan event rewards are read from the world on every payment (clan_rewards.rows; game.watch_world re-reads a changed world file), so
+# a change to them needs no server restart: counted as live for the panel's restart check (processes.world_signature). Only in the panel
+# process: the game server's watch_world names each LIVE file it refreshes and has no entry for this one
+if CR.FILE not in DATA.LIVE:
+    DATA.LIVE = tuple(DATA.LIVE) + (CR.FILE,)
 
 STANDARD = 'standard'
 COVERS = ('standard', 'nebula', 'crimson', 'ice', 'mining', 'crystal', 'toxic', 'void')
@@ -33,10 +41,10 @@ SECTIONS = {
     'gates': [('gates.json', '/gates/'), ('event_gates.json', '/gates/')],
     'events': [('events.json', '/events/'), ('dd_events.json', '/tickets/'), ('dd_events.json', '/shop/'), ('dd_events.json', '/hitac_boxes'),
                ('dd_events.json', '/spaceball_coins'), ('dd_events.json', '/spaceball_box'), ('dd_events.json', '/owned_ship_uridium'),
-               ('extra_events.json', '/spaceball/')],
+               ('extra_events.json', '/spaceball/'), (CR.FILE, '/')],
     'reactors': [('reactors.json', '/')],
     'upgrades': [('upgrade_levels.json', '/')],
-    'economy': [('levels.json', '/levels'), ('ranks.json', '/'), ('skills.json', '/log_disk')],
+    'economy': [('levels.json', '/levels'), ('ranks.json', '/'), ('skills.json', '/log_disk'), ('tickets.json', '/monthly_deluxe_days')],
     'weapons': [('items.json', '/laser_ammo/'), ('items.json', '/rockets/'), ('npc.json', '/combat/rocket_cooldown_ms'),
                 ('npc.json', '/combat/laser_interval_sec'), ('items.json', '/combat_items/launcher_ammo/'), ('items.json', '/combat_items/launcher/refill_sec'),
                 ('items.json', '/lab/bonuses/'), ('items.json', '/shield_generators/'), ('items.json', '/speed_generators/')],
@@ -56,10 +64,11 @@ PATHS = [(d, re.compile(r)) for d, r in (
     ('dd_events.json', r'^/tickets/(BlueTicket|GreenTicket|RedTicket|YellowTicket)$'), ('dd_events.json', r'^/shop/products$'),
     ('dd_events.json', r'^/(hitac_boxes|spaceball_coins|spaceball_box|owned_ship_uridium)$'),
     ('extra_events.json', r'^/spaceball/(company_bonus|bonus_hours|prizes|box_life_sec)$'),
+    (CR.FILE, r'^/(demaner|pirate)/rewards$'),               # the clan event portals' rewards (clan_rewards.py)
     ('reactors.json', r'^/types/(xeno|sep|osm)$'), ('reactors.json', r'^/levels$'), ('reactors.json', r'^/gems/(gem_xi|gem_ac|gem_acc|gem_ac_plus)$'),
     ('reactors.json', r'^/research/[a-z_]+$'), ('reactors.json', r'^/(slots|allowed_maps|place|collect_cooldown_sec|npc|bots|log_max)$'),
     ('upgrade_levels.json', r'^/max_level$'), ('upgrade_levels.json', r'^/classes/upgrade_[a-z0-9-]+$'),
-    ('levels.json', r'^/levels$'), ('ranks.json', r'^/(formula|thresholds)$'), ('items.json', r'^/ores/maps/[^/]+$'), ('items.json', r'^/ores/respawn_sec$'),
+    ('levels.json', r'^/levels$'), ('ranks.json', r'^/(formula|thresholds)$'), ('tickets.json', r'^/monthly_deluxe_days$'), ('items.json', r'^/ores/maps/[^/]+$'), ('items.json', r'^/ores/respawn_sec$'),
     ('items.json', r'^/laser_ammo/[^/]+/(multiplier|pvp_multiplier|shield_multiplier|interval_sec|npc_hp_leech)$'),
     ('items.json', r'^/rockets/[^/]+/(damage|pvp_damage|cooldown_sec)$'), ('npc.json', r'^/combat/(rocket_cooldown_ms|laser_interval_sec)$'),
     ('items.json', r'^/ships/[^/]+/(laser|generators|extra|upgrades|cannon|cannonShield|drive|lens)$'), ('items.json', r'^/cannon_same_type$'), ('items.json', r'^/pet/(start_slots|max_slots)/(lasers|generators|gears|protocols|heat)$'),
@@ -451,9 +460,9 @@ _RAW = {}
 
 
 def raw(file):
-    """Standard data (cached)."""
+    """Standard data (cached). The clan event rewards are a virtual file of their own (clan_rewards.standard(), no file in data/)."""
     if file not in _RAW:
-        _RAW[file] = DATA.raw(file)
+        _RAW[file] = CR.standard() if file == CR.FILE else DATA.raw(file)
     return _RAW[file]
 
 
@@ -815,6 +824,8 @@ def clean_up(did, file, route, v):
         return _clean_gate(part[1], v, world_data(did, 'npc.json')['types'])
     if file == 'event_gates.json':
         return _clean_event_gate(part[1], v, world_data(did, 'npc.json')['types'])
+    if file == CR.FILE:                      # Events > Clan events: the rewards of a clan event portal (clan_rewards.py)
+        return _clean_clan_rewards(v)
     if file in ('dd_events.json', 'extra_events.json', 'reactors.json', 'upgrade_levels.json'):     # events, Spaceball, Reactors, Upgrades
         clean = {'dd_events.json': _clean_dd_events, 'extra_events.json': _clean_spaceball, 'reactors.json': _clean_reactors,
                  'upgrade_levels.json': _clean_upgrades}[file]
@@ -822,6 +833,18 @@ def clean_up(did, file, route, v):
             return clean(route, v)
         except (ValueError, TypeError, KeyError, IndexError, AttributeError) as e:
             raise WorldError(_('Invalid value: %s', e))
+    if file == 'tickets.json' and part == ['monthly_deluxe_days']:
+        # Rewards and Economy, VIP pack of the month: the reward of each of the DELUXE_DAYS days [lootId, count] (daily_rewards.DELUXE_WORLD)
+        ok = set(item_list()) | set(vip_items())
+        rows = v if isinstance(v, list) else []
+        if len(rows) != RR.DELUXE_DAYS or any(not isinstance(x, (list, tuple)) or len(x) != 2 for x in rows):
+            raise WorldError(_('The VIP pack of the month needs a reward for each of its %d days.', RR.DELUXE_DAYS))
+        out = []
+        for loot, n in rows:
+            if not isinstance(loot, str) or loot not in ok or loot in VIP_EXCLUDED:
+                raise WorldError(_('Invalid value: %s', loot))
+            out.append([loot, _int(n, 1, VIP_AMOUNT_MAX)])
+        return out
     if file == 'levels.json':
         base = raw('levels.json')['levels']
         ep = [_int(x[1] if isinstance(x, list) else x, 0, 2 ** 62) for x in (v if isinstance(v, list) else [])]   # EP is a signed 64-bit number
@@ -1652,7 +1675,7 @@ def gates(did):
     for key, g in k.items():
         o = g['reward']
         out.append({'key': key, 'kind': 'gg', 'uid': g.get('uid'), 'name': g['name'], 'part': g['part'], 'hp': g['hp'], 'changed': g != kb.get(key),
-                    'pic': _gate_picture(g.get('picture', g.get('portal'))), 'sprites': ['gate_%s' % g.get('uid'), 'ggBuilder_normal'],
+                    'pic': _gate_picture(g.get('portal')), 'sprites': ['gate_%s' % g.get('uid'), 'ggBuilder_normal'],
                     'reward': {x: o.get(x) for x in GATE_REWARD if x in o}, 'ammunition': o.get('ammunition') or {},
                     'chance': _chance_rows(o.get('chance', []), kb.get(key, {}).get('reward', {}).get('chance', [])),
                     'standard': {'part': kb[key]['part'], 'hp': kb[key]['hp'], 'reward': {x: kb[key]['reward'].get(x) for x in GATE_REWARD}} if key in kb else None,
@@ -1733,8 +1756,10 @@ GATE_DOORS = os.path.join('BepInEx', 'openorbit', 'gates')
 def write_gate_pictures(client):
     """PLAY: the door pictures of the gates the client has none of (plugin GateTwelve.cs: the Hermes Gate as the Galaxy Gates window's 12th
     gate) -> BepInEx/openorbit/gates/<gate>.png; copied only when changed -> the number copied. A gate's own window picture
-    (ui/images/gates/door_<gate>.png: the Hermes Gate's is the original GG window art, 400 x 400) comes first; the portal picture
-    (96 x 96, live 2026-11-28 hardly visible on the window's dark door background) only without one."""
+    (ui/images/gates/door_<gate>.png: the Hermes Gate's is the client's own portal 303 as it looks in space, 384 x 384, drawn from the
+    client's 2D portal sheet; user request 2026-12-19 "красный круг") comes first; the portal picture (live 2026-11-28 hardly visible on
+    the window's dark door background) only without one. A gate's picture is its portal design: the 'picture' field (the original
+    portal 79 for Hermes until 2026-12-19, still in the worlds' patches) is not read."""
     if not client or not os.path.isdir(os.path.join(client, 'BepInEx')):
         return 0
     n = 0
@@ -1743,7 +1768,7 @@ def write_gate_pictures(client):
             continue
         a = os.path.join(GATE_PICTURES, 'door_%s.png' % key)
         if not os.path.isfile(a):
-            a = os.path.join(GATE_PICTURES, 'portal_%s.png' % g.get('picture', g.get('portal')))
+            a = os.path.join(GATE_PICTURES, 'portal_%s.png' % g.get('portal'))
         if not os.path.isfile(a):
             continue
         b = os.path.join(client, GATE_DOORS, key + '.png')
@@ -1806,6 +1831,14 @@ def write_map_looks(client, did):
                     if pic:
                         m['background'] = pic
                     out[str(mid)] = m
+    # the clan events' private maps (clan_portal.py, 2026-12-19): their names on the client's WarGame 6 / R-Zone 8 (425 / 157, no picture
+    # of their own); the same rule as map_links.clan_event_maps (a world's custom map on one of them moves the event to a fallback id)
+    try:
+        import map_links as H
+        for mid, name in H.clan_event_names({int(x) for x in out if str(x).isdigit()}).items():
+            out.setdefault(str(mid), {'name': name, 'level': 0})
+    except Exception:
+        pass
     _write_file(os.path.join(client, LOOK_FILE), out)
     return len(out)
 
@@ -2240,6 +2273,43 @@ def _clean_spaceball(route, v):
     raise ValueError(route)
 
 
+# ---- the clan event portals' rewards (user request 2026-12-19: "в панели возможность редактирования наград для порта событий"): per
+# event a list of rows {id, amount, chance 0..1} every member of the clan gets once when a run is completed (clan_rewards.py; the game reads
+# the world on every payment, so a change reaches a running game at once)
+CLAN_EVENT_IMG = {'demaner': 'event_demaner_freighter', 'pirate': '330'}        # the event's alien for the list's picture (npc_icon)
+
+
+def clan_reward_items():
+    """What a clan event reward row may be: the currencies, a random Pirate Raid ship and the items the server can give."""
+    return sorted(set(deliverable_items()) - {JACKPOT_LOOT}) + list(CR.SPECIAL)
+
+
+def _clean_clan_rewards(v):
+    items = set(clan_reward_items()) | {JACKPOT_LOOT}
+    try:
+        rows = CR.clean(v)
+    except ValueError:
+        raise WorldError(_('Invalid value: %s', 'rewards'))
+    bad = [r['id'] for r in rows if r['id'] not in items]
+    if bad:
+        raise WorldError(_('Invalid value: %s', bad[0]))
+    return rows
+
+
+def clan_events(did):
+    """Events > Clan events: the world's reward list of each clan event, the standard one beside it."""
+    d = read(did)['patches'].get(CR.FILE) or {}
+    types = world_data(did, 'npc.json')['types']
+    out = []
+    for key in CR.KEYS:
+        route = CR.ROUTE % key
+        own = d.get(route)
+        out.append({'key': key, 'route': route, 'rewards': CR.rows(key, {'patches': {CR.FILE: d}}), 'standard': copy.deepcopy(CR.DEFAULTS[key]),
+                    'changed': own is not None and own != CR.DEFAULTS[key],
+                    'alien': CLAN_EVENT_IMG[key], 'icon': npc_icon(CLAN_EVENT_IMG[key], types.get(CLAN_EVENT_IMG[key]) or {})})
+    return {'events': out, 'items': clan_reward_items(), 'amount_max': CR.AMOUNT_MAX, 'max_rows': CR.MAX_ROWS}
+
+
 # ---- events
 def events(did):
     e = world_data(did, 'events.json')['events']
@@ -2266,10 +2336,32 @@ def events(did):
 RANK_FORMULA = ('ep', 'honor', 'level', 'npc', 'quest', 'player', 'ship', 'day', 'friendly', 'death_by_enemy', 'death_by_radiation', 'phoenix')
 
 
+# Rewards and Economy, VIP pack of the month (user request 2026-12-19, screenshot 24: edit its rewards): the world's own list of the
+# DELUXE_DAYS daily rewards (tickets.json /monthly_deluxe_days, daily_rewards.DELUXE_WORLD), the same every month; without it the game
+# renews the list every month (reward_renewal.deluxe_month). Items the window can show and the server can pay: not the euro jackpot (no client
+# item: no picture in the calendar) and not the VIP pack itself; the amount is the client's 32-bit field
+VIP_EXCLUDED = {JACKPOT_LOOT, 'resource_monthly-deluxe', 'package_event-deal-month-deluxe'}
+VIP_AMOUNT_MAX = 2 ** 31 - 1
+VIP_CURRENCIES = ('currency_uridium', 'currency_credits', 'currency_experience', 'currency_honour')
+
+
+def vip_standard(month=None):
+    """The standard list of a month ("YYYY-MM", this month when not given): what the window shows without the world's list."""
+    return RR.deluxe_month(month or datetime.date.today().strftime('%Y-%m'))
+
+
+def vip_items():
+    """The VIP reward picker's items: the currencies, the items the server can give, and every item of the standard lists."""
+    std = {l for l, n in RR.deluxe_month(RR.DELUXE_BASE)} | {l for l, n in vip_standard()}
+    return sorted((set(VIP_CURRENCIES) | set(deliverable_items()) | std) - VIP_EXCLUDED)
+
+
 def economy(did):
     lv, raw_levels = world_data(did, 'levels.json')['levels'], raw('levels.json')['levels']
     r, rb = world_data(did, 'ranks.json'), raw('ranks.json')
-    return {'levels': lv, 'levels_default': raw_levels, 'formula': r['formula'], 'formula_default': rb['formula'], 'thresholds': r['thresholds'],
+    vip = (read(did)['patches'].get('tickets.json') or {}).get('/monthly_deluxe_days')
+    return {'vip': vip, 'vip_default': vip_standard(), 'vip_items': vip_items(), 'vip_days': RR.DELUXE_DAYS, 'vip_amount_max': VIP_AMOUNT_MAX,
+            'levels': lv, 'levels_default': raw_levels, 'formula': r['formula'], 'formula_default': rb['formula'], 'thresholds': r['thresholds'],
             'thresholds_default': rb['thresholds'], 'ranks': [x['name'] for x in r['ranks']],
             'log_disk': world_data(did, 'skills.json')['log_disk'], 'log_disk_default': raw('skills.json')['log_disk']}
 

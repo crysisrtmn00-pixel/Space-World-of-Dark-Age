@@ -1557,6 +1557,9 @@ class Shop:
             with self.p.lock:
                 d = self.p.d
                 d['shop_discount'] = max(d.get('shop_discount', 0), time.time()) + ITEMS['shop_discount']['day'][loot] * 86400 * n
+                # its percentage for the in-game Boosters window (the client's list has no discount booster: plugin BoosterDiscountRow.cs
+                # reads shop_discount and this from the save; user report 2026-12-19 "не видно в списке скидка в 25 процент")
+                d['shop_discount_pct'] = int(round(ITEMS['shop_discount']['ratio'] * 100))
                 self.p.dirty = True
             return msgs + [legacy('0|LM|ST|LOT|%s|%d' % (loot, n))]
         if loot.startswith('tech_'):                # technology item (Assembly and packages): to the counter
@@ -1640,12 +1643,16 @@ class Shop:
             with self.p.lock:
                 self.p.d['pet']['fuel'] = before + add
                 self.p.dirty = True
+            msgs.append(legacy('0|LM|ST|LOT|%s|%d' % (loot, n)))
             if add:
-                msgs += [legacy('0|LM|ST|LOT|%s|%d' % (loot, add)), self.pet.fuel_msg()]     # the P.E.T. window's fuel bar
+                msgs.append(self.pet.fuel_msg())       # the P.E.T. window's fuel bar
                 if before <= 0:                        # the window still said "no fuel" (hasFuel false since it ran dry): launch possible again
                     msgs.append(self.pet.init_msg())
-            if add < n:                                # storage full: client log_msg_not_gather_pet_fuel ("cargo is full")
-                msgs.append(('PetFuelCargoFullMessage', {}))
+            if add < n:
+                # tank full: the rest waits in the store as the P.E.T.'s fuel reserve and tops the tank up as fuel is used (pet.Pet.refill).
+                # It used to be lost with "cargo is full": Season Pass / Recall Pass fuel rewards claimed with a full tank gave nothing
+                # (pass audit 2026-12-19)
+                self.p.add_resource(loot, n - add)
         elif loot == 'resource_logfile' and self.gates:
             with self.p.lock:                          # log disc: converted to pilot points (skill_tree.py)
                 self.gates.d['log_disk'] += n

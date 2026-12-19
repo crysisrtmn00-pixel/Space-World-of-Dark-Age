@@ -577,6 +577,8 @@ def clan_actions(y, b, now):
         b.k['clan'] = k['id']
         b.event('joined_clan', now, clan=k['name'])
     pay_tax(b, k)
+    import clan_bonus as KB
+    KB.bot_tick(b, k, now)                                # clan upgrade points, donations, the leader's bonus purchases (clan_bonus)
     kl = KL.Clan(p, log=y.log)
     if kl.right('hiremember', k):
         for bs in list(k.get('applications', [])):

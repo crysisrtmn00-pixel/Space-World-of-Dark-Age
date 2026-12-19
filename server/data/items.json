@@ -3481,13 +3481,8 @@
    "_note": "istemci: \"4x damage, and a total of 7x damage against rogue Mimesis AI Ships\"; fandom EMAA-20: \"x7 damage to all Cyborg AI enemies\" (Cowering, Troublemaker, Demolition, Shielded, Singularity, Phasing)"
   },
   "ammunition_laser_idb-125": {
-   "multiplier": 1,
-   "ramp": {
-    "step": 1.25,
-    "maximum": 6,
-    "reset_sec": 3.0
-   },
-   "_note": "client: \"starts out weak at x1 laser damage, but it increases by 1.25 with each successful hit, up to x6 ... If it hasn't been used for 3 seconds, it resets back to x1\" (read as additive: x1, x2.25, x3.5, x4.75, x6)"
+   "multiplier": 15,
+   "_note": "user request 2026-12-19 (\"оставь только x15 урон без возрастания\"): a flat x15 on every shot, PvE and PvP, no ramp. The client's rule was x1 +1.25 per hit up to x6, back to x1 after 3 s (ramp {step 1.25, maximum 6, reset_sec 3}); it overrode the World Editor's damage, so the Dark Age world's x15 never applied. The client's texts still describe that rule: panel.flat_ammo_texts gives the item its own text (item_texts.json, the panel's tooltip)"
   },
   "ammunition_laser_spacecup_group-a": {
    "multiplier": 4,

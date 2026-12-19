@@ -731,6 +731,11 @@ class Profile:
                     credits -= KL.tax(self, credits)
                 if uridium > 0:
                     uridium -= KL.tax_uri(self, uridium)
+        if ep > 0 and self.d['pilot'].get('clanId'):
+            import clan as KL
+            if KL.taxed(reason):                   # the members' play earns their clan upgrade points (clan_bonus: 1 per 1,000 EP)
+                import clan_bonus as KB
+                KB.from_ep(self, ep)
         with self.lock:
             p = self.d['pilot']
             p['ep'] = p.get('ep', 0) + ep
@@ -1063,6 +1068,7 @@ class Profile:
 
     def mods(self):
         """Formation + drone design bonuses (laser, rocket, npc, shield, HP, speed, absorption, evasion, accuracy, rocket cooldown, EP, honor)."""
+        import clan_bonus as KB                          # (a module-level import would load clan before player_profile)
         out = {k: v for k, v in self.formation().items() if k != 'id'}
         for k, v in (list(self.design_mods().items()) + list(BOOSTER.mods(self).items())     # + boosters (booster.py)
                      + list(self.ship_mods().items())                                           # + ship/design bonus
@@ -1074,6 +1080,7 @@ class Profile:
                      + list((self.nova_mods() if getattr(self, 'nova_mods', None) else {}).items())    # + N.O.V.A. (nova.py)
                      + list((self.event_mods() if getattr(self, 'event_mods', None) else {}).items())    # + Fever (fever.py)
                      + list((self.cbs_mods() if getattr(self, 'cbs_mods', None) else {}).items())    # + CBS boosters (cbs.py)
+                     + list(KB.mods(self).items())                                              # + clan bonus (clan_bonus.py)
                      + list(TDM.company_mods(self).items())                                      # + TDM company reward (team_deathmatch.py)
                      + list(SB.company_mods(self).items())                                       # + Spaceball day winner bonus
                      + list(CTB.company_mods(self).items())                                      # + Capture the Beacon hour winner

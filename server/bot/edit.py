@@ -119,10 +119,11 @@ def _play(k, roster_row):
                 summary=pl.get('summary') or PL.summary(pl))
 
 
-def appearance(k, roster_row, online=None, map_names=None):
+def appearance(k, roster_row, online=None, map_names=None, lang=None):
     """All of the bot's state -> the panel's window (k: state dictionary, None if absent; kd: roster row). map_names: the pack world's
     custom map names {id: name} for map_links.label where the process has no world (the panel while the game is closed: the client's
-    name of the reused map id showed, 'WarGame 1' for Frost World EIC; 2026-12-18 review)."""
+    name of the reused map id showed, 'WarGame 1' for Frost World EIC; 2026-12-18 review). lang: the panel's language (the map's name in
+    it, map_links.label; 2026-12-19)."""
     out = {'no': roster_row['no'], 'name': roster_row['name'], 'company': roster_row['company'], 'archetype': roster_row['personality'].get('archetype'),
            'habit': roster_row['personality'].get('habit'), 'lang': roster_row['personality'].get('lang'),
            'traits': {o: round(roster_row['personality']['traits'].get(o, 0.5), 3) for o in TRAITS}, 'exists': k is not None,
@@ -149,7 +150,7 @@ def appearance(k, roster_row, online=None, map_names=None):
         profile={'level': lvl, 'ep': int(k.get('ep') or 0), 'next_ep': next((n for lv, n in (PF._LEVELS or []) if lv == lvl + 1), None),
                 'base_ep': next((n for lv, n in (PF._LEVELS or []) if lv == lvl), 0),
                 'credits': int(k.get('credits') or 0), 'uridium': int(k.get('uridium') or 0), 'honor': int(k.get('honor') or 0),
-                'map': k.get('map'), 'map_name': H.label(k['map'], map_names) if k.get('map') else '', 'target': k.get('target'),
+                'map': k.get('map'), 'map_name': H.label(k['map'], map_names, lang) if k.get('map') else '', 'target': k.get('target'),
                 'intent': (k.get('intent') or {}).get('target'), 'clan': k.get('clan'), 'registered': k.get('registered', True),
                 'friends': list(k.get('friends') or [])},
         mood={d: round(float((k.get('mood') or {}).get(d, EMOTION_BASELINE[d])), 3) for d in EMOTION_BASELINE},

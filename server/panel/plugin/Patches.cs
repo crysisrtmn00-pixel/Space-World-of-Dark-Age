@@ -40,6 +40,8 @@ public class Plugin : BasePlugin
         Apply("rütbe penceresi", () => RankWindow.Apply(h));
         Apply("mağaza tutarı", () => ShopAmount.Apply(h));
         Apply("otomatik pilot kaçışı", () => AutopilotEscape.Apply(h));
+        // (2026-12-19 "бить мобов кругом") Omega flies round its target instead of fleeing (OmegaOrbit.cs; Game Setting omega_orbit, 0 = the escape above)
+        Apply("Omega circles its target", () => { OmegaOrbit.Log = Log; OmegaOrbit.Apply(h); });
         Apply("sohbet moderatörü rengi", () => ModeratorColor.Apply(h));
         Apply("otomatik kuşanma ayarı", () => AutoEquip.Apply(h));
         Apply("gemi motor izi", () => ShipTrail.Apply(h));
@@ -115,6 +117,12 @@ public class Plugin : BasePlugin
             JackpotRow.Log = Log;
             JackpotRow.Apply(h);
             AddComponent<JackpotRow>();
+        });
+        Apply("the pilot's Shop Discount as a row of the in-game Boosters window", () =>      // user report 2026-12-19 (BoosterDiscountRow.cs)
+        {
+            BoosterDiscountRow.Log = Log;
+            BoosterDiscountRow.Apply(h);
+            AddComponent<BoosterDiscountRow>();
         });
         Apply("Monthly Deluxe window: its euro jackpot price on the Buy button (panel setting monthly_deluxe_price)", () =>      // 2026-12-18 (MonthlyDeluxe.cs)
         {
@@ -300,6 +308,11 @@ public class Plugin : BasePlugin
             AstralBounty.Log = Log;
             AstralBounty.Apply(h);
         });
+        Apply("Omega AutoTactic PREPARATION tab: every laser ammo and rocket the shop sells (server line 0|OO|OMEGA|)", () =>
+        {                                                   // user request 2026-12-19 (OmegaAmmo.cs; server autopilot.ammo_msgs)
+            OmegaAmmo.Log = Log;
+            OmegaAmmo.Apply(h);
+        });
         Apply("Target window: the selected unit's portrait, hit points, shield and nano hull (panel setting target_window)", () =>
         {                                                   // user request 2026-12-12 (TargetWindow.cs, HudKit.cs)
             HudKit.Log = Log;
@@ -334,6 +347,11 @@ public class Plugin : BasePlugin
             OmegaWindowGuard.Log = Log;
             OmegaWindowGuard.Apply(h);
             AddComponent<OmegaWindowGuard>();
+        });
+        Apply("Omega AutoTactic through every gate: the server's gate maps, kept on into a gate (server line 0|OO|OMEGA|)", () =>
+        {
+            OmegaGate.Log = Log;      // 2026-12-19, screenshot 37 «и возможность проходить все GG» (OmegaGate.cs)
+            OmegaGate.Apply(h);
         });
         Apply("event score box (Infiltration …) folds on a click on its title", () =>
         {
@@ -672,6 +690,8 @@ static class NoRedAlert
 //   units, at least that much, at most 650 away: the escape ends each time at range + 115 / + 290, the target falls out of range, is chased,
 //   and when it comes close again it flees. O1: when computing the escape attackRange is KACIS_PAYI lower: the escape starts only when the threat is really close and leaves the ship
 //   within range (range - 10 with multiple threats); firing and chasing use their own range (the finalizer puts it back).
+//   (2026-12-19) Used only with Game Setting omega_orbit 0 (or when OmegaOrbit.cs leaves the move to the client): by default Omega flies round
+//   its target instead and skips this method.
 static class AutopilotEscape
 {
     const float ESCAPE_MARGIN = 300f;      // 250 escape + 45 group gap + 5 margin

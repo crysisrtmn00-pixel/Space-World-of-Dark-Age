@@ -52,6 +52,9 @@
 //     a long text out again and again on every change; the turning portrait has a canvas of its own (a frame step rebuilds only it) and
 //     each frame's size is taken once with the frame (no bounds read, no size set when it stays); what is active or shown is kept here (no
 //     activeSelf / enabled read per tick).
+//   * (2026-12-19, user's screenshot: "cred, uri, exp, hon" under the shield bar) the kill rewards: under the last bar what destroying the
+//     selected unit pays this pilot (credits, uridium, experience, honor: the client's currency pictures and the numbers), the server's
+//     numbers in a line once per selection (server/target_rewards.py, '0|OO|LOOT|'); panel setting "target_rewards". See "the kill rewards".
 // The server's target line on I (TargetInfoKey.cs, world.target_info_tick) stays as it is.
 using System;
 using System.Collections.Generic;
@@ -199,6 +202,13 @@ public class TargetWindow : MonoBehaviour
             if (now >= nextSetting)
             {
                 nextSetting = now + 0.25f;                          // PanelSettings reads the file again once a second
+                bool rw = PanelSettings.Flag(REWARDS, true);
+                if (rw != rewardsOn)
+                {
+                    rewardsOn = rw;                                 // (2026-12-19) the kill rewards under the bars
+                    dirty = true;
+                    Log?.LogInfo("target window: kill rewards " + (rw ? "on" : "off") + " (panel setting)");
+                }
                 bool want = PanelSettings.Flag(SETTING, true);
                 if (want != on)
                 {
@@ -351,6 +361,12 @@ public class TargetWindow : MonoBehaviour
         shipW = shipH = -1f;
         foldAt = -1f;                                           // (2026-12-14) a fold ends with the window it belonged to
         group = null;
+        rewardsGo = null;                                       // (2026-12-19) the kill rewards' cells go with the window (the numbers stay)
+        for (int i = 0; i < cells.Length; i++)
+            cells[i] = null;
+        rewardsShown = false;
+        shownLootId = -1;
+        shownLootVersion = -1;
     }
 
     // ------------------------------------------------------------ building
@@ -425,6 +441,7 @@ public class TargetWindow : MonoBehaviour
                 b.Label.fontSharedMaterial = mat;
             bars[i] = b;
         }
+        BuildRewards();                                      // (2026-12-19) under the bars, above them in the drawing order
         // (2026-12-13, user: «передвинь в центр иконки надпись выбор цели») in the empty portrait square, centred both ways and wrapped
         // ("Выберите" / "цель", "Select a" / "target"; 12 so the longer words of the other languages fit 84 units): it stood across the
         // whole content, over the square's right edge. Made after portrait_box: drawn above it
@@ -461,6 +478,7 @@ public class TargetWindow : MonoBehaviour
         if (!Alive())
         {
             Empty(true);                                                        // nothing, or a unit already gone (the client may keep it)
+            RewardsShow(false);
             return;
         }
         if (portraitDue && now >= nextPortrait)
@@ -509,10 +527,14 @@ public class TargetWindow : MonoBehaviour
             barsGo.SetActive(bars0);
         }
         if (!bars0)
+        {
+            RewardsShow(false);
             return;
+        }
         Set(bars[0], hp, hpMax, true);
         Set(bars[1], sh, shMax, true);
         Set(bars[2], nano, nanoMax, nanoMax > 0);
+        Rewards(nanoMax > 0);                                   // (2026-12-19) what destroying it pays, under the last bar
     }
 
     static long IdNow()
@@ -730,6 +752,247 @@ public class TargetWindow : MonoBehaviour
         while (b >= a && DECO.IndexOf(s[b]) >= 0)
             b--;
         return a > b ? s.Trim() : s.Substring(a, b - a + 1);
+    }
+
+    // ------------------------------------------------------------ the kill rewards (2026-12-19)
+    // User 2026-12-19 (a screenshot: "cred, uri, exp, hon" drawn under the shield bar): what destroying the selected unit pays this pilot.
+    // The server's numbers (server/target_rewards.py: the npc data of the active world, the pilot's boosters, formation, skills, event and
+    // panel multipliers and group share; for a pilot the experience and honor, or the penalty for one of one's own company) come in a
+    // LegacyModule line once per selection, "0|OO|LOOT|<id>|<credits>|<uridium>|<ep>|<honor>" (an empty field: not shown; BigNumbers.Line
+    // hands it here), kept by the unit's id (the last LOOT_KEEP; forgotten at the "0|OO|BIG|*|-" reset the server sends at every login and
+    // map change, before any selection there). Under the last bar at the bars' x: 2 x 2 cells (credits | uridium / experience | honor), each
+    // the client's own currency picture (Items atlas, as the Log tab's chips) at 12 units and the number grouped 999.999.999 in the
+    // currency's colour, red when it is taken from the pilot; with the nano hull bar shown and more than two cells, one row of four. Laid out
+    // only when the selection or its line changes (no work per look). Panel setting "target_rewards" (Interface, on), read live.
+    internal const string LOOT_TAG = "0|OO|LOOT|";
+    internal const string REWARDS = "target_rewards";
+    const int LOOT_KEEP = 64;
+    const float CELL_H = 14f, CELL_STEP = 17f, CELL_ICON = 12f, CELL_GAP = 3f, CELL_SIZE = 11f, CELL_MIN = 7f;
+    static readonly string[][] CELL_ICONS = { new[] { "credits_30x30" }, new[] { "uridium_30x30" }, new[] { "experience_30x30" }, new[] { "honour_30x30" } };
+    static readonly Color[] CELL_COL = { HudKit.Col(0xF4D58D), HudKit.Col(0xC9A0FF), HudKit.Col(0x8FE3FF), HudKit.Col(0xFF9F6B) };
+    static readonly Color LOSS = HudKit.Col(0xFF6A5C);
+    static readonly Dictionary<long, long?[]> loot = new();
+    static readonly Queue<long> lootOrder = new();
+    static int lootVersion, shownLootVersion = -1, shownCount, lootSaid;
+    static long shownLootId = -1;
+    static bool rewardsOn = true, rewardsShown, shownNano, cellIconsDue;
+    static GameObject rewardsGo;
+
+    sealed class Cell
+    {
+        internal GameObject Go;
+        internal RectTransform Rt, TextRt;
+        internal Image Icon;
+        internal TextMeshProUGUI Text;
+        internal bool On = true;                     // Go's active state as last set
+        internal bool IconOn = true;                 // the picture's enabled state as last set
+        internal float Size = CELL_SIZE;             // the number's font size as last set
+        internal Sprite Shown;                       // the picture given
+    }
+
+    static readonly Cell[] cells = new Cell[4];
+
+    static void BuildRewards()
+    {
+        rewardsGo = HudKit.Box(content, "rewards", 0, 0, 270, 100).gameObject;
+        var mat = HudKit.LabelMaterial();
+        for (int i = 0; i < cells.Length; i++)
+        {
+            var rt = HudKit.Box(rewardsGo.transform, "reward" + i, BAR_X, BAR_Y[2], BAR_W / 2f, CELL_H);
+            var c = new Cell { Go = rt.gameObject, Rt = rt };
+            c.Icon = HudKit.Img(rt, "icon", 0, (CELL_H - CELL_ICON) / 2f, CELL_ICON, CELL_ICON, null, Color.white);
+            c.Icon.preserveAspect = true;
+            c.Icon.enabled = false;
+            c.IconOn = false;
+            c.Text = HudKit.Text(rt, "amount", CELL_ICON + CELL_GAP, 0, BAR_W / 2f - CELL_ICON - CELL_GAP - 2f, CELL_H, CELL_SIZE, CELL_COL[i],
+                                 TextAlignmentOptions.MidlineLeft, true);
+            if (mat != null)
+                c.Text.fontSharedMaterial = mat;
+            c.TextRt = c.Text.rectTransform;
+            cells[i] = c;
+        }
+        rewardsGo.SetActive(false);
+        rewardsShown = false;
+        shownLootId = -1;
+        shownLootVersion = -1;
+        cellIconsDue = true;
+    }
+
+    // the server's line (BigNumbers.Line): "<id>|<credits>|<uridium>|<ep>|<honor>"
+    internal static void TakeLoot(string rest)
+    {
+        try
+        {
+            var p = rest.Split('|');
+            var inv = System.Globalization.CultureInfo.InvariantCulture;
+            if (p.Length < 5 || !long.TryParse(p[0], System.Globalization.NumberStyles.Integer, inv, out long id))
+                return;
+            var v = new long?[4];
+            for (int i = 0; i < 4; i++)
+                v[i] = long.TryParse(p[i + 1], System.Globalization.NumberStyles.Integer, inv, out long x) ? x : null;
+            if (!loot.ContainsKey(id))
+            {
+                lootOrder.Enqueue(id);
+                while (lootOrder.Count > LOOT_KEEP)
+                    loot.Remove(lootOrder.Dequeue());
+            }
+            loot[id] = v;
+            lootVersion++;
+            dirty = true;                                       // shown at the next frame when it is the selection's
+            if (lootSaid++ < 6)
+                Log?.LogInfo("target window: kill rewards for " + rest);
+        }
+        catch (Exception e)
+        {
+            if (said++ < 8)
+                Log?.LogWarning("target window: kill rewards line: " + e.Message);
+        }
+    }
+
+    // the server's reset line at a login or map change (BigNumbers.Keep "*"): another map's units may come with the same ids
+    internal static void ForgetLoot()
+    {
+        loot.Clear();
+        lootOrder.Clear();
+        lootVersion++;
+        dirty = true;
+    }
+
+    static void RewardsShow(bool v)
+    {
+        if (rewardsGo == null || rewardsShown == v)
+            return;
+        rewardsShown = v;
+        rewardsGo.SetActive(v);
+    }
+
+    // the selection's rewards under the bars (nano: the nano hull bar is shown, the cells go below it)
+    static void Rewards(bool nano)
+    {
+        if (rewardsGo == null)
+            return;
+        if (!rewardsOn || curId == 0 || !loot.TryGetValue(curId, out var v) || v == null)
+        {
+            RewardsShow(false);
+            return;
+        }
+        if (curId == shownLootId && lootVersion == shownLootVersion && nano == shownNano && !cellIconsDue)
+        {
+            RewardsShow(shownCount > 0);                        // as laid out (hidden meanwhile with no bars)
+            return;
+        }
+        int count = 0;
+        for (int i = 0; i < 4; i++)
+            if (v[i].HasValue)
+                count++;
+        shownLootId = curId;
+        shownLootVersion = lootVersion;
+        shownNano = nano;
+        shownCount = count;
+        if (count == 0)
+        {
+            cellIconsDue = false;
+            RewardsShow(false);                                 // the server: nothing to show (a friendly ship, one never attacked ...)
+            return;
+        }
+        int perRow = nano && count > 2 ? 4 : 2;
+        float y0 = nano ? BAR_Y[2] + CELL_STEP : BAR_Y[2];      // under the shield bar, or under the nano hull bar
+        float cw = BAR_W / perRow, tw = cw - CELL_ICON - CELL_GAP - 2f;
+        bool due = false;
+        int k = 0;
+        for (int i = 0; i < 4; i++)
+        {
+            var c = cells[i];
+            bool has = v[i].HasValue;
+            if (c.On != has)
+            {
+                c.On = has;
+                c.Go.SetActive(has);
+            }
+            if (!has)
+                continue;
+            int col = k % perRow, row = k / perRow;
+            k++;
+            c.Rt.anchoredPosition = HudKit.V2(BAR_X + col * cw, -(y0 + row * CELL_STEP));
+            c.Rt.sizeDelta = HudKit.V2(cw, CELL_H);
+            var icon = HudKit.FirstIcon(CELL_ICONS[i], out bool waiting);   // the client's own picture (kept by HudKit once loaded)
+            due |= waiting;
+            if (!ReferenceEquals(icon, c.Shown))
+            {
+                c.Shown = icon;
+                if (icon != null)
+                    c.Icon.sprite = icon;
+            }
+            bool iconOn = icon != null;
+            if (c.IconOn != iconOn)
+            {
+                c.IconOn = iconOn;
+                c.Icon.enabled = iconOn;
+            }
+            float tx = iconOn ? CELL_ICON + CELL_GAP : 0f, w = iconOn ? tw : tw + CELL_ICON + CELL_GAP;
+            c.TextRt.anchoredPosition = HudKit.V2(tx, c.TextRt.anchoredPosition.y);
+            c.TextRt.sizeDelta = HudKit.V2(w, c.TextRt.sizeDelta.y);
+            long n = v[i].Value;
+            string s = HudKit.NumCached(n);
+            c.Text.color = n < 0 ? LOSS : CELL_COL[i];
+            float size = CellSize(c, s, w);
+            if (size != c.Size)
+            {
+                c.Size = size;
+                c.Text.fontSize = size;
+            }
+            c.Text.text = s;
+        }
+        cellIconsDue = due;                                     // a picture refused while a map was built: taken again at the next look
+        RewardsShow(true);
+    }
+
+    // the number's size: 11 when it fits the cell, else the size that just fits (7 at least), measured once per shape and width (LabelSize)
+    static readonly Dictionary<long, float> cellSizes = new();
+
+    static float CellSize(Cell c, string s, float width)
+    {
+        int digits = 0, others = 0;
+        foreach (char ch in s)
+        {
+            if (ch >= '0' && ch <= '9')
+                digits++;
+            else
+                others++;
+        }
+        long key = ((long)(width * 4f) << 20) | ((long)digits << 10) | (long)others;
+        if (cellSizes.TryGetValue(key, out float size))
+            return size;
+        float w = HudKit.Width(c.Text, s) * (CELL_SIZE / Math.Max(1f, c.Size));
+        float fit = width - 1f;
+        size = w <= fit ? CELL_SIZE : Math.Max(CELL_MIN, (int)(CELL_SIZE * fit / w * 20f) / 20f);
+        if (cellSizes.Count > 256)
+            cellSizes.Clear();
+        cellSizes[key] = size;
+        return size;
+    }
+
+    // what the rewards row shows (LiveCheck)
+    static string RewardsReport()
+    {
+        if (rewardsGo == null)
+            return "rewards not built";
+        bool has = loot.TryGetValue(curId, out var v);
+        string line = has ? string.Join("|", Array.ConvertAll(v, x => x.HasValue ? x.Value.ToString(System.Globalization.CultureInfo.InvariantCulture) : "")) : "none";
+        if (!rewardsGo.activeInHierarchy)
+            return $"rewards hidden (setting {(rewardsOn ? "on" : "off")}, line for {curId}: {line}, {loot.Count} kept)";
+        var b = new System.Text.StringBuilder("rewards");
+        string[] names = { "credits", "uridium", "experience", "honor" };
+        for (int i = 0; i < cells.Length; i++)
+        {
+            var c = cells[i];
+            if (c == null || !c.On)
+                continue;
+            var pos = c.Rt.anchoredPosition;
+            b.Append($" {names[i]} '{c.Text.text}' at ({pos.x:0.#}, {-pos.y:0.#}) size {c.Size:0.##}{(c.IconOn ? " icon " + (c.Shown != null ? c.Shown.name : "?") : " no icon")}");
+        }
+        b.Append($" (line for {curId}: {line})");
+        return b.ToString();
     }
 
     // ------------------------------------------------------------ the portrait
@@ -1375,6 +1638,7 @@ public class TargetWindow : MonoBehaviour
                 b.Append($", bar{i} {(bars[i].Go.activeInHierarchy ? "'" + bars[i].Label.text + "' fill " + bars[i].Fill.sizeDelta.x.ToString("0.#") + " of " + (BAR_W - 2) : "hidden")}");
         b.Append(frames != null ? $", portrait frames {frames.Key} x{frames.Sprites.Length} at {frame}" : icon != null ? ", portrait icon " + icon.name : ", no portrait");
         b.Append($"{(portraitDue ? " (a load still refused)" : "")}, retried {portraitTries}x, frame sets {frameSets.Count} (map epoch {seenEpoch})");
+        b.Append(", " + RewardsReport());                       // (2026-12-19)
         b.Append(", " + IconReport());
         return b.ToString();
     }

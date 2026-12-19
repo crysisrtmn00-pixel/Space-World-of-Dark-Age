@@ -129,12 +129,31 @@ SCHEMA = [
                                                    'for Kristallons, 1,000 for stationary ones; world boss attacks included).', lo=0.1, hi=3.0, limit=20.0),
     _b('slowing_shots', 'Slowing alien shots', 'combat', 'Shots from aliens such as Barb, The Stinger, Saboteur and Mindfire Behemoth slow your ship down. '
                                                         'When off, they only deal damage.', default=True),
+    # 2026-12-19 "бить мобов кругом, а не таскать их за собой": read by the client plugin (OmegaOrbit.cs, its default OrbitMath.DEFAULT_DISTANCE);
+    # 0 leaves the client's own escape (Patches.cs AutopilotEscape)
+    _n('omega_orbit', 'Omega: circle distance', 'combat', 'Omega AutoTactic flies round the alien it attacks at about this distance and fires, so the '
+                                                         'aliens stay where the fight is instead of following your ship across the map. Fast '
+                                                         'ships circle wider (one lap takes at least 4 seconds); the circle always stays inside '
+                                                         'your laser range. 0: the game\'s own way (the ship backs away from aliens that come '
+                                                         'close).', lo=0, hi=800, default=350, unit='units', limit=3000),
+    # 2026-12-19 «при бое с пришельцем во время боя переключение мышкой на другого пришельца начинало огонь моментально ... если NPC слит,
+    # то есть 4 сек, чтобы переключиться на другого мышкой и атака продолжится, чтобы не надо было нажимать клавишу Ctrl»: world.autofire
+    # (the server moves / starts the hero's laser itself on the selection; aliens only)
+    _b('autofire_switch', 'Fire moves to the clicked alien', 'combat', 'While your lasers fire at an alien, clicking another alien moves the '
+                                                                      'fire to it at once: no need to press Ctrl again. Bots and players are '
+                                                                      'still attacked with Ctrl. When off, a new target stops the fire as in '
+                                                                      'the original game.', default=True),
+    _n('autofire_after_kill', 'Fire on the next alien after a kill', 'combat', 'When the alien your lasers fired at is destroyed, clicking '
+                                                                               'another alien within this many seconds starts the fire on it '
+                                                                               'by itself (no Ctrl). 0: off.', lo=0, hi=10, default=4, unit='s',
+       limit=30),
     _b('company_pvp', 'Attacking your own company', 'combat', 'You can attack players and bots of your own company and of allied clans (alliance or '
                                                              'non-aggression pact): forbidden on the X-1 and X-2 maps; destroying your own company\'s '
                                                              'pilots brings a penalty. Your own clan and group are never attacked. When off, you cannot '
                                                              'attack them (except clans at war).', default=True),
     # 2026-12-18 "пусть боты станут агрессивнее друг к другу на всех картах": bot/abstract_sim.BOT_PVP (ship.pvp_target on your map,
     # manager.pvp_tick on the others); 0 is the behaviour before that day
+    # 2026-12-19 "приоритет это вражеские боты потом мобы ... пвп и 4-5 ... спейсбол": above 0 enemy bots first on 4-X (ship.enemy_bot_first)
     dict(key='bot_pvp', name='Bots fight each other', group='combat', type='level', default=1,
          options=['Rarely', 'Often', 'Very often', 'All the time'], colors=['', 'info', 'err', 'err'], apply_mode='instant',
          option_description=['As before December 18: two enemy bots that meet seldom fight.',
@@ -142,8 +161,17 @@ SCHEMA = [
                            'Ten times as readily, also against a clearly stronger bot.',
                            'An enemy bot in sight is attacked within seconds unless it is far stronger.'],
          description='How readily bots attack the bots of the other companies, on every map: the one you are on and the ones you do '
-                     'not see. From Often up a bot also leaves a box for a fight with an enemy in sight. They still never attack their '
+                     'not see. From Often up a bot also leaves a box for a fight with an enemy in sight, and on the war maps (4-1 to 4-5) '
+                     'enemy bots come first: a bot leaves an alien or the Spaceball for an enemy bot in sight. They still never attack their '
                      'own company, clan or allies, nor a bot in its safe zone, and they judge whether to attack you as before.'),
+    # 2026-12-19 "Если кто-то получает урон на пвп картах то он не может прыгнуть через порт ... боты прыгают если я стреляю в них":
+    # combat_items.pvp_portal_lock (World.jump, the jump CPU, bot ships' portal jumps, flight and logout); was the jump CPU's combat_sec (5 s)
+    _n('pvp_portal_lock', 'Portal lock after PvP damage', 'combat', 'On the war maps (4-1 to 4-5) a ship hit by a player or a bot cannot jump '
+                                                                    'through a portal or with a jump CPU until this many seconds have passed '
+                                                                    'without such a hit. For you, firing at a player or a bot also counts. '
+                                                                    'Bots under fire stay and fight or flee on the map. The 4-5 portals to the '
+                                                                    'pirate maps stay open. 0: no lock.', lo=0, hi=60, default=15, unit='s',
+       limit=3600),
     _c('radiation', 'Radiation damage', 'combat', 'Hull damage from radiation outside the map border. 0: radiation does no harm.', lo=0.0, hi=5.0, limit=100.0),
     _c('cbs_hp', 'Clan Battle Station HP', 'combat', "Health and shield of every Clan Battle Station module (yours, bot clans' and rival clans'). When "
                                                      "changed, the modules' current health scales proportionally; in-game bars refresh when you re-enter "
@@ -211,11 +239,14 @@ SCHEMA = [
        lo=0, hi=90, default=0, unit='days', limit=3650),
     _c('booster_power', 'Booster strength', 'progress', 'The bonus of boosters (damage, HP, shield, EP, honor …) and the cap of each type. x2: a 10% damage '
                                                         'booster gives 20%.', hi=10.0, limit=100.0),
-    _b('level_rank_threshold', 'Level Based Rank Threshold', 'progress', 'The old rank system: your rank cannot go above the one your rank points '
-                                                                         'reach on the threshold table, even when your place in the company is '
-                                                                         'higher (the same applies to bots). When off, only the place among the '
-                                                                         "company's pilots decides the rank, so the company's best pilot is Chief "
-                                                                         'General even at a low level. Without bots the thresholds always apply.'),
+    # on by default since 2026-12-19 (user report "в панели чтобы получить наивысший ранг нужно больше очков": the ship showed General
+    # with 83,686 rank points while the World Editor's thresholds asked 4,200,000 for it)
+    _b('level_rank_threshold', 'Level Based Rank Threshold', 'progress', 'Your rank cannot go above the one your rank points reach on the World '
+                                                                         "Editor's rank thresholds, even when your place in the company is higher "
+                                                                         '(the same applies to bots); with bots the place in the company can still '
+                                                                         "keep it lower. When off, only the place among the company's pilots "
+                                                                         "decides the rank, so the company's best pilot is Chief General even at "
+                                                                         'a low level. Without bots the thresholds always apply.', default=True),
     # ---------------------------------------------------------------- world
     _c('box_abundance', 'Bonus box abundance', 'world', 'Number of bonus boxes on the maps (event boxes included).',
        apply_mode='map', hi=10.0, limit=100.0),
@@ -267,6 +298,22 @@ SCHEMA = [
        "0); when the group is destroyed the shield drops for a few seconds (Pause between waves), and the Devourer's hull cannot fall below the "
        'share of the groups still to come, so it can only be destroyed after the last group. Off: the Devourer takes damage like any other '
        'alien; its escort groups still come one after another and the wave ends when they and the Devourer are destroyed.'),
+    # user request 2026-12-19 (screenshot 37, «и возможность проходить все GG»): Omega AutoTactic plays the gates to the end (omega_gates.py)
+    _b('omega_gates', 'Omega in gates', 'gate',
+       'Omega AutoTactic plays Galaxy Gates and event gates to the end: inside a gate it destroys every wave and takes the portal to the '
+       'next one (Kuiper and the event gates too). When the ship is destroyed in a gate while Omega runs, it is repaired at the base after '
+       'a few seconds and, while the gate has lives, goes back in through the gate\'s portal with Omega switched on again. Off: as the '
+       'game alone does it, Omega stops when the ship is destroyed and does not take the next wave\'s portal in Kuiper and the event gates.',
+       default=True),
+    dict(key='omega_gate', name="Omega's gate", group='gate', type='level', default=0,
+         options=['Off', 'Any prepared gate', 'Alpha Gate', 'Beta Gate', 'Gamma Gate', 'Delta Gate', 'Epsilon Gate', 'Zeta Gate', 'Kappa Gate',
+                  'Lambda Gate', 'Kronos Gate', 'Hades Gate', 'Kuiper Gate', 'Hermes Gate'],
+         colors=['', 'info', 'info', 'info', 'info', 'info', 'info', 'info', 'info', 'info', 'info', 'info', 'info', 'info'],
+         apply_mode='instant',
+         description="When you switch Omega AutoTactic on (APPLY AND START or F12) on the map where this gate's portal stands (your "
+                     "company's X-1), the ship goes into the gate if it is prepared and has lives, and Omega plays it (see Omega in gates). "
+                     'Any prepared gate: '
+                     'the first prepared one in the order of the Galaxy Gates window, then the open event gates. Off: Omega stays on the map.'),
     _b('no_entry_limit', 'No gate and mode entry limits', 'gate', 'Event gates have no daily, yearly or one-time entry limits and no cooldowns; the free entries of '
                                                                   'Voyagers and Trinity never run out.'),
     _n('gate_bonus_count', 'Galaxy Gates with a bonus', 'gate', 'Number of gates in the gate window that have a timed bonus reward at the same time. Gates and '
@@ -378,11 +425,11 @@ SCHEMA = [
     _b('kill_streak', 'Kill streak announcements', 'ui', 'Destroy aliens in quick succession to get the "Triple Kill", "Unstoppable", "Godlike", "Like a '
                                                          'Boss" announcement and sound (3, 6, 10, 15 kills; at most 10 s apart).'),
     _b('no_ads', 'Hide login pop-ups', 'ui', 'The daily bonus, tip and Season Pass windows that open at login are not sent (you can still open '
-                                             'them from the menus).', apply_mode='login'),
+                                             'them from the menus; the daily login bonus is collected for you).', apply_mode='login'),
     # player requests 2026-11-28 (buff_panel.py and the plugin's BuffPanel.cs, PetKamikazeKey.cs, EffectStyle.cs)
     _b('buff_timers', 'Buff timers', 'ui', "A small panel in the game lists the buffs the game shows no timer for, with their level and the time "
-                                          'left: Asmodeus Fervor, the IDB-125 ramp, company winner bonuses and the effects on your ship (slowed, '
-                                          'frozen, weakness …).', default=True),
+                                          'left: Asmodeus Fervor, company winner bonuses and the effects on your ship (slowed, frozen, '
+                                          'weakness …).', default=True),
     # player request 2026-12-08 ("How can I turn this off?"; world.target_info_tick, the plugin's TargetInfoKey.cs)
     _b('target_info', 'Target HP and shield in numbers', 'ui', "The selected alien's or bot's HP and shield in numbers in the message line "
                                                              '(when they change, at most once a second). In the game: I turns it on or off.',
@@ -397,6 +444,14 @@ SCHEMA = [
     _b('target_window', 'Target window', 'ui', "A window with the selected alien's, ship's or station's picture, name, hit points, shield and "
                                                'nano hull in numbers. Its × folds it into a crosshair icon at the bottom of the icon column at '
                                                'the left edge; the icon opens and closes it. Drag it by its title.',
+       default=True),
+    # user request 2026-12-19 (a screenshot: "cred, uri, exp, hon" under the window's shield bar): the server tells the plugin what a kill
+    # pays this pilot once per selection (target_rewards.py, '0|OO|LOOT|' line, always sent); the plugin reads this live (TargetWindow.cs)
+    _b('target_rewards', 'Kill rewards in the Target window', 'ui', 'Under the bars of the Target window: the credits, uridium, experience '
+                                                                    'and honor that destroying the selected alien gives you now (with your '
+                                                                    'boosters, formation, skills, event and panel multipliers and your '
+                                                                    'share in a group); for a pilot, the experience and honor, or the '
+                                                                    'penalty for one of your own company.',
        default=True),
     _b('log_window', 'Log and gains bar', 'ui', 'A tab at the top centre: the credits, uridium, experience, honor, ores and items you gain add '
                                                 'up in it for a few seconds; a click opens the log with the time of every line. Drag it by the tab.',

@@ -1,8 +1,11 @@
 {
  "_description": "Item upgrades (user request 2026-11-27): max_level is the highest level the game shows (the protocol's level + 1); every class of the client's Assembly upgrades has max_level - 1 steps. Step n costs n x price in its currency (credits / uridium) plus n x each material amount and takes n x time_sec (the panel's waiting time multiplier applies). Editable in the World Editor (Upgrades).",
  "max_level": 30,
- "_extra_items": "Items the client's own upgrade classes leave out, added to a class (server upgrades.UP; the plugin's LegacyUpgrade adds them to the client's recipe Targets): UGS-HP01 in LF-5's class, first step 110,100 U like LF-5 (user request 2026-12-05; it was with the best shield generators in class2 before).",
+ "_extra_items": "Items the client's own upgrade classes leave out, added to a class (server upgrades.UP; the plugin's LegacyUpgrade adds them to the client's recipe Targets): UGS-HP01 in LF-5's class, first step 110,100 U like LF-5 (user request 2026-12-05; it was with the best shield generators in class2 before). SG3N-A03 (19 December): the only shield generator with an upgrade trait in no class of the client, 0.4 % per level like SG3N-A01/A02, so with them in class0.",
  "extra_items": {
+  "upgrade_upgrade-class0": [
+   "equipment_generator_shield_sg3n-a03"
+  ],
   "upgrade_upgrade-class6": [
    "equipment_generator_shield_ugs-hp01"
   ]
@@ -42,6 +45,13 @@
    "time_sec": 480,
    "materials": [],
    "_source": "Apis 6,500 U (Iris 3,200, Zeus 8,600)"
+  },
+  "upgrade_upgrade-class2-erebus": {
+   "currency": "uridium",
+   "price": 22000,
+   "time_sec": 1020,
+   "materials": [],
+   "_source": "Erebus (client 1.1.120 class, added 19 December): like Neptune / Ouroboros, the top launchers; 1.5 % rocket damage per level"
   },
   "upgrade_upgrade-class2-hydra": {
    "currency": "uridium",

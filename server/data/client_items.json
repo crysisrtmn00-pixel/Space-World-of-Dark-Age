@@ -951,6 +951,236 @@
     }
    ]
   },
+  "upgrade_upgrade-class2-erebus": {
+   "items": [
+    "equipment_weapon_rocketlauncher_erebus"
+   ],
+   "result": {
+    "upgrade_item-upgrade": 1
+   },
+   "levels": [
+    {
+     "level": 1,
+     "duration_sec": 80,
+     "cost": {
+      "resource_collectable_umbra-alloy": 10,
+      "currency_uridium": 632
+     },
+     "jump_to": {
+      "resource_collectable_isochronate": 1400
+     }
+    },
+    {
+     "level": 2,
+     "duration_sec": 796,
+     "cost": {
+      "resource_collectable_umbra-alloy": 10,
+      "currency_uridium": 769
+     },
+     "jump_to": {
+      "resource_collectable_isochronate": 1438
+     }
+    },
+    {
+     "level": 3,
+     "duration_sec": 2104,
+     "cost": {
+      "resource_collectable_umbra-alloy": 10,
+      "currency_uridium": 935
+     },
+     "jump_to": {
+      "resource_collectable_isochronate": 1453
+     }
+    },
+    {
+     "level": 4,
+     "duration_sec": 3799,
+     "cost": {
+      "resource_collectable_umbra-alloy": 10,
+      "currency_uridium": 1136
+     },
+     "jump_to": {
+      "resource_collectable_isochronate": 1465
+     }
+    },
+    {
+     "level": 5,
+     "duration_sec": 5805,
+     "cost": {
+      "resource_collectable_umbra-alloy": 10,
+      "currency_uridium": 1381
+     },
+     "jump_to": {
+      "resource_collectable_isochronate": 1475
+     }
+    },
+    {
+     "level": 6,
+     "duration_sec": 8080,
+     "cost": {
+      "resource_collectable_umbra-alloy": 25,
+      "currency_uridium": 1680
+     },
+     "jump_to": {
+      "resource_collectable_isochronate": 1484
+     }
+    },
+    {
+     "level": 7,
+     "duration_sec": 10597,
+     "cost": {
+      "resource_collectable_umbra-alloy": 25,
+      "currency_uridium": 2042
+     },
+     "jump_to": {
+      "resource_collectable_isochronate": 1492
+     }
+    },
+    {
+     "level": 8,
+     "duration_sec": 13333,
+     "cost": {
+      "resource_collectable_umbra-alloy": 25,
+      "currency_uridium": 2483
+     },
+     "jump_to": {
+      "resource_collectable_isochronate": 1499
+     }
+    },
+    {
+     "level": 9,
+     "duration_sec": 16271,
+     "cost": {
+      "resource_collectable_umbra-alloy": 25,
+      "currency_uridium": 3019
+     },
+     "jump_to": {
+      "resource_collectable_isochronate": 1506
+     }
+    },
+    {
+     "level": 10,
+     "duration_sec": 19400,
+     "cost": {
+      "resource_collectable_umbra-alloy": 30,
+      "currency_uridium": 3670
+     },
+     "jump_to": {
+      "resource_collectable_isochronate": 1513
+     }
+    },
+    {
+     "level": 11,
+     "duration_sec": 22708,
+     "cost": {
+      "resource_collectable_umbra-alloy": 50,
+      "currency_uridium": 4462
+     },
+     "jump_to": {
+      "resource_collectable_isochronate": 1519
+     }
+    },
+    {
+     "level": 12,
+     "duration_sec": 26186,
+     "cost": {
+      "resource_collectable_umbra-alloy": 50,
+      "currency_uridium": 5425
+     },
+     "jump_to": {
+      "resource_collectable_isochronate": 1525
+     }
+    },
+    {
+     "level": 13,
+     "duration_sec": 29825,
+     "cost": {
+      "resource_collectable_umbra-alloy": 50,
+      "currency_uridium": 6596,
+      "resource_collectable_indoctrineoil": 6
+     },
+     "jump_to": {
+      "resource_collectable_isochronate": 1530
+     }
+    },
+    {
+     "level": 14,
+     "duration_sec": 33619,
+     "cost": {
+      "resource_collectable_umbra-alloy": 50,
+      "currency_uridium": 8020,
+      "resource_collectable_indoctrineoil": 12
+     },
+     "jump_to": {
+      "resource_collectable_isochronate": 1535
+     }
+    },
+    {
+     "level": 15,
+     "duration_sec": 37563,
+     "cost": {
+      "resource_collectable_umbra-alloy": 75,
+      "currency_uridium": 9751,
+      "resource_collectable_indoctrineoil": 24
+     },
+     "jump_to": {
+      "resource_collectable_isochronate": 1540
+     }
+    },
+    {
+     "level": 16,
+     "duration_sec": 41613,
+     "cost": {
+      "resource_collectable_umbra-alloy": 75,
+      "currency_uridium": 11896,
+      "resource_collectable_indoctrineoil": 36,
+      "resource_collectable_indoctrine-accelerator": 90
+     },
+     "jump_to": {
+      "resource_collectable_isochronate": 1550
+     }
+    },
+    {
+     "level": 17,
+     "duration_sec": 45713,
+     "cost": {
+      "resource_collectable_umbra-alloy": 75,
+      "currency_uridium": 14513,
+      "resource_collectable_indoctrineoil": 52,
+      "resource_collectable_indoctrine-accelerator": 130
+     },
+     "jump_to": {
+      "resource_collectable_isochronate": 1575
+     }
+    },
+    {
+     "level": 18,
+     "duration_sec": 49863,
+     "cost": {
+      "resource_collectable_umbra-alloy": 75,
+      "currency_uridium": 17706,
+      "resource_collectable_indoctrineoil": 72,
+      "resource_collectable_indoctrine-accelerator": 180
+     },
+     "jump_to": {
+      "resource_collectable_isochronate": 1625
+     }
+    },
+    {
+     "level": 19,
+     "duration_sec": 54113,
+     "cost": {
+      "resource_collectable_umbra-alloy": 100,
+      "currency_uridium": 21601,
+      "resource_collectable_indoctrineoil": 96,
+      "resource_collectable_indoctrine-accelerator": 240
+     },
+     "jump_to": {
+      "resource_collectable_isochronate": 1700
+     }
+    }
+   ]
+  },
   "upgrade_upgrade-class2-hydra": {
    "items": [
     "equipment_weapon_rocketlauncher_hydra"

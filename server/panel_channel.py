@@ -29,7 +29,7 @@ Safe zone: in game equipment changes only at the station (with the panel's "Hang
                  (BaseKey names; skylab.last_operation)
   POST /skylab/robot {module, tip: 1|2}  SkylabPurchaseRobotRequest -> {done, errors}
   GET  /auction  lots (highest bid and its owner, the player's bid, whether leading, lowest valid bid, instant buy, auto-bid
-                 and alarm rule), remaining times of the periods, history, events; first as in the client's list (the period end is processed)
+                 and alarm rule), remaining times of the periods, history, events, chronicle (every finished round: Auction.chronicle); first as in the client's list (the period end is processed)
   POST /auction/bid {type, loot, price}  AuctionBidRequest -> {done, error}
   POST /auction/all {lots: [[type, loot]]}  the lowest valid bid on every lot (those not leading) -> {given, amount, errors}
   POST /auction/instant {type, loot}  AuctionQuickBuyRequest -> {done, error}
@@ -47,7 +47,8 @@ Safe zone: in game equipment changes only at the station (with the panel's "Hang
   GET  /clans    the clans with the player or a bot in them (clan_view.summarize): the game's clan window drawn in the panel's style
                  (?mine=1: the player's own clan only, the plugin's ClanWindow.cs)
   POST /clan/action {action, ...}  the clan window's buttons as the client's clan requests (CLAN_ACTIONS: applications, diplomacy, payout,
-                 removal, tax, news, description, ranks, leadership, mail, leaving / dissolving, company, clan info) -> {done, message}
+                 removal, tax, news, description, ranks, leadership, mail, leaving / dissolving, company, clan info) -> {done, message};
+                 the clan's uridium (tax_uri, payout_uri) and the Bonus / Event tabs (bonus_upgrade, event_start, donate_uri: clan_bonus.py)
   POST /clan/logo {png: base64 PNG | ''}  the leader's clan picture (the plugin shrinks any picture to 256 x 256 first; '' removes it):
                  save/clan_logos/custom_<clan>_<time>.png, k['logo'] = its name -> {done, logo, message}
   GET  /clan/logo?name=custom_<clan>_<time>  that picture -> {png: base64}
@@ -134,7 +135,7 @@ def bot_detail(game, b):
     y, bot, roster_row = _bot(b)
     with y.lock:
         bot.save()                                    # mood from object to dict
-        return ED.appearance(bot.k, roster_row, online=bot.online)
+        return ED.appearance(bot.k, roster_row, online=bot.online, lang=b.get('lang'))      # the map's name in the panel's language
 
 
 def edit_bot(game, b):
@@ -159,7 +160,7 @@ def edit_bot(game, b):
         if any(a in value for a in ('ship', 'gear', 'ammunition')):
             bot.loadout_changed()
         society.update(bot)
-        return ED.appearance(bot.k, roster_row, online=bot.online)
+        return ED.appearance(bot.k, roster_row, online=bot.online, lang=b.get('lang'))      # the map's name in the panel's language
 
 
 def handle(s, name, f, hide=()):
@@ -457,7 +458,7 @@ def auction(game):
                            'alarm': auc.d['alarms'].get(key)})
         return dict(wallet(s), lots=lots, remaining={k: MZ.period_end(k, now) - int(now) for k in MZ.SPAN}, increase=MZ.D['increase'],
                     min_value=MZ.D['min_bid'], history=auc.history(now)[:30], events=auc.d['events'][:30], rival=MZ.rival_level(),
-                    uid=s.profile.user_id)
+                    uid=s.profile.user_id, chronicle=auc.chronicle(now))           # the Chronicle tab (2026-12-19)
 
 
 def auction_bid(s, kind, loot, price):
@@ -668,7 +669,9 @@ def clans(game, q=None):
     with s.profile.lock:
         prof = {'pilot': dict(s.profile.d.get('pilot') or {}), 'cbs': copy.deepcopy(s.profile.d.get('cbs') or {}),
                 'position': dict(s.profile.d.get('position') or {})}
-    return {'clans': CV.summarize(every, names, prof, KL.max_members(), only_mine=mine), 'lang': None}
+    import texts as TX
+    lang = TX.code(getattr(getattr(s, 'shop', None), 'lang', None)) or None      # the clan event rewards' names in the client's language
+    return {'clans': CV.summarize(every, names, prof, KL.max_members(), only_mine=mine, lang=lang, gg_maps=True), 'lang': None}
 
 
 # the clan window's actions (the plugin's ClanWindow.cs): the client's own clan requests, sent as if the client sent them (rights, limits,
@@ -747,10 +750,35 @@ def clan_uridium(s, action, b):
     return {'done': ok, 'message': {'key': key, 'text': None, 'args': [[ph, v] for ph, v in args.items()]}}
 
 
+def clan_bonus(s, action, b):
+    """The clan's Bonus and Event tabs (clan_bonus.py, 2026-12-19; no client request): bonus_upgrade {kind}, event_start {event},
+    event_portal {event} (the waiting clan event portal next to the pilot again),
+    donate_uri {amount} -> {done, message}; a donation's money update goes to the client."""
+    import clan_bonus as KB
+    c = getattr(getattr(s, 'social', None), 'clan', None)
+    if c is None or not c.k:
+        return {'done': False, 'message': {'key': 'err_clan_no_access', 'text': None, 'args': []}}
+    msgs = []
+    with s.packet_lock:
+        if action == 'bonus_upgrade':
+            ok, key, args = KB.upgrade(c, str(b.get('kind') or ''))
+        elif action == 'event_start':
+            ok, key, args = KB.activate(c, str(b.get('event') or ''))
+        elif action == 'event_portal':                   # (2026-12-19) the waiting portal next to the pilot again (clan_portal.py)
+            ok, key, args = KB.recall(c, str(b.get('event') or ''))
+        else:
+            ok, key, args, msgs = KB.donate(c, int(b.get('amount') or 0))
+        if msgs:
+            s.send(msgs, 'clan donation')
+    return {'done': ok, 'message': {'key': key, 'text': None, 'args': [[ph, v] for ph, v in args.items()]}}
+
+
 def clan_action(game, b):
     """POST /clan/action {action, id | uid | clan + form | amount | text} -> {done, message: stack_text of the reply's error/success text}."""
     if str(b.get('action') or '') in ('tax_uri', 'payout_uri'):
         return clan_uridium(session(game), str(b['action']), b)
+    if str(b.get('action') or '') in ('bonus_upgrade', 'event_start', 'event_portal', 'donate_uri'):
+        return clan_bonus(session(game), str(b['action']), b)
     act = CLAN_ACTIONS.get(str(b.get('action') or ''))
     if act is None:
         raise Error(400, 'action')

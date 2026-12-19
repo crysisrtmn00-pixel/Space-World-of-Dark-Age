@@ -179,6 +179,52 @@ public class ClanWindow : MonoBehaviour
         ["Choose the clan picture"] = "Выберите портрет клана", ["Pictures"] = "Картинки", ["All files"] = "Все файлы",
         ["The file is too big (over 64 MB)."] = "Файл слишком большой (больше 64 МБ).",
         ["The picture could not be read (PNG or JPG)."] = "Не удалось прочитать картинку (нужен PNG или JPG).",
+        // the clan bonus and the clan events (2026-12-19)
+        ["Bonus"] = "Бонус", ["Clan bonus"] = "Бонус клана", ["Clan event"] = "Событие клана", ["Donation"] = "Пожертвование",
+        ["Clan upgrade points:"] = "Очки улучшения клана:", ["Clan uridium:"] = "Уридий клана:", ["Donate uridium"] = "Пожертвовать уридий",
+        ["{0}% shield"] = "{0}% щита", ["{0}% experience"] = "{0}% опыта", ["{0}% honor"] = "{0}% чести", ["{0}% hull"] = "{0}% прочности",
+        ["Price for level {0}"] = "Цена за уровень {0}", ["Upgrade"] = "Улучшение", ["Maximum level"] = "Максимальный уровень",
+        ["Price"] = "Цена", ["Activate"] = "Включить", ["Active"] = "Активно", ["Demaner Escort"] = "Конвой Demaner", ["Pirate Raid"] = "Пиратский налёт",
+        ["{0} clan upgrade points"] = "{0} очков улучшения клана", ["{0} uridium + {1} clan upgrade points"] = "{0} уридия + {1} очков улучшения клана",
+        ["Reward for every player"] = "Награда каждому игроку", ["Log disks"] = "Лог-диски", ["Ship"] = "Корабль", ["{0}% chance for 1"] = "1 шт. с шансом {0}%",
+        ["Vanquisher, Sovereign or Peacemaker (one you do not own)"] = "Vanquisher, Sovereign или Peacemaker (тот, которого у вас нет)",
+        ["Start the clan event {0}? It costs {1}."] = "Запустить событие клана «{0}»? Это стоит {1}.",
+        ["Every member of the clan gets the bonus: shield and hull of the ship, experience and honor of every reward. 1% per level, at most 10%."] =
+            "Бонус получает каждый участник клана: щит и прочность корабля, опыт и честь с каждой награды. 1% за уровень, максимум 10%.",
+        ["Clan upgrade points come from uridium given to the clan (1 point per {0} U: donations and the uridium tax), from the members' play (1 point per {1} EP from aliens, players, quests and gates) and from the clan's battle stations ({2} point per minute each)."] =
+            "Очки улучшения клана дают уридий, отданный клану (1 очко за {0} U: пожертвования и налог с уридия), игра участников (1 очко за {1} опыта с пришельцев, игроков, заданий и врат) и боевые станции клана ({2} очко в минуту с каждой).",
+        ["Only the leader and ranks with the right to pay out from the treasury can buy bonuses and start events."] =
+            "Покупать бонусы и запускать события могут только лидер и ранги с правом выплат из казны.",
+        ["Your uridium goes to the clan's uridium; every {0} U gives the clan 1 upgrade point. It cannot be taken back."] =
+            "Ваш уридий уйдёт в уридий клана; каждые {0} U дают клану 1 очко улучшения. Вернуть его нельзя.",
+        ["Donate"] = "Пожертвовать",
+        ["A DemaNeR convoy of {0} freighters and {1} escorts crosses {2} for {3} minutes from its first appearance. Destroy all the freighters to complete the event; the escorts defend the convoy. The aliens give their own rewards."] =
+            "Конвой DemaNeR из {0} грузовиков и {1} кораблей эскорта идёт через {2} {3} минут с момента появления. Уничтожьте все грузовики, чтобы выполнить событие; эскорт защищает конвой. Пришельцы дают свою обычную награду.",
+        ["The pirates raid {0}: {1} waves of Spookfish, Lanternfish, Barbs and Pikes, one corner of the map after another, then the 3 Stingers. Every clan member who flies on {0} during the raid gets the reward when the Stingers are destroyed. The raid stays active until it is completed."] =
+            "Пираты нападают на {0}: {1} волны Spookfish, Lanternfish, Barb и Pike, по очереди в разных углах карты, затем 3 Стингера. Каждый участник клана, побывавший на {0} во время налёта, получит награду, когда Стингеры будут уничтожены. Налёт остаётся активным, пока его не пройдут.",
+        ["Active: it starts when a clan member flies to {0}."] = "Активно: начнётся, когда участник клана прилетит на {0}.",
+        ["Running on {0}: {1} of {2} freighters destroyed, {3} left."] = "Идёт на {0}: уничтожено грузовиков — {1} из {2}, осталось {3}.",
+        ["Active on {0}: wave {1} of {2}."] = "Активно на {0}: волна {1} из {2}.", ["Active on {0}: the Stingers."] = "Активно на {0}: Стингеры.",
+        ["Last run completed on {0}."] = "Последний запуск выполнен {0}.", ["Last run ended on {0} without success."] = "Последний запуск закончился {0} без успеха.",
+        // the clan event portals (user rules 2026-12-19: full strength, the portal on X-1, 5 lives, 50 inside, the reward to every clan member)
+        ["Running: {0} of {1} freighters destroyed, {2} left, {3} enemies."] = "Идёт: уничтожено грузовиков — {0} из {1}, осталось {2}, врагов: {3}.",
+        ["Running: wave {0} of {1}, {2} enemies."] = "Идёт: волна {0} из {1}, врагов: {2}.",
+        ["Running: the Stingers, {0} enemies."] = "Идёт: Стингеры, врагов: {0}.",
+        ["Lives left: {0} of {1}"] = "Осталось жизней: {0} из {1}",
+        ["Clan members inside: {0} of {1}"] = "Участников клана внутри: {0} из {1}",
+        ["Portal on {0}, next to the home base: fly in to join or to return."] = "Портал на {0}, рядом с базой: влетите в него, чтобы присоединиться или вернуться.",
+        ["Portal open on {0}, next to the home base. Fly into it to start."] = "Портал открыт на {0}, рядом с базой. Влетите в него, чтобы начать.",
+        ["Activated by {0}."] = "Включил: {0}.",
+        ["Lives: {0}. Up to {1} clan members inside; clan bots online may join."] = "Жизней: {0}. Внутри может быть до {1} участников клана; боты клана в сети могут присоединиться.",
+        ["Clan bots in the run:"] = "Боты клана в событии:", ["and {0} more"] = "и ещё {0}",
+        ["fighting"] = "в бою", ["has left"] = "ушёл", ["was destroyed"] = "уничтожен", ["went offline"] = "вышел из сети",
+        ["Completed."] = "Выполнено.", ["The pilot left the event map."] = "Пилот покинул карту события.",
+        ["No lives left."] = "Жизни закончились.", ["Time ran out: the convoy got away."] = "Время вышло: конвой ушёл.",
+        ["Reward for every clan member"] = "Награда каждому участнику клана", ["{0}% chance"] = "шанс {0}%",
+        ["Pirate Raid at full strength on its own map: {0} waves of {1} pirates, then the Stingers ({2}), without invulnerability shields, the same for one pilot or a group. Up to {3} clan members inside. The run has {4} lives: after a death, fly into the portal on {5} again and the raid goes on where it stopped. The reward goes to every clan member, also to those who did not take part."] =
+            "Пиратский налёт в полную силу на своей карте: волн — {0}, по {1} пиратов в каждой, затем Стингеры ({2}). Щитов неуязвимости нет, сила одна и та же для одиночки и для группы. Внутри может быть до {3} участников клана. У забега {4} жизней: после гибели снова влетите в портал на {5}, и налёт продолжится с того места, где остановился. Награду получает каждый участник клана, даже тот, кто не участвовал.",
+        ["Demaner Escort at full strength on its own map: {0} freighters and {1} escorts, {2} minutes from the moment the first pilot flies in, without invulnerability shields, the same for one pilot or a group. Destroy all the freighters to complete the event. Up to {3} clan members inside. The run has {4} lives: after a death, fly into the portal on {5} again and the fight goes on where it stopped. The reward goes to every clan member, also to those who did not take part."] =
+            "Конвой Demaner в полную силу на своей карте: грузовиков — {0}, кораблей эскорта — {1}, время — {2} мин. с момента, как первый пилот влетит в портал. Щитов неуязвимости нет, сила одна и та же для одиночки и для группы. Уничтожьте все грузовики, чтобы выполнить событие. Внутри может быть до {3} участников клана. У забега {4} жизней: после гибели снова влетите в портал на {5}, и бой продолжится с того места, где остановился. Награду получает каждый участник клана, даже тот, кто не участвовал.",
     };
 
     // texts of the server's own messages (clan.set_tax_uri / payout_uri: not in the client's language files)
@@ -189,6 +235,29 @@ public class ClanWindow : MonoBehaviour
         ["oo_clan_no_uridium"] = ("Not enough uridium in the clan treasury (%AMOUNT% U. in it).", "В казне клана недостаточно уридия (сейчас в казне %AMOUNT% U.)."),
         ["oo_clan_logo_set"] = ("The clan picture is changed.", "Портрет клана изменён."),
         ["oo_clan_logo_removed"] = ("The clan picture is removed.", "Портрет клана убран."),
+        // the clan bonus and the clan events (server clan_bonus.py, 2026-12-19)
+        ["oo_clan_bonus_shield"] = ("Shield", "Щит"), ["oo_clan_bonus_xp"] = ("Experience", "Опыт"), ["oo_clan_bonus_honor"] = ("Honor", "Честь"),
+        ["oo_clan_bonus_hp"] = ("Hull", "Прочность"),
+        ["oo_clan_event_demaner"] = ("Demaner Escort", "Конвой Demaner"), ["oo_clan_event_pirate"] = ("Pirate Raid", "Пиратский налёт"),
+        ["oo_clan_bonus_up"] = ("Clan bonus %NAME%: %AMOUNT%%.", "Бонус клана «%NAME%»: %AMOUNT%%."),
+        ["oo_clan_bonus_max"] = ("This clan bonus is at its maximum (10%).", "Этот бонус клана уже на максимуме (10%)."),
+        ["oo_clan_bonus_cost"] = ("Level %LEVEL%: %URI% U. of clan uridium and %POINTS% clan upgrade points are needed.",
+                                  "Уровень %LEVEL%: нужно %URI% U. уридия клана и %POINTS% очков улучшения клана."),
+        ["oo_clan_bonus_unknown"] = ("Unknown clan bonus.", "Неизвестный бонус клана."),
+        ["oo_clan_event_unknown"] = ("Unknown clan event.", "Неизвестное событие клана."),
+        ["oo_clan_event_on"] = ("%NAME% is on. It starts when a clan member flies to %MAP%.", "«%NAME%» включено. Оно начнётся, когда участник клана прилетит на %MAP%."),
+        ["oo_clan_event_active"] = ("%NAME% is already active.", "«%NAME%» уже активно."),
+        ["oo_clan_event_cost"] = ("%NAME%: %URI% U. of clan uridium and %POINTS% clan upgrade points are needed.",
+                                  "«%NAME%»: нужно %URI% U. уридия клана и %POINTS% очков улучшения клана."),
+        ["oo_clan_donated"] = ("You donated %AMOUNT% uridium to the clan (+%POINTS% clan upgrade points).",
+                               "Вы пожертвовали клану %AMOUNT% уридия (+%POINTS% очков улучшения клана)."),
+        ["oo_clan_donate_none"] = ("Enter an amount of uridium.", "Введите количество уридия."),
+        ["oo_clan_donate_short"] = ("You do not have that much uridium (%AMOUNT% U.).", "У вас нет столько уридия (%AMOUNT% U.)."),
+        // the clan event portals (server clan_bonus.activate / recall, 2026-12-19)
+        ["oo_clan_event_portal"] = ("%NAME% is on: its portal is open on your company's %MAP% map, next to the home base. Fly into it to start.",
+                                    "«%NAME%» включено: его портал открыт на карте %MAP% вашей фракции, рядом с базой. Влетите в него, чтобы начать."),
+        ["oo_clan_event_recalled"] = ("The portal of %NAME% is next to you again.", "Портал события «%NAME%» снова рядом с вами."),
+        ["oo_clan_event_no_portal"] = ("%NAME% has no portal waiting for you.", "У события «%NAME%» нет портала, который ждёт вас."),
     };
 
     static string T(string en, params object[] a)
@@ -199,6 +268,7 @@ public class ClanWindow : MonoBehaviour
     }
 
     static readonly (string id, string name)[] MENU = { ("info", "Information"), ("members", "Players"), ("management", "Management"),
+        ("bonus", "Bonus"), ("event", "Event"),                                   // (2026-12-19) the clan bonus and the clan events
         ("messages", "Messages"), ("diplomacy", "Diplomacy"), ("company", "Faction"), ("station", "Battle Station") };
     static readonly Dictionary<string, string> RIGHT = new()
     {
@@ -207,7 +277,8 @@ public class ClanWindow : MonoBehaviour
         ["diplo_war"] = "Declare war", ["battle_station_replace_module"] = "Replace station modules", ["battle_station_deflector"] = "Station deflector",
         ["battle_station_build"] = "Build stations",
     };
-    static readonly Dictionary<string, string> MONEY = new() { ["payout"] = "Payout", ["cbs"] = "Battle station", ["tax"] = "Tax", ["deposit"] = "Deposit", ["war"] = "War" };
+    static readonly Dictionary<string, string> MONEY = new() { ["payout"] = "Payout", ["cbs"] = "Battle station", ["tax"] = "Tax", ["deposit"] = "Deposit", ["war"] = "War",
+        ["bonus"] = "Clan bonus", ["event"] = "Clan event", ["donation"] = "Donation" };
     static readonly Dictionary<string, string> LOGTYPE = new()
     {
         ["BUILD_START"] = "Construction started", ["BUILD_FINISHED"] = "Station built", ["DEFLECTOR_ON"] = "Deflector on", ["DEFLECTOR_OFF"] = "Deflector off",
@@ -258,6 +329,23 @@ public class ClanWindow : MonoBehaviour
                 text = text.Replace(ph, v);
         }
         return text.Replace("\\n", "\n").Trim();
+    }
+
+    // a treasury log reason: the clan bonus ("xp 3%") and clan event ("pirate") lines of clan_bonus.py in the game's language
+    static string Reason(string type, string re)
+    {
+        if (re.Length == 0)
+            return "—";
+        if (type == "bonus")
+        {
+            int sp = re.IndexOf(' ');
+            string kind = sp > 0 ? re.Substring(0, sp) : re, rest = sp > 0 ? re.Substring(sp) : "";
+            if (kind is "shield" or "xp" or "honor" or "hp")
+                return Loc("oo_clan_bonus_" + kind) + " +" + rest.Trim();
+        }
+        else if (type == "event" && re is "demaner" or "pirate")
+            return Loc("oo_clan_event_" + re);
+        return Clean(re);
     }
 
     // ------------------------------------------------------------ formats
@@ -359,6 +447,19 @@ public class ClanWindow : MonoBehaviour
         }
     }
 
+    // an active clan event of the pilot's clan (its portal waiting or its run going on): the Event tab follows it every 2 s
+    static bool EventLive()
+    {
+        var c = Mine();
+        var cbn = c != null ? ClanBonus(c.Value) : null;
+        if (cbn == null || !cbn.Value.TryGetProperty("events", out var evs) || evs.ValueKind != JsonValueKind.Object)
+            return false;
+        foreach (var p in evs.EnumerateObject())
+            if (B(p.Value, "active"))
+                return true;
+        return false;
+    }
+
     static JsonElement? Mine()
     {
         if (data == null)
@@ -455,14 +556,17 @@ public class ClanWindow : MonoBehaviour
             }
             LogoWork();
             var w = window;
-            if (w == null || !w.IsOpen || w.View == null || w.View.UITransform == null)
+            bool open;
+            try { open = w != null && w.IsOpen; }
+            catch (Exception) { window = null; open = false; }        // the client destroyed its clan window (map change, closed by code)
+            if (!open || w.View == null || w.View.UITransform == null)
             {
                 dragging = false;
                 return;
             }
             if (Time.unscaledTime >= nextFetch)
             {
-                nextFetch = Time.unscaledTime + 60f;
+                nextFetch = Time.unscaledTime + (section == "event" ? (EventLive() ? 2f : 5f) : 60f);     // an active clan event: its progress
                 Fetch();
             }
             if (!Mount(w))
@@ -491,6 +595,11 @@ public class ClanWindow : MonoBehaviour
                 Render(w);
             }
             Sweep();
+            if (iconRetry > 0 && Time.unscaledTime >= iconRetry)
+            {
+                iconRetry = 0;                               // a picture of the Bonus / Event tab was refused while a map was built
+                dirty = true;
+            }
             if (!dirty)
                 LazyRows();                                   // a long table's rows near the view (their data is the drawn one)
         }
@@ -1863,7 +1972,7 @@ public class ClanWindow : MonoBehaviour
         string title = section switch
         {
             "info" => T("Information"), "members" => T("Players"), "management" => T("Management"), "messages" => T("Messages"),
-            "diplomacy" => T("Diplomacy"), "company" => T("Faction"), _ => T("Battle Station"),
+            "diplomacy" => T("Diplomacy"), "company" => T("Faction"), "bonus" => T("Clan bonus"), "event" => T("Clan event"), _ => T("Battle Station"),
         };
         (string id, string name)[] tabList = section switch
         {
@@ -1936,6 +2045,8 @@ public class ClanWindow : MonoBehaviour
             case "messages": Messages(L, c, cur); break;
             case "diplomacy": Diplomacy(L, c, cur); break;
             case "company": Company(L, c, w); break;
+            case "bonus": Bonus(L, c); break;
+            case "event": Events(L, c); break;
             default: Station(L, c, cur); break;
         }
         float ch = Math.Max(L.Y + 60 * k, 10), vh = bh - th - 1;          // room under the last line for the action notice
@@ -2001,11 +2112,13 @@ public class ClanWindow : MonoBehaviour
     {
         public string Name;
         public float Weight;
-        public bool Num, Wrap;
+        public bool Num, Wrap, Whole;
         public Action<Transform, float, float, float, float, int> Draw;       // a cell drawn by the caller (x, y, w, h, row)
-        public Col(string name, float weight, bool num = false, bool wrap = false, Action<Transform, float, float, float, float, int> draw = null)
+        // whole: the text is never cut with "...": smaller down to a readable minimum, then on two lines (the members' Map column, 2026-12-19)
+        public Col(string name, float weight, bool num = false, bool wrap = false, Action<Transform, float, float, float, float, int> draw = null,
+                   bool whole = false)
         {
-            Name = name; Weight = weight; Num = num; Wrap = wrap; Draw = draw;
+            Name = name; Weight = weight; Num = num; Wrap = wrap; Draw = draw; Whole = whole;
         }
     }
 
@@ -2102,6 +2215,18 @@ public class ClanWindow : MonoBehaviour
                     t.enableAutoSizing = true;                           // long names get smaller before they get "..."
                     t.fontSizeMax = fs;
                     t.fontSizeMin = 9 * k;
+                    if (cols[i].Whole)
+                    {
+                        // (2026-12-19 user: "читабельные ... а не начало текста и потом три точки") the whole name: a little smaller, then
+                        // two lines, never "..."; the legacy copy (a letter the font has not) wraps and fits the same way (Legacy)
+                        t.fontSizeMin = 8.5f * k;
+                        t.overflowMode = TextOverflowModes.Overflow;
+                        if (Width(cell, 8.5f * k) > ws[i] - 2 * padX)
+                        {
+                            t.enableWordWrapping = true;                 // too long for one line even at the minimum: two lines
+                            t.lineSpacing = -12;
+                        }
+                    }
                 }
             }
             Line(row, 0, rh - 1, W, LINE2);
@@ -2405,7 +2530,9 @@ public class ClanWindow : MonoBehaviour
             (T("Members:"), Num(D(c, "member")) + " / " + Num(D(c, "member_max") > 0 ? D(c, "member_max") : 50), null),   // the panel's "Clan members"
             (T("Company:"), comp >= 1 && comp <= 3 ? COMPANY[comp - 1].name : "—", comp >= 1 && comp <= 3 ? (p, x, y, ww) => CompanyLine(p, x, y, comp, w) : null),
             (T("Clan ranking:"), D(c, "position") > 0 ? Num(D(c, "position")) + " / " + Num(D(c, "clan_count")) : "—", null),
-            (T("Clan points:"), Num(D(c, "points")), null), (T("Treasury:"), Num(D(c, "treasury")) + " C.  ·  " + Num(D(c, "treasury_uri")) + " U.", null),
+            (T("Clan points:"), Num(D(c, "points")), null),
+            (T("Clan upgrade points:"), c.TryGetProperty("clan_bonus", out var cbi) && cbi.ValueKind == JsonValueKind.Object ? Num(D(cbi, "upgrade_points")) : "—", null),
+            (T("Treasury:"), Num(D(c, "treasury")) + " C.  ·  " + Num(D(c, "treasury_uri")) + " U.", null),
             (T("Tax:"), Num(D(c, "tax")) + "%  ·  " + T("uridium") + " " + Num(D(c, "tax_uri")) + "%", null),
             (T("Recruitment:"), B(c, "recruit") ? T("open") : T("closed"), null),
         };
@@ -2440,6 +2567,341 @@ public class ClanWindow : MonoBehaviour
         float nh = Height(note, L.W - 28 * k);
         note.rectTransform.sizeDelta = new Vector2(L.W - 28 * k, nh);
         L.Y += 10 * k + nh + 12 * k;
+    }
+
+    // ------------------------------------------------------------ the clan bonus and the clan events (user request 2026-12-19: the original
+    // clan pages "БОНУС" and "СОБЫТИЕ" in Space World; the server's clan_bonus.py / clan_events.py, its data under 'clan_bonus'). Bonus: the
+    // clan upgrade points and uridium, four cards (shield, experience, honor, hull) with the level, the next level's price and UPGRADE.
+    // Event: Demaner Escort and Pirate Raid with the price, the state, ACTIVATE and the Pirate Raid's reward. The pictures are the client's
+    // own (the boosters' icons, the DemaNeR freighter's and the Uber pirates' icons; HudKit: none is loaded while a map is built).
+    static readonly (string kind, string title, string[] icons)[] BONUS_CARDS =
+    {
+        ("shield", "{0}% shield", new[] { "shd-b01_100x100", "shd-b01_icon", "shd-b01_30x30" }),
+        ("xp", "{0}% experience", new[] { "ep-b01_100x100", "ep-b01_icon", "ep-b01_30x30" }),
+        ("honor", "{0}% honor", new[] { "hon-b01_100x100", "hon-b01_icon", "hon-b01_30x30" }),
+        ("hp", "{0}% hull", new[] { "hp-b01_100x100", "hp-b01_icon", "hp-b01_30x30" }),
+    };
+    static readonly string[] DEMANER_ICONS = { "em_freighter_icon", "achievement_event_demaner-hunt_4_63x63" };
+    static readonly string[] PIRATE_ICONS = { "pirate_uber_battleray_icon", "npc_pirate_category_icon" };
+    static float iconRetry;                                      // a picture refused while a map was built: drawn again then
+
+    static void Pic(Transform p, float x, float y, float s, string[] names)
+    {
+        var sp = HudKit.FirstIcon(names, out bool waiting);
+        if (sp != null)
+            Img(p, x, y, s, s, sp, Color.white).preserveAspect = true;
+        else if (waiting && iconRetry <= 0)
+            iconRetry = Time.unscaledTime + 2f;
+    }
+
+    // a button of a given width with its state (off: greyed, not clickable)
+    static void Wide(Transform p, float x, float y, float w, float h, string text, Color fg, Action click, bool on)
+    {
+        var b = Btn(p, x, y, w, h, ClanArt.Button(), click);
+        var t = Txt(b.transform, 4 * k, 0, w - 8 * k, h, text, 13.5f * k, on ? fg : MUTED, TextAlignmentOptions.Center, true);
+        t.enableAutoSizing = true;
+        t.fontSizeMax = 13.5f * k;
+        t.fontSizeMin = 8 * k;
+        if (!on || acting)
+            b.interactable = false;
+    }
+
+    static float Note(Lay L, float x, float w, string text, Color c)
+    {
+        var t = Txt(L.C, x, L.Y, w, 18 * k, text, 12.5f * k, c, TextAlignmentOptions.TopLeft, false, true);
+        float h = Height(t, w);
+        t.rectTransform.sizeDelta = new Vector2(w, h);
+        return h;
+    }
+
+    static JsonElement? ClanBonus(JsonElement c) =>
+        c.TryGetProperty("clan_bonus", out var cb) && cb.ValueKind == JsonValueKind.Object ? cb : (JsonElement?)null;
+
+    static void PointsRows(Lay L, JsonElement c, JsonElement cb)
+    {
+        L.Y = Rows(L.C, 0, L.Y, L.W, new List<(string, string, Action<Transform, float, float, float>)>
+        {
+            (T("Clan upgrade points:"), Num(D(cb, "upgrade_points")), null),
+            (T("Clan uridium:"), Num(D(c, "treasury_uri")) + " U.", null),
+        });
+        L.Y += Note(L, 14 * k, L.W - 28 * k, T("Clan upgrade points come from uridium given to the clan (1 point per {0} U: donations and the uridium tax), from the members' play (1 point per {1} EP from aliens, players, quests and gates) and from the clan's battle stations ({2} point per minute each).",
+            Num(D(cb, "donate_rate")), Num(D(cb, "ep_rate")), Num(D(cb, "cbs_rate"))), MUTED) + 6 * k;
+        if (!Right(c, "payout"))
+            L.Y += Note(L, 14 * k, L.W - 28 * k, T("Only the leader and ranks with the right to pay out from the treasury can buy bonuses and start events."), GOLD) + 6 * k;
+        L.Y += 6 * k;
+        Line(L.C, 0, L.Y - 1, L.W, LINE);
+    }
+
+    static void Bonus(Lay L, JsonElement c)
+    {
+        var cbn = ClanBonus(c);
+        Head(L, T("Clan bonus"), (T("Donate uridium"), GREEN, cbn != null ? () => Donate(cbn.Value) : (Action)null));
+        if (cbn == null)
+        {
+            Empty(L, T("No entries yet."));
+            return;
+        }
+        var cb = cbn.Value;
+        PointsRows(L, c, cb);
+        L.Y += Note(L, 14 * k, L.W - 28 * k, T("Every member of the clan gets the bonus: shield and hull of the ship, experience and honor of every reward. 1% per level, at most 10%."), LABEL) + 8 * k;
+        bool may = Right(c, "payout");
+        double have = D(c, "treasury_uri"), pts = D(cb, "upgrade_points");
+        var list = A(cb, "bonus");
+        int cols = L.W >= 620 * k ? 4 : 2;
+        float gap = 10 * k, cw = (L.W - 28 * k - gap * (cols - 1)) / cols, ch = 236 * k, y0 = L.Y + 4 * k;
+        for (int i = 0; i < BONUS_CARDS.Length; i++)
+        {
+            var (kind, title, icons) = BONUS_CARDS[i];
+            JsonElement b = default;
+            foreach (var x in list)
+                if (S(x, "kind") == kind)
+                    b = x;
+            int lv = (int)D(b, "level"), max = Math.Max(1, (int)D(b, "max"));
+            float x0 = 14 * k + (i % cols) * (cw + gap), yy = y0 + (i / cols) * (ch + gap);
+            Img(L.C, x0, yy, cw, ch, ClanArt.Body(), Color.white);
+            Pic(L.C, x0 + (cw - 58 * k) / 2, yy + 12 * k, 58 * k, icons);
+            Txt(L.C, x0 + 6 * k, yy + 76 * k, cw - 12 * k, 22 * k, T(title, lv), 15 * k, Color.white, TextAlignmentOptions.Center, true);
+            if (lv >= max)
+            {
+                Txt(L.C, x0 + 6 * k, yy + 110 * k, cw - 12 * k, 22 * k, T("Maximum level"), 13.5f * k, GOLD, TextAlignmentOptions.Center, true);
+                continue;
+            }
+            double uri = D(b, "uri"), cost = D(b, "points");
+            Txt(L.C, x0 + 6 * k, yy + 102 * k, cw - 12 * k, 20 * k, T("Price for level {0}", lv + 1), 13 * k, LABEL, TextAlignmentOptions.Center, true);
+            float c3 = (cw - 16 * k) / 3;
+            string[] heads = { T("Bonus"), T("Uridium"), T("Points") }, vals = { (lv + 1) + "%", Num(uri), Num(cost) };
+            for (int j = 0; j < 3; j++)
+            {
+                var ht = Txt(L.C, x0 + 8 * k + j * c3, yy + 128 * k, c3, 20 * k, heads[j], 12 * k, BLUE, TextAlignmentOptions.Center, true);
+                ht.enableAutoSizing = true;
+                ht.fontSizeMax = 12 * k;
+                ht.fontSizeMin = 8 * k;
+                var vt = Txt(L.C, x0 + 8 * k + j * c3, yy + 150 * k, c3, 20 * k, vals[j], 13 * k,
+                    j == 1 && have < uri || j == 2 && pts < cost ? RED : Color.white, TextAlignmentOptions.Center);
+                vt.enableAutoSizing = true;
+                vt.fontSizeMax = 13 * k;
+                vt.fontSizeMin = 8 * k;
+            }
+            Line(L.C, x0 + 8 * k, yy + 148 * k, cw - 16 * k, LINE2);
+            string kd = kind;
+            Wide(L.C, x0 + 10 * k, yy + ch - 44 * k, cw - 20 * k, 32 * k, T("Upgrade").ToUpperInvariant(), GOLD,
+                () => Act("bonus_upgrade", Body(("kind", kd))), may && have >= uri && pts >= cost);
+        }
+        L.Y = y0 + ((BONUS_CARDS.Length + cols - 1) / cols) * (ch + gap) + 6 * k;
+    }
+
+    // a member's uridium to the clan (1 upgrade point per donate_rate U)
+    static void Donate(JsonElement cb)
+    {
+        Func<long, Func<string, string>> add = n => s => (Amount(s) + n).ToString(CultureInfo.InvariantCulture);
+        var d = new Dlg
+        {
+            Title = T("Donate uridium"),
+            Text = T("Your uridium goes to the clan's uridium; every {0} U gives the clan 1 upgrade point. It cannot be taken back.", Num(D(cb, "donate_rate"))),
+            Ok = T("Donate"), OkColor = GREEN,
+            Quick = new List<(string, Func<string, string>)> { ("+1.000", add(1000)), ("+10.000", add(10000)), ("+100.000", add(100000)),
+                                                               ("+1.000.000", add(1000000)), ("+10.000.000", add(10000000)) },
+            Done = x =>
+            {
+                long n = Amount(x.Fields[0].Value);
+                if (n <= 0)
+                {
+                    Notice(T("Enter an amount."), false, 4f);
+                    return false;
+                }
+                Act("donate_uri", Body(("amount", n)));
+                return true;
+            },
+        };
+        d.Fields.Add(Fld(null, T("Amount"), "", false, true, 12));
+        Open(d);
+    }
+
+    static string Epoch(double sec) => sec <= 0 ? "—" :
+        DateTimeOffset.FromUnixTimeMilliseconds((long)(sec * 1000)).ToLocalTime().ToString("dd.MM.yyyy, HH:mm", CultureInfo.InvariantCulture);
+
+    // an event's number: the event's own field, else the summary's top-level one, else the full-strength default (user rules 2026-12-19)
+    static int EvNum(JsonElement e, JsonElement cb, string key, int def) => Has(e, key) ? (int)D(e, key) : Has(cb, key) ? (int)D(cb, key) : def;
+
+    static void Events(Lay L, JsonElement c)
+    {
+        var cbn = ClanBonus(c);
+        Head(L, T("Clan event"), (T("Donate uridium"), GREEN, cbn != null ? () => Donate(cbn.Value) : (Action)null));
+        if (cbn == null)
+        {
+            Empty(L, T("No entries yet."));
+            return;
+        }
+        var cb = cbn.Value;
+        PointsRows(L, c, cb);
+        bool may = Right(c, "payout");
+        double have = D(c, "treasury_uri"), pts = D(cb, "upgrade_points");
+        if (!cb.TryGetProperty("events", out var evs) || evs.ValueKind != JsonValueKind.Object)
+            return;
+        foreach (var key in new[] { "demaner", "pirate" })
+        {
+            if (!evs.TryGetProperty(key, out var e) || e.ValueKind != JsonValueKind.Object)
+                continue;
+            bool pirate = key == "pirate", active = B(e, "active");
+            string name = T(pirate ? "Pirate Raid" : "Demaner Escort"), map = S(e, "map");
+            double uri = D(e, "uri"), cost = D(e, "points");
+            string price = uri > 0 ? T("{0} uridium + {1} clan upgrade points", Num(uri), Num(cost)) : T("{0} clan upgrade points", Num(cost));
+            float x0 = 14 * k, w = L.W - 28 * k, top = L.Y + 10 * k, pic = Math.Min(110 * k, w * 0.22f);
+            var bg = Img(L.C, x0, top, w, 100, ClanArt.Body(), Color.white);
+            Pic(L.C, x0 + 14 * k, top + 14 * k, pic, pirate ? PIRATE_ICONS : DEMANER_ICONS);
+            float tx = x0 + pic + 30 * k, tw = w - pic - 44 * k;
+            L.Y = top + 12 * k;
+            Txt(L.C, tx, L.Y, tw, 24 * k, name, 17 * k, GOLD, TextAlignmentOptions.Left, true);
+            L.Y += 28 * k;
+            Txt(L.C, tx, L.Y, tw, 18 * k, T("Price"), 13 * k, LABEL, TextAlignmentOptions.Left, true);
+            L.Y += 20 * k;
+            Txt(L.C, tx, L.Y, tw, 20 * k, price, 14 * k, have < uri || pts < cost ? RED : BLUE, TextAlignmentOptions.Left, true);
+            L.Y += 26 * k;
+            // the state lines: a portal run (user rules 2026-12-19: the event on its own map at full strength, its portal on the company's X-1
+            // next to the home base, 5 lives that keep the run going, up to 50 clan members inside, the reward to every clan member) or the
+            // old shared-map run (4-5 / 5-3) of a run activated before the portals
+            bool portal = B(e, "portal"), legacy = active && !portal, mine = B(e, "mine");
+            string phase = S(e, "phase");
+            int livesMax = Has(e, "lives_max") ? (int)D(e, "lives_max") : 5, lives = Has(e, "lives") ? (int)D(e, "lives") : livesMax;
+            int maxInside = Has(e, "max_inside") ? (int)D(e, "max_inside") : 50, inside = (int)D(e, "inside");
+            string pmap = S(e, "portal_map").Length > 0 ? S(e, "portal_map") : S(e, "portal_at").Length > 0 ? S(e, "portal_at") : "X-1";
+            var lines = new List<(string text, Color color)>();
+            if (active && portal && phase == "running")
+            {
+                int left = (int)Math.Max(0, D(e, "left")), remaining = (int)D(e, "remaining");
+                if (!pirate)
+                    lines.Add((T("Running: {0} of {1} freighters destroyed, {2} left, {3} enemies.", (int)D(e, "killed"), EvNum(e, cb, "freighters", 3),
+                        (left / 60) + ":" + (left % 60).ToString("00", CultureInfo.InvariantCulture), remaining), GREEN));
+                else
+                {
+                    int waves = EvNum(e, cb, "waves", 4), wave = (int)D(e, "wave");
+                    lines.Add((wave < waves ? T("Running: wave {0} of {1}, {2} enemies.", wave + 1, waves, remaining)
+                                            : T("Running: the Stingers, {0} enemies.", remaining), GREEN));
+                }
+                lines.Add((T("Lives left: {0} of {1}", Math.Max(0, lives), livesMax), lives > 1 ? GOLD : RED));
+                lines.Add((T("Clan members inside: {0} of {1}", inside, maxInside), LABEL));
+                lines.Add((T("Portal on {0}, next to the home base: fly in to join or to return.", pmap), GREEN));
+            }
+            else if (active && portal)
+            {
+                lines.Add((T("Portal open on {0}, next to the home base. Fly into it to start.", pmap), GREEN));
+                if (!mine && (S(e, "owner").Length > 0 || S(e, "by").Length > 0))
+                    lines.Add((T("Activated by {0}.", Clean(S(e, "owner").Length > 0 ? S(e, "owner") : S(e, "by"))), LABEL));
+                lines.Add((T("Lives: {0}. Up to {1} clan members inside; clan bots online may join.", Math.Max(0, lives), maxInside), LABEL));     // a paused run: the lives it has left
+            }
+            else if (legacy && !pirate && B(e, "started"))
+            {
+                double left = D(e, "left");
+                lines.Add((T("Running on {0}: {1} of {2} freighters destroyed, {3} left.", map, (int)D(e, "killed"), (int)D(cb, "freighters"),
+                    ((long)left / 60) + ":" + ((long)left % 60).ToString("00", CultureInfo.InvariantCulture)), GREEN));
+            }
+            else if (legacy && pirate && (int)D(e, "wave") < (int)D(cb, "waves"))
+                lines.Add((T("Active on {0}: wave {1} of {2}.", map, (int)D(e, "wave") + 1, (int)D(cb, "waves")), GREEN));
+            else if (legacy && pirate)
+                lines.Add((T("Active on {0}: the Stingers.", map), GREEN));
+            else if (legacy)
+                lines.Add((T("Active: it starts when a clan member flies to {0}.", map), GREEN));
+            else if (D(e, "done") > 0)
+            {
+                bool ok = B(e, "ok");
+                string why = S(e, "end") switch
+                {
+                    "done" => " " + T("Completed."), "left" => " " + T("The pilot left the event map."),
+                    "died" or "lives" => " " + T("No lives left."), "time" => " " + T("Time ran out: the convoy got away."),
+                    "expired" => " " + T("Nobody entered it for 24 hours."), _ => "",
+                };
+                lines.Add(((ok ? T("Last run completed on {0}.", Epoch(D(e, "done"))) : T("Last run ended on {0} without success.", Epoch(D(e, "done")))) + why,
+                           ok ? GREEN : MUTED));
+            }
+            var joined = portal ? A(e, "joined") : new List<JsonElement>();
+            if (joined.Count > 0)
+            {
+                lines.Add((T("Clan bots in the run:"), BLUE));
+                const int SHOWN = 8;                                                   // up to 50 can be inside: the first few, then a count
+                for (int i = 0; i < joined.Count && i < SHOWN; i++)
+                {
+                    var j = joined[i];
+                    string js = S(j, "state");
+                    string jt = js switch { "in" => T("fighting"), "left" => T("has left"), "died" => T("was destroyed"), "offline" => T("went offline"), _ => js };
+                    lines.Add(("  " + Clean(S(j, "name")) + " (" + (int)D(j, "level") + ") — " + jt, js == "in" ? GREEN : MUTED));
+                }
+                if (joined.Count > SHOWN)
+                    lines.Add(("  " + T("and {0} more", joined.Count - SHOWN), MUTED));
+            }
+            foreach (var (text, color) in lines)
+            {
+                var st = Txt(L.C, tx, L.Y, tw, 18 * k, text, 13 * k, color, TextAlignmentOptions.TopLeft, true, true);
+                float sh = Height(st, tw);
+                st.rectTransform.sizeDelta = new Vector2(tw, sh);
+                L.Y += sh + 4 * k;
+            }
+            if (lines.Count > 0)
+                L.Y += 4 * k;
+            string k2 = key, nm = name, pr = price;
+            Wide(L.C, tx, L.Y, Math.Min(tw, 260 * k), 34 * k, (active ? T("Active") : T("Activate")).ToUpperInvariant(), GOLD,
+                () => Confirm(T("Activate") + ": " + nm, T("Start the clan event {0}? It costs {1}.", nm, pr), T("Activate"), GREEN,
+                              () => Act("event_start", Body(("event", k2)))),
+                may && !active && have >= uri && pts >= cost);
+            L.Y += 42 * k;
+            L.Y += Note(L, tx, tw, !legacy
+                ? (pirate
+                    ? T("Pirate Raid at full strength on its own map: {0} waves of {1} pirates, then the Stingers ({2}), without invulnerability shields, the same for one pilot or a group. Up to {3} clan members inside. The run has {4} lives: after a death, fly into the portal on {5} again and the raid goes on where it stopped. The reward goes to every clan member, also to those who did not take part.",
+                        EvNum(e, cb, "waves", 4), EvNum(e, cb, "wave_size", 40), EvNum(e, cb, "stingers", 3), maxInside, livesMax, pmap)
+                    : T("Demaner Escort at full strength on its own map: {0} freighters and {1} escorts, {2} minutes from the moment the first pilot flies in, without invulnerability shields, the same for one pilot or a group. Destroy all the freighters to complete the event. Up to {3} clan members inside. The run has {4} lives: after a death, fly into the portal on {5} again and the fight goes on where it stopped. The reward goes to every clan member, also to those who did not take part.",
+                        EvNum(e, cb, "freighters", 3), EvNum(e, cb, "escorts", 12), EvNum(e, cb, "event_minutes", 15), maxInside, livesMax, pmap))
+                : pirate
+                ? T("The pirates raid {0}: {1} waves of Spookfish, Lanternfish, Barbs and Pikes, one corner of the map after another, then the 3 Stingers. Every clan member who flies on {0} during the raid gets the reward when the Stingers are destroyed. The raid stays active until it is completed.", map, (int)D(cb, "waves"))
+                : T("A DemaNeR convoy of {0} freighters and {1} escorts crosses {2} for {3} minutes from its first appearance. Destroy all the freighters to complete the event; the escorts defend the convoy. The aliens give their own rewards.",
+                    (int)D(cb, "freighters"), 12, map, (int)D(cb, "event_minutes")), LABEL) + 8 * k;
+            var rewards = A(e, "rewards");
+            if (rewards.Count > 0)                                                     // the event's rewards (World Editor), paid to every clan member
+            {
+                Txt(L.C, tx, L.Y, tw, 20 * k, T("Reward for every clan member").ToUpperInvariant(), 13 * k, BLUE, TextAlignmentOptions.Center, true);
+                L.Y += 24 * k;
+                foreach (var r in rewards)
+                {
+                    string icon = S(r, "icon");
+                    float ix = tx + 6 * k;
+                    if (icon.Length > 0 && icon.IndexOf('/') < 0 && icon.IndexOf('.') < 0)
+                    {
+                        Pic(L.C, ix, L.Y + 1 * k, 18 * k, new[] { icon });
+                        ix += 22 * k;
+                    }
+                    double chance = Has(r, "chance") ? D(r, "chance") : 1;
+                    string value = Num(D(r, "amount")) + (chance < 1 ? " · " + T("{0}% chance", Math.Round(chance * 100, chance * 100 < 1 ? 2 : 0).ToString(CultureInfo.InvariantCulture)) : "");
+                    Txt(L.C, ix, L.Y, tw * 0.55f - (ix - tx), 20 * k, Clean(S(r, "name").Length > 0 ? S(r, "name") : S(r, "id")), 13 * k, LABEL, TextAlignmentOptions.MidlineLeft);
+                    var vt = Txt(L.C, tx + tw * 0.55f, L.Y, tw * 0.45f - 6 * k, 20 * k, value, 13 * k, Color.white, TextAlignmentOptions.MidlineRight, true);
+                    vt.enableAutoSizing = true;
+                    vt.fontSizeMax = 13 * k;
+                    vt.fontSizeMin = 8 * k;
+                    L.Y += 22 * k;
+                    Line(L.C, tx, L.Y - 1, tw, LINE2);
+                }
+                L.Y += 6 * k;
+            }
+            else if (!Has(e, "rewards") && pirate && cb.TryGetProperty("pirate_reward", out var rw) && rw.ValueKind == JsonValueKind.Object)     // (an empty edited list = no reward)
+            {
+                Txt(L.C, tx, L.Y, tw, 20 * k, T("Reward for every player").ToUpperInvariant(), 13 * k, BLUE, TextAlignmentOptions.Center, true);
+                L.Y += 24 * k;
+                foreach (var (label, value) in new[] { (T("Experience"), Num(D(rw, "ep"))), (T("Honor"), Num(D(rw, "honor"))),
+                                                       (T("Credits"), Num(D(rw, "credits"))), (T("Uridium"), Num(D(rw, "uridium"))),
+                                                       (T("Log disks"), Num(D(rw, "logfiles"))), ("SG3N-B03", T("{0}% chance for 1", (int)D(rw, "bo3_chance"))),
+                                                       (T("Ship"), T("Vanquisher, Sovereign or Peacemaker (one you do not own)")) })
+                {
+                    Txt(L.C, tx + 6 * k, L.Y, tw * 0.45f, 20 * k, label, 13 * k, LABEL, TextAlignmentOptions.MidlineLeft);
+                    var vt = Txt(L.C, tx + tw * 0.45f, L.Y, tw * 0.55f - 6 * k, 20 * k, value, 13 * k, Color.white, TextAlignmentOptions.MidlineRight, true);
+                    vt.enableAutoSizing = true;
+                    vt.fontSizeMax = 13 * k;
+                    vt.fontSizeMin = 8 * k;
+                    L.Y += 22 * k;
+                    Line(L.C, tx, L.Y - 1, tw, LINE2);
+                }
+                L.Y += 6 * k;
+            }
+            float bottom = Math.Max(L.Y + 6 * k, top + pic + 28 * k);
+            bg.rectTransform.sizeDelta = new Vector2(w, bottom - top);
+            L.Y = bottom + 4 * k;
+        }
     }
 
     // ------------------------------------------------------------ the client's company pictures (by their names; loaded sprites and atlases)
@@ -2540,9 +3002,10 @@ public class ClanWindow : MonoBehaviour
         Head(L, T("Clan members"));
         var mem = A(c, "members");
         bool pay = Right(c, "payout");
-        // (2026-12-18) the Map column wider: the maps have names now ("GG ε", "The Breach (Easy)", "Frost World EIC"), not ids
-        var list = new List<Col> { new Col(T("Pilot"), 2.2f), new Col(T("Clan rank"), 1.1f), new Col(T("Level"), 0.5f, true), new Col(T("Points"), 0.95f, true),
-                                   new Col(T("Honor"), 0.95f, true), new Col(T("Map"), 1.45f), new Col(T("Joined"), 1.0f) };
+        // (2026-12-18) the Map column wider: the maps have names now ("GG ε", "The Breach (Easy)", "Frost World EIC"), not ids;
+        // (2026-12-19) wider still and whole: "GG Cold Wave (E)", "Demaner Escort" in full, never "GG Co…" (gate-style names, panel_channel)
+        var list = new List<Col> { new Col(T("Pilot"), 2.05f), new Col(T("Clan rank"), 1.1f), new Col(T("Level"), 0.5f, true), new Col(T("Points"), 0.95f, true),
+                                   new Col(T("Honor"), 0.95f, true), new Col(T("Map"), 1.75f, whole: true), new Col(T("Joined"), 1.0f) };
         // payout at hand; the rest (rank, letter, leadership, removal) under "More"
         list.Add(new Col(T("Actions"), (pay ? 1.15f : 0) + 0.85f, draw: (p, x, y, ww, hh, r) =>
         {
@@ -2631,7 +3094,7 @@ public class ClanWindow : MonoBehaviour
                 string type = MONEY.TryGetValue(S(x, "type"), out var n) ? T(n) : S(x, "type") is var ty && ty.Length > 0 ? ty : "—";
                 return new[] { When(S(x, "date")), S(x, "from") is var f && f.Length > 0 ? Clean(f) : "—", S(x, "to") is var t && t.Length > 0 ? Clean(t) : "—",
                                Num(D(x, "credits")) + (uri ? " U." : " C."), uri ? type + " (" + T("uridium") + ")" : type,
-                               S(x, "reason") is var re && re.Length > 0 ? Clean(re) : "—" };
+                               Reason(S(x, "type"), S(x, "reason")) };
             }),
             T("No entries yet."));
     }

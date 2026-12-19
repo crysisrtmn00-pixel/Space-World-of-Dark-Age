@@ -172,7 +172,7 @@ def pick_bots(company, b, level, now, taken):
     try:
         for x in list(y.bots):
             t = x.target
-            busy = t is not None and t.name in ('gate', 'mod', 'duel', 'pvp_match') and not x.plan.get('finished')
+            busy = t is not None and t.name in ('gate', 'mod', 'duel', 'pvp_match', 'clan_event') and not x.plan.get('finished')
             if x.company != company or x.dead_until > now or busy or x.uid in taken:
                 continue
             (band if b['min_level'] <= x.level <= b['max_level'] else rest).append(x)

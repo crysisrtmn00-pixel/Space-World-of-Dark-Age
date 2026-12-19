@@ -3002,7 +3002,7 @@ function ggBuilder(b) {
   return h('div', { class: 'card gg-card gg-builder' + (b.ready ? ' ready' : '') },
     h('img', { class: 'gg-pic', src: 'images/gates/portal_' + b.picture + '.png', alt: '' }),
     h('div', { class: 'stack', style: { gap: '10px' } },
-      h('div', { class: 'row', style: { gap: '10px', alignItems: 'baseline', flexWrap: 'wrap' } }, h('div', { class: 'gg-title' }, b.name)),
+      h('div', { class: 'row', style: { gap: '10px', alignItems: 'baseline', flexWrap: 'wrap' } }, h('div', { class: 'gg-title' }, T(b.name))),
       h('div', { class: 'gg-stats' },
         h('span', null, T('Parts'), ': ', h('b', null, fmtN(b.parts) + ' / ' + fmtN(b.part_total))),
         h('span', null, T('Multiplier'), ': ', h('b', null, 'x' + (b.multiplier + 1))),
@@ -3232,10 +3232,12 @@ async function ddeBuy(p, qty) {
 const AUCTION_KIND = { hour: N('Hourly'), day: N('Daily'), week: N('Weekly') };
 const AUCTION_GROUP = { ship: N('Ships'), shipdesign: N('Ship designs'), extra: N('Extras'), module: N('Modules'), booster: N('Boosters'),
   battery: N('Laser ammo'), rocket: N('Rockets'), generator: N('Generators'), weapon: N('Weapons'), special: N('Custom') };
-const AUCTION_STATUS = [['all', N('All')], ['bid', N('My bids')], ['leading', N('Leading')], ['not_leading', N('Not leading')], ['auto', N('Automatic')], ['alarm', N('With alarm')]];
+const AUCTION_STATUS = [['all', N('All')], ['bid', N('My bids')], ['leading', N('Leading')], ['not_leading', N('Not leading')], ['auto', N('Automatic')], ['alarm', N('With alarm')],
+  ['history', N('Chronicle')]];       // finished rounds (user request 2026-12-19; auction.py Auction.chronicle)
+const AUCTION_RESULT = [['all', N('All rounds')], ['won', N('Won by me')], ['mine', N('With my bid')], ['others', N('Without my bid')]];
 Object.assign(GAME_TEXT, { auction_bid_minBid_not_reached: N('The bid must be at least 10,000 credits above the highest bid.'), auction_bid_credits_to_little: N('You do not have enough credits.'),
   auction_buy_instant_invalid: N('This lot cannot be bought instantly.'), items_shop_error_ship_contains_ship: N('You already own this ship.'), auction_error_generic: N('The auction action failed.') });
-const MZ = { type: 'all', group: 'all', state: 'all', search: '', end_time: {}, last: null };
+const MZ = { type: 'all', group: 'all', state: 'all', result: 'all', search: '', end_time: {}, last: null };
 function auctionEventText(o) {
   const name = itemName(o.loot);
   return { outbid: () => T('You were outbid: {0}', name), ending: () => T('{1} min left for {0}.', name, o.min), won: () => T('Won: {0} ({1})', name, formatMoney('credits', o.price)),
@@ -3253,13 +3255,17 @@ async function renderAuction() {
   const now = Date.now() / 1000;
   for (const [k, n] of Object.entries(v.remaining)) MZ.end_time[k] = now + n;
   if (v.events.length) MZ.last = Math.max(MZ.last || 0, v.events[0].no);
-  const groups = [...new Set(v.lots.map(l => l.group))];
+  const hist = MZ.state === 'history', chron = v.chronicle || [];
+  const groups = [...new Set(v.lots.map(l => l.group).concat(hist ? chron.map(g => g.group).filter(Boolean) : []))];
   const sec = l => (MZ.type === 'all' || l.type === MZ.type) && (MZ.group === 'all' || l.group === MZ.group)
     && (!MZ.search || itemName(l.loot).toLowerCase().includes(MZ.search.toLowerCase()))
     && ({ all: true, bid: l.mine > 0, leading: l.leading, not_leading: !l.leading, auto: !!l.auto, alarm: !!l.alarm })[MZ.state];
   const visible = v.lots.filter(sec).sort((a, b) => (b.leading - a.leading) || (!!b.auto - !!a.auto) || ['hour', 'day', 'week'].indexOf(a.type) - ['hour', 'day', 'week'].indexOf(b.type)
     || itemName(a.loot).localeCompare(itemName(b.loot)));
   const joinable = visible.filter(l => !l.leading), total = joinable.reduce((t, l) => t + l.next, 0);
+  const rounds = hist ? chron.filter(g => (MZ.type === 'all' || g.type === MZ.type) && (MZ.group === 'all' || g.group === MZ.group)
+    && (!MZ.search || itemName(g.loot).toLowerCase().includes(MZ.search.toLowerCase()) || (g.name || '').toLowerCase().includes(MZ.search.toLowerCase()))
+    && ({ all: true, won: g.won, mine: g.mine > 0, others: !(g.mine > 0) })[MZ.result]) : [];
   // the end in this computer's time on hover (the end times are Game Settings > Auction since 2026-12-15)
   const counter = k => h('span', { class: 'pill auc-counter', 'data-kind': k,
     title: T('Ends {0}', new Date(MZ.end_time[k] * 1000).toLocaleString(LOC(), { weekday: 'short', hour: '2-digit', minute: '2-digit' })) },
@@ -3272,7 +3278,7 @@ async function renderAuction() {
       h('div', { class: 'row between wrap', style: { gap: '10px' } },
         h('div', { class: 'row wrap', style: { gap: '8px' } }, ['hour', 'day', 'week'].map(counter),
           btn(null, () => { S.settingsSearch = ''; S.settingsChanged = false; S.settingsJump = 'auction'; go('settings'); }, 'sm ghost icon', 'sliders', { title: T('Game Settings') })),
-        h('div', { class: 'row wrap', style: { gap: '6px' } },
+        hist ? null : h('div', { class: 'row wrap', style: { gap: '6px' } },
           btn(T('Bid on all ({0} lots)', joinable.length), async () => joinable.length && await confirmBox(T('Bid on {0} lots?', joinable.length),
             T('The lowest valid bid is placed on each lot ({0} in total). Credits for an outbid lot come back at once.', formatMoney('credits', total)), { ok: T('Place bid') })
             && auctionAll(joinable), 'sm primary', 'gavel', { disabled: !joinable.length }),
@@ -3282,14 +3288,16 @@ async function renderAuction() {
         seg([['all', T('All')]].concat(['hour', 'day', 'week'].map(k => [k, T(AUCTION_KIND[k])])), MZ.type, k => { MZ.type = k; }),
         seg(AUCTION_STATUS.map(([k, t]) => [k, T(t)]), MZ.state, k => { MZ.state = k; })),
       h('div', { style: { marginTop: '8px' } }, seg([['all', T('All groups')]].concat(groups.map(g => [g, AUCTION_GROUP[g] ? T(AUCTION_GROUP[g]) : g])), MZ.group, k => { MZ.group = k; })),
+      hist ? h('div', { style: { marginTop: '8px' } }, seg(AUCTION_RESULT.map(([k, t]) => [k, T(t)]), MZ.result, k => { MZ.result = k; })) : null,
       !v.rival ? h('p', { class: 'desc', style: { margin: '10px 0 0' } }, T('Virtual rivals are off: you are the only bidder. You can turn them on in Game Settings > Auction.')) : null),
-    h('div', { class: 'auc-grid' }, visible.length ? visible.map(l => auctionCard(l, v)) : h('div', { class: 'empty' }, T('No lots.'))),
+    hist ? auctionChronicle(rounds, v)
+      : h('div', { class: 'auc-grid' }, visible.length ? visible.map(l => auctionCard(l, v)) : h('div', { class: 'empty' }, T('No lots.'))),
     h('div', { class: 'auc-bottom' },
       h('div', { class: 'card' }, h('h2', null, icon('bell'), T('Recent events')), v.events.length ? h('div', { class: 'auc-list' }, v.events.map(o => h('div', { class: 'auc-event ' + auctionEventKind(o.tip) },
         dot(auctionEventKind(o.tip) === 'ok' ? 'ok' : auctionEventKind(o.tip) === 'err' ? 'warn' : ''), h('span', { class: 'grow' }, auctionEventText(o)),
         h('span', { class: 'mono muted' }, new Date(o.time * 1000).toLocaleTimeString(LOC(), { hour: '2-digit', minute: '2-digit' })))))
         : h('div', { class: 'empty' }, T('No events yet.'))),
-      h('div', { class: 'card' }, h('h2', null, icon('clock'), T('History')), v.history.length ? h('div', { class: 'auc-list' }, v.history.map(g => h('div', { class: 'auc-event' },
+      hist ? null : h('div', { class: 'card' }, h('h2', null, icon('clock'), T('History')), v.history.length ? h('div', { class: 'auc-list' }, v.history.map(g => h('div', { class: 'auc-event' },
         gameIcon(g.loot, 26, v.company, 'gavel'), h('span', { class: 'grow' }, itemName(g.loot), h('span', { class: 'muted' }, ' · ' + T(AUCTION_KIND[g.type] || g.type))),
         h('span', { class: g.who === v.uid ? 'auc-me' : 'muted' }, g.name || '—'), h('span', { class: 'mono' }, formatMoney('credits', g.bid)))))
         : h('div', { class: 'empty' }, T('No history.'))))));
@@ -3298,6 +3306,24 @@ async function renderAuction() {
     document.querySelectorAll('.auc-counter').forEach(el => { el.querySelector('b').textContent = fmtDur(MZ.end_time[el.dataset.kind] - t); });
     if (Object.values(MZ.end_time).some(b => b - t < -2) && !MZ.refreshing) { MZ.refreshing = true; setTimeout(() => { MZ.refreshing = false; if (S.page === 'auction') renderAuction(); }, 3000); }
   }, 1000));
+}
+
+// the Chronicle tab: every finished round of the save (newest first; the filters above apply): lot, winner, winning bid, the player's bid, end
+function auctionChronicle(rounds, v) {
+  const when = t => new Date(t * 1000).toLocaleString(LOC(), { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+  return h('div', { class: 'card' }, h('h2', null, icon('clock'), T('Chronicle'), h('span', { class: 'muted', style: { marginLeft: '8px', fontWeight: 400 } }, String(rounds.length))),
+    rounds.length ? h('div', { class: 'table-wrap' }, h('table', { class: 'table auc-chronicle' },
+      h('thead', null, h('tr', null, [[N('Lot'), ''], [N('Auction'), ''], [N('Winner'), ''], [N('Winning bid'), 'num'], [N('Your bid'), 'num'], [N('Ended'), 'num']]
+        .map(([x, c]) => h('th', { class: c }, T(x))))),
+      h('tbody', null, rounds.map(g => h('tr', null,
+        h('td', null, h('div', { class: 'row', style: { gap: '8px', flexWrap: 'nowrap' } }, gameIcon(g.loot, 26, v.company, 'gavel'),
+          h('span', null, itemName(g.loot), g.count > 1 ? h('span', { class: 'muted' }, ' ×' + fmtN(g.count)) : null))),
+        h('td', { class: 'muted' }, T(AUCTION_KIND[g.type] || g.type)),
+        h('td', null, g.name ? h('span', { class: g.won ? 'auc-me' : '' }, g.name) : h('span', { class: 'muted' }, '—')),
+        h('td', { class: 'num' + (g.won ? ' auc-me' : '') }, g.bid ? formatMoney('credits', g.bid) : '—'),
+        h('td', { class: 'num' }, g.mine > 0 ? formatMoney('credits', g.mine) : h('span', { class: 'muted' }, '—')),
+        h('td', { class: 'num mono muted' }, g.end ? when(g.end) : '—'))))))
+      : h('div', { class: 'empty' }, T('No finished rounds yet.')));
 }
 
 function auctionCard(l, v) {

@@ -24,6 +24,7 @@ import datetime, json, os, time
 import quest_tracker as GT
 import event_calendar as CAL
 import reward_renewal as RR
+import game_data as GD
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 D = json.load(open(os.path.join(HERE, 'data', 'tickets.json'), encoding='utf8'))
@@ -34,20 +35,37 @@ DELUXE_ITEM = 'resource_monthly-deluxe'
 # one Monthly Deluxe lasts 30 days (user request 2026-12-18; the recorded window had 28). The client's window indexes its reward list with
 # the day (MonthlyDeluxeComponentSystem.UpdateDayInfo: Rewards[i] for i up to today), so the list it gets always has this many rows
 # (deluxe_days) and a longer subscription is shown one 30-day period at a time
-DELUXE_DAYS = 30
+DELUXE_DAYS = RR.DELUXE_DAYS
+# the World Editor's own list (Rewards and Economy > VIP pack of the month; user request 2026-12-19): the world's patch of tickets.json
+# at this path, DELUXE_DAYS rows [lootId, count] used for every month instead of the monthly renewed list. Read from the world on every
+# use (game_data.world(), refreshed by game.watch_world: tickets.json is a LIVE file), so a change reaches the running game
+DELUXE_WORLD = '/monthly_deluxe_days'
+DELUXE_AMOUNT_MAX = 2 ** 31 - 1          # MonthlyDeluxeRewardModule.amount is a 32-bit int
 # the most months one subscription holds (100 years, its end a date the computer can still count: Windows' local time stops at the year
 # 3000, datetime at 9999). At price 0 the shop's "max" bought 1,000,000 packages: the date overflowed in the purchase and in every later
 # login's window info (review 2026-12-19). The shop sells no more than fits (shop.Shop.deluxe_cap), a reward above it is cut there
 DELUXE_MAX_MONTHS = 1200
 
 
-def deluxe_days(rows):
-    """A month's list (the 28 recorded days, reward_renewal.deluxe_list) stretched to DELUXE_DAYS: its first days once more before the last
-    day (the recorded shape: uridium every other day, the equipment on the last day)."""
-    rows = [list(x) for x in rows]
-    if len(rows) >= DELUXE_DAYS or len(rows) < 2:
-        return rows[:DELUXE_DAYS]
-    return rows[:-1] + [list(rows[i % (len(rows) - 1)]) for i in range(DELUXE_DAYS - len(rows))] + rows[-1:]
+deluxe_days = RR.deluxe_days
+
+
+def deluxe_world_list():
+    """The World Editor's VIP list of the selected world (DELUXE_WORLD) as [[lootId, count]] x DELUXE_DAYS, or None (none set, or one that
+    does not fit: the standard monthly list then)."""
+    v = ((GD.world().get('patches') or {}).get('tickets.json') or {}).get(DELUXE_WORLD)
+    if not isinstance(v, list) or len(v) != DELUXE_DAYS:
+        return None
+    out = []
+    for x in v:
+        if not (isinstance(x, (list, tuple)) and len(x) == 2 and isinstance(x[0], str) and x[0]):
+            return None
+        try:
+            n = int(x[1])
+        except (TypeError, ValueError, OverflowError):
+            return None
+        out.append([x[0], max(1, min(DELUXE_AMOUNT_MAX, n))])
+    return out
 
 
 def mod(name, **f):
@@ -162,7 +180,8 @@ class DailyReward:
         deluxe_days stretches its 28 days to 30); with none running, this month's (what one bought now gives)."""
         st, d = self.deluxe_state(), self.deluxe_abs(now)
         begin = datetime.date.fromisoformat(st['start']) + datetime.timedelta(days=d - d % DELUXE_DAYS) if st and d >= 0 else today(now)
-        return deluxe_days(RR.deluxe_list(begin.strftime('%Y-%m')))
+        own = deluxe_world_list()                       # the World Editor's list: the same every month
+        return own if own is not None else deluxe_days(RR.deluxe_list(begin.strftime('%Y-%m')))
 
     def deluxe_day_cmd(self, now=None):
         st, a = self.deluxe_state() or {}, self.deluxe_abs(now)

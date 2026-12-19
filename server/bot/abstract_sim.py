@@ -14,6 +14,10 @@ from . import personality as PS
 BONUS_URIDIUM_PER_HOUR = 220          # uridium per hour from bonus boxes (grows per level; ~200 on 1-x, more boxes higher up)
 BOX_URIDIUM = 170 / 19.0                 # average uridium of a bonus box (world.CFG['bonus_kutu']: 19 equally likely contents)
 DEATH_WAIT = (25, 70)       # from death until respawn (death screen, repair choice, return to base)
+# A bot repairs in the field (on the spot or at the nearest portal) once: the next death within this time is repaired at its base
+# (home_base), and a base repair clears it (user request 2026-12-19 "после слива бот может один раз воскреснуть где его слили или в
+# телепорте, но второй раз воскресится на родной базе"). Before, a rich bot could come back on the spot after every death (4-4: 'in > in > in')
+FIELD_REPAIR_SEC = 3600
 # How readily bots attack enemy bots: the Game Setting 'bot_pvp' (user request 2026-12-18 "пусть боты станут агрессивнее друг к другу
 # на всех картах"), per level (chance multiplier, extra power ratio it dares to take on). Level 0 is the behaviour before (x1, nothing
 # extra); ship.pvp_target uses it on the player's map, manager.pvp_tick on the other maps. Players are judged as before at every level
@@ -175,14 +179,26 @@ def x1_cut(bot):
     return next((k for l, k in reversed(K.COMBAT['x1_reward']) if bot.level >= l), 1.0)
 
 
-def pick_repair(bot, y, killer=None):
+def home_base(bot):
+    """The map a repair at the station takes the bot to: its company's X-8 when it died on an upper map (X-5 ... X-8, 4-4, 4-5, the custom
+    maps) at level 12+ (the player's rule: game.respawn_home, map_links.x8_home), otherwise its X-1."""
+    ev = H.x8_home(bot.company, bot.level, bot.game_map)
+    return int(ev) if ev else K.ev(bot.company)
+
+
+def pick_repair(bot, y, killer=None, now=None):
     """As a player would choose on the death screen: 'station' (free, returns to base), 'portal' (500 U, at the nearest portal
     of the same map) or 'in_place' (1,000 U, 10% of HP and 10 s of protection). The expensive ones only if uridium is plentiful: in_place with impatience and
-    vengefulness, portal with distance from home and generosity. The uridium paid is deducted."""
+    vengefulness, portal with distance from home and generosity. The uridium paid is deducted. Only one field repair (in_place / portal)
+    until the next base repair or for FIELD_REPAIR_SEC: the death after it is repaired at the station (death notes the time)."""
     m = bot.game_map
     if m not in K.MAPS or y is not None and y.mode == 'simple':
         return 'station'
-    route = K.route(m, K.ev(bot.company), bot.company, bot.level)
+    now = now or (y.now if y is not None else time.time())
+    last = bot.k.get('field_repair')
+    if last is not None and now - last < FIELD_REPAIR_SEC:
+        return 'station'                           # repaired in the field already: the second time at its base (X-1, or X-8)
+    route = K.route(m, home_base(bot), bot.company, bot.level)     # its own X-8 counts as home too (was: always the distance to X-1)
     far = len(route) - 1 if route else 0
     if far < 1:
         return 'station'                           # already at home: a station repair is both free and close
@@ -199,37 +215,42 @@ def pick_repair(bot, y, killer=None):
 
 def death(bot, y, reason='npc', killer=None, now=None):
     """The bot died: mood, statistics, repair choice as on the player's death screen (tamir_sec). Repair at the station: after a while
-    at the company's base (X-1 or X-8 depending on level) around the station; portal and in_place repair: on the same map, in a short
-    time. Cargo stays (a player does not lose cargo on death either)."""
+    at the company's base (home_base: X-1, or X-8 at level 12+ after a death on an upper map such as 4-4) around the station; portal and
+    in_place repair: on the same map, in a short time, once (pick_repair: the next death goes to the base). Cargo stays (a player does not
+    lose cargo on death either). The one place every bot death ends (abstract and the ships on the player's map: ship.bot_die, was_killed)."""
     now = now or (y.now if y is not None else time.time())
     bot.ist('death')
     bot.mood.it(anger=0.35 if killer else 0.15, morale=-0.15, confidence=-0.12)
     if killer:
         bot.memory.event(killer, 'killed_me', now, where=H.name(bot.game_map))     # (the last fight: fight_record.py)
-    repair = pick_repair(bot, y, killer)
+    repair = pick_repair(bot, y, killer, now)
     bot.event('death', now, reason=reason, killer=killer, map=H.name(bot.game_map), repair=repair)
     bot.en_route = None
     bot.__dict__.pop('carry', None)                 # the next ship is repaired (ship.resume)
+    bot.__dict__.pop('in_place_repair', None)       # an earlier repair on the spot never spawned (abstract death): this death decides anew
     bot.dead_until = now + bot.r.uniform(*DEATH_WAIT)
     if y is not None and y.mode == 'simple':
         y.bot_died(bot, killer)
         bot.next_decision = bot.dead_until
         return                                      # simple mode: respawns on the same map
     if repair != 'station':
+        bot.k['field_repair'] = now                     # its one field repair: the next death within FIELD_REPAIR_SEC goes to the base
         bot.dead_until = now + bot.r.uniform(5, 15)    # chose immediately on the death screen
         x, yy = bot.k.get('x') or 0, bot.k.get('y') or 0
         if repair == 'portal':
             g = min(H.gates(bot.game_map, bot.company) or [{'x': x, 'y': yy}], key=lambda g: math.hypot(g['x'] - x, g['y'] - yy))
             bot.k['x'], bot.k['y'] = int(g['x'] + bot.r.uniform(-150, 150)), int(g['y'] + bot.r.uniform(-150, 150))
         else:
-            bot.in_place_repair = True                  # the body spawns with 10% HP and 10 s of protection (ship.tick)
+            # the body spawns with 10% HP and 10 s of protection (ship.tick): only on this map and soon after the death screen (a bot met much
+            # later or elsewhere spawns repaired normally; review 2026-12-19)
+            bot.in_place_repair = (bot.game_map, bot.dead_until)
         if y is not None:
             y.bot_died(bot, killer)
         bot.next_decision = bot.dead_until
         return
+    bot.k.pop('field_repair', None)                   # repaired at the base: the next death may be repaired in the field again
     bot.k['x'] = bot.k['y'] = None                    # to base: spawns around the station, not at the place of death
-    ev = H.x8_home(bot.company, bot.level, bot.game_map) if bot.level >= 12 else None
-    target = int(ev) if ev else K.ev(bot.company)
+    target = home_base(bot)
     if y is not None:
         y.bot_died(bot, killer)
     if target != bot.game_map:

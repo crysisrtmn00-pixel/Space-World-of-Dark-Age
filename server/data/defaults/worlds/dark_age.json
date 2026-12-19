@@ -49372,8 +49372,176 @@
     "materials": [],
     "_source": "drives and lenses"
    }
+  },
+  "clan_events": {
+   "/pirate/rewards": [
+    {
+     "id": "currency_experience",
+     "amount": 250000000,
+     "chance": 1.0
+    },
+    {
+     "id": "currency_honour",
+     "amount": 1000000,
+     "chance": 1.0
+    },
+    {
+     "id": "currency_credits",
+     "amount": 250000000,
+     "chance": 1.0
+    },
+    {
+     "id": "currency_uridium",
+     "amount": 500000,
+     "chance": 1.0
+    },
+    {
+     "id": "resource_logfile",
+     "amount": 10000,
+     "chance": 1.0
+    },
+    {
+     "id": "equipment_generator_shield_sg3n-b03",
+     "amount": 1,
+     "chance": 0.5
+    },
+    {
+     "id": "equipment_weapon_laser_lf-5-mf",
+     "amount": 1,
+     "chance": 0.1
+    },
+    {
+     "id": "currency_euro",
+     "amount": 100,
+     "chance": 0.35
+    }
+   ]
+  },
+  "tickets.json": {
+   "/monthly_deluxe_days": [
+    [
+     "currency_uridium",
+     30000
+    ],
+    [
+     "ammunition_laser_sbl-100",
+     10000
+    ],
+    [
+     "currency_uridium",
+     30000
+    ],
+    [
+     "ammunition_laser_a-bl",
+     20000
+    ],
+    [
+     "currency_uridium",
+     30000
+    ],
+    [
+     "resource_extra-energy",
+     8000
+    ],
+    [
+     "resource_collectable_darksilver-coin",
+     120
+    ],
+    [
+     "currency_uridium",
+     30000
+    ],
+    [
+     "ammunition_laser_rcb-140",
+     10000
+    ],
+    [
+     "currency_uridium",
+     30000
+    ],
+    [
+     "ammunition_laser_ucb-100",
+     40000
+    ],
+    [
+     "currency_uridium",
+     30000
+    ],
+    [
+     "resource_extra-energy",
+     8000
+    ],
+    [
+     "resource_collectable_tetrathrin",
+     3000
+    ],
+    [
+     "currency_uridium",
+     30000
+    ],
+    [
+     "ammunition_laser_rb-214",
+     10000
+    ],
+    [
+     "currency_uridium",
+     30000
+    ],
+    [
+     "ammunition_laser_rsb-75",
+     60000
+    ],
+    [
+     "currency_uridium",
+     30000
+    ],
+    [
+     "resource_collectable_rinusk",
+     20000
+    ],
+    [
+     "resource_collectable_diametrion",
+     600
+    ],
+    [
+     "currency_uridium",
+     30000
+    ],
+    [
+     "ammunition_slug_aus-a04",
+     100
+    ],
+    [
+     "currency_uridium",
+     30000
+    ],
+    [
+     "ammunition_laser_a-bl",
+     20000
+    ],
+    [
+     "currency_uridium",
+     30000
+    ],
+    [
+     "resource_collectable_kyhalon",
+     1600
+    ],
+    [
+     "currency_uridium",
+     100000
+    ],
+    [
+     "equipment_generator_shield_sg3n-b03",
+     1
+    ],
+    [
+     "equipment_weapon_laser_lf-4",
+     3
+    ]
+   ]
   }
  },
- "update": "2026-12-19 09:19:16",
+ "update": "2026-12-19 16:43:51",
  "version": 1
 }

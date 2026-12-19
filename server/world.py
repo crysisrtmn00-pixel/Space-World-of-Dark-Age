@@ -30,6 +30,7 @@ import status_effects as STATE
 import extras as EX
 import lasers as LASERS
 import buff_panel as BUFF                     # buff timers for the plugin's panel (buffs_tick; 2026-11-28)
+import target_rewards as TR                   # the Target window's kill rewards for the plugin (reward_line; 2026-12-19)
 import combat_items as CIT
 import technology as TECH
 import mimesis_chest as MCH
@@ -419,6 +420,7 @@ class World:
         self._effect_destination = None        # pending flight target while a zero-speed effect lasts
         self.target = None
         self.last_target = None        # the target that just died: the killing hit's number still shows (hit_shown)
+        self.autofire_kill = None      # when the alien the lasers fired at died (autofire: a click on the next one fires at once)
         self.attacking = False
         self.lit = None                # laser ammo whose attack highlight the client shows (ammo_highlight)
         self.next_laser = 0.0
@@ -494,11 +496,11 @@ class World:
         self.last_combat = 0.0         # last shot or damage taken (the repair robot works out of combat)
         self.attack_until = 0.0        # the pilot's last offensive action keeps him fighting until then (attacked; the safe zone's rule)
         self.last_pvp = 0.0            # last PvP shot fired at or taken from a player (player_combat.py; portal lock in 4-X)
+        self.pvp_hit = 0.0             # last hit taken from a player or a bot ship (hurt_hero; the 4-X portal lock, not Galactic Strife's protection)
         self.next_shield = 0.0
         self.next_form_shield = 0.0    # the formation's shield refill/drain (form_shield_tick)
         self.next_overdrive = 0.0      # SL-01, Prometheus: extra damage every 5 s (lasers.py)
         self.anger = LASERS.Fervor()       # Asmodeus Fervor
-        self.ramp = [1.0, 0.0]        # IDB-125: multiplier, last hit
         self.next_buffs, self.buffs_sent = 0.0, None     # buff timers for the plugin's panel (buffs_tick, buff_panel.py)
         self.crit = False              # the last laser_damage was an Odysseus crit (strike in the hit message)
         self.quick_buy = None          # when money changes, the state of the quick-buy items in the shortcut bar (shop.py)
@@ -1896,9 +1898,9 @@ class World:
             return
         old = next((x for x in self.gates if x['gateId'] == self.near_gate), None)
         if old:
-            msgs.append(H.gate_available(old, False))
+            msgs.append(H.gate_available(old, False, (self.client_lang() or '')[:2]))
         if g:
-            msgs.append(H.gate_available(g, True))
+            msgs.append(H.gate_available(g, True, (self.client_lang() or '')[:2]))
             msgs += self.p.hint(IP.JUMP_GATES)
         self.near_gate = gid
         self.send(msgs)
@@ -1914,12 +1916,11 @@ class World:
             if g.get('wormhole'):
                 g = dict(g, target=self.wormhole_dest())         # again on every pass: graveyard or a random map
             # 4-5's portals to the pirate maps stay open under fire, its X-5 portals do not (user report 2026-11-07; DarkOrbit Reloaded wiki 4-5:
-            # "you can't jump to the X-5 map. But you are able to acces the 5-1 map when you're being attacked")
-            pirate_exit = H.name(self.map_id) == '4-5' and H.name(g['target']).startswith('5-')
-            if (H.map_class(self.map_id).startswith('4-') and not pirate_exit
-                    and time.time() - self.last_pvp < ITEMS['combat_items']['jump_cpu']['combat_sec']):
+            # "you can't jump to the X-5 map. But you are able to acces the 5-1 map when you're being attacked"): pvp_portal_lock
+            left = CIT.pvp_portal_lock(self.map_id, g['target'], max(self.last_pvp, self.pvp_hit))
+            if left:
                 self.send([stm('jumpgate_failed_pvp_map')])         # on a war map (4-X) the portal cannot be used while PvP goes on (fandom Portal)
-                self.log('   portal %d: PvP in progress (4-X)' % g['gateId'])
+                self.log('   portal %d: PvP in progress (4-X), %.1f s left' % (g['gateId'], left))
                 return True
             need = 0 if g.get('gate') else H.level_required(g['target'], self.p.d['pilot'].get('factionId'))
             if self.p.d['pilot'].get('level', 1) < need:
@@ -2036,10 +2037,18 @@ class World:
                 self.send([('ShipDeselectionCommand', {})])      # the bot's EMP: the targeting device does not work for a short time (bot/active_items.emp)
             elif n and n.alive:
                 self.singularity_retarget(n.id)
+                auto = self.autofire(n)
                 if self.attacking and self.target != n.id:
-                    self.laser_stop()            # the attack ends when another target is selected (real game; in the client ShipInfo.set_Target drops IsAtk)
+                    if auto:
+                        # the fire moves on: only the client's attack line ends (its ShipInfo.Target; the next AttackLaserRunCommand sets the
+                        # new one with IsAtk on, as after a kill); attacking and the ammo highlight stay
+                        self.send([('AttackAbortLaserCommand', {'uid': self.hid})])
+                    else:
+                        self.laser_stop()        # the attack ends when another target is selected (real game; in the client ShipInfo.set_Target drops IsAtk)
                 self.target = n.id
-                self.send([self.selection(n)] + ([] if n.d.get('friendly') else self.p.hint(IP.ATTACK)))
+                self.send([self.selection(n)] + ([] if n.d.get('friendly') else self.p.hint(IP.ATTACK)) + self.reward_line(n.id))
+                if auto:
+                    self.laser_start({'targetId': n.id}, auto=True)
             elif self.own_pet(f.get('targetId')):           # its own P.E.T.: hittable (for Kamikaze's HP threshold; pet_laser)
                 if self.attacking and self.target != self.pet.pid:
                     self.laser_stop()            # clicking the P.E.T. ends the attack (player report 2026-11-04: the lasers turned to the P.E.T.)
@@ -2056,9 +2065,36 @@ class World:
                 if self.attacking and self.target != w.hid:
                     self.laser_stop()            # the laser also ends on the client (only the flag was dropped before)
                 self.target, self.attacking, self.choice = w.hid, False, self.player_selection(w)
-                self.send([self.choice])
+                self.send([self.choice] + self.reward_line(w.hid))
 
-    def laser_start(self, f):
+    def autofire(self, n, now=None):
+        """User request 2026-12-19 («при бое с пришельцем во время боя переключение мышкой на другого пришельца начинало огонь моментально и
+        продолжалось, и если NPC слит, то есть 4 сек, чтобы переключиться на другого мышкой и атака продолжится, чтобы не надо было нажимать
+        клавишу Ctrl»): does selecting the alien n start the hero's lasers on it by themselves -> bool. Yes while the lasers fire at another
+        alien (Game Setting autofire_switch) and, after the alien they fired at died, for autofire_after_kill seconds (one start per kill;
+        0 = off). Alien to alien only: a bot ship, a player, a P.E.T. or a station module is attacked with Ctrl as before (bots/players keep
+        their company rules), never a friendly ship (Echoes, Mimesis escort); not while dead, jumping or cloaked (a click only selects), nor
+        while Omega AutoTactic runs (its HangUpAI selects, flies into range and then attacks by itself)."""
+        now = time.time() if now is None else now
+        if n.bot is not None or n.d.get('friendly') or self.hero_dead or self.jumping or self.hidden(now):
+            return False
+        if (self.p.d.get('autopilot') or {}).get('state') == 0:     # autopilot.START
+            return False
+        if self.attacking:
+            old = self.npcs.get(self.target)
+            return (self.target != n.id and old is not None and old.alive and old.bot is None
+                    and not old.d.get('friendly') and bool(SET.get('autofire_switch')))
+        sec = SET.get('autofire_after_kill') or 0
+        return self.autofire_kill is not None and sec > 0 and 0 <= now - self.autofire_kill <= sec
+
+    def reward_line(self, uid):
+        """What destroying the selected unit pays this pilot, for the plugin's Target window (target_rewards.py; user request 2026-12-19):
+        one line per selection -> [message] or [] (a P.E.T., a station module)."""
+        m = TR.line_for(self, uid)
+        return [m] if m is not None else []
+
+    def laser_start(self, f, auto=False):
+        """AttackLaserRequest (Ctrl, double click, the shortcut bar), or auto: select() moved / started the fire itself (autofire)."""
         with self.lock:
             n = self.npcs.get(f.get('targetId'))
             pet = self.own_pet(f.get('targetId'))          # its own P.E.T. (pet_laser)
@@ -2087,11 +2123,19 @@ class World:
             self.end_invuln(force=True)          # on attacking, the protection from repair on the spot is lifted
             self.abilities.reveal()              # on attacking, cloaking ends
             self.items.reveal()                  # the cloak CPU too
-            self.target, self.attacking = uid, True
-            self.next_laser = max(self.next_laser, time.time())
+            picked = self.reward_line(uid) if uid != self.target else []      # an attack on another unit than the selected one
             ammo = self.p.d['selected'].get('laser')
+            # the fire went on (autofire) or this is the running attack again (a double click, Omega's request after its select): the
+            # ammo is lit already, a second Add is not sent (one Remove ends it)
+            lit = self.attacking and ammo and self.lit == ammo and (auto or self.target == uid)
+            was = self.attacking
+            self.target, self.attacking = uid, True
+            self.autofire_kill = None            # an attack runs: the after-kill window is used up (a new one opens when this target dies)
+            self.next_laser = max(self.next_laser, time.time())    # the laser's own pace: a switch fires no extra salvo
             self.send(([self.ammo_highlight(self.lit, False)] if self.lit and self.lit != ammo else [])
-                      + ([self.ammo_highlight(ammo, True)] if ammo else []) + [legacy('0|n|LSH|%d|%d' % (uid, self.hid))])
+                      + ([self.ammo_highlight(ammo, True)] if ammo and not lit else []) + [legacy('0|n|LSH|%d|%d' % (uid, self.hid))] + picked)
+            if auto:
+                self.log('   autofire: lasers on %s %s (%s)' % (n.d.get('name', ''), uid, 'switch' if was else 'after a kill'))
 
     def ammo_highlight(self, ammo, on):
         """The attack's highlight on the selected laser ammo in the shortcut bar (UIItemAdd/RemoveHighlightCommand ACTIVE 6; recording
@@ -2513,7 +2557,7 @@ class World:
         for loot, c in sorted((extra or {}).items()):
             c = int(c * boost)
             if loot == 'resource_pet-fuel' and self.grant:
-                msgs += self.grant(loot, c)              # into the P.E.T.'s tank (storage fuel is never burnt)
+                msgs += self.grant(loot, c)              # into the P.E.T.'s tank (over a full tank: its reserve in the store, pet.Pet.refill)
             else:
                 self.p.add_resource(loot, c)
                 msgs.append(legacy('0|LM|ST|LOT|%s|%d' % (loot, c)))
@@ -2920,6 +2964,8 @@ class World:
             BG.witness(self, 'boss', x, y, name=n.d.get('name', ''), who=self.p.d['pilot'].get('userName', ''))
         msgs = []
         pet_stop = self.pet.npc_gone(n.id) if self.pet else []     # if the P.E.T. is firing at it, its laser stops
+        if self.attacking and self.target == n.id:
+            self.autofire_kill = time.time()     # the lasers' alien died: a click on another one within autofire_after_kill s fires at once
         if n.d.get('uncounted'):                 # fake Emperor Lordakium: no reward, no box, does not respawn; explodes
             if n.id in self.visible:
                 self.visible.discard(n.id)
@@ -3016,9 +3062,10 @@ class World:
         return [self] + [w for w in self.shared.members if w is not self and w.running and not w.hero_dead and not w.jumping
                          and self.is_group_member(w.hid)]
 
-    def kill_reward(self, n):
+    def kill_reward(self, n, preview=False):
         """The alien's reward to this hero {ep, honor, credits, uridium}: the type's, formation and pilot skills, the X-1 reduction, the panel's
-        multipliers."""
+        multipliers. preview (the Target window's rewards, target_rewards.py; 2026-12-19): no dice, N.O.V.A.'s double uridium left out and
+        the panel's multipliers at their expected value."""
         o = dict(n.d['reward'])
         k = getattr(n, 'reward_multiplier', 1)                          # a single alien's multiplier (Infiltration commando: infiltration.py)
         if k != 1:
@@ -3029,13 +3076,13 @@ class World:
         o['credits'] = int(o['credits'] * (1 + form.get('credits', 0)))  # Greed (pilot skill)
         if halloween_boss(n.d) and self.ghostly(n):
             o['uridium'] *= 2                                      # Halloween: the bosses' uridium doubled (player report 2026-10-27)
-        if o.get('uridium') and random.random() < form.get('double_uridium', 0):
+        if not preview and o.get('uridium') and random.random() < form.get('double_uridium', 0):
             o['uridium'] *= 2                                      # N.O.V.A. Autonomous Extraction (in Galaxy Gates; nova.py)
         f = self.x1_reward()
         if f != 1:
             o = {a: int(v * f) for a, v in o.items()}
         for k in ('ep', 'honor', 'credits', 'uridium'):
-            o[k] = SET.amount(k, o.get(k, 0), 'npc')                # the panel's reward multipliers
+            o[k] = TR.expected(k, o.get(k, 0)) if preview else SET.amount(k, o.get(k, 0), 'npc')    # the panel's reward multipliers
         return o
 
     def npc_reward(self, n, x, y, share=1, own=True, ratio=1.0, box=True):
@@ -3235,10 +3282,7 @@ class World:
         multiplier = a.get('pvp_multiplier', a.get('multiplier', 1)) if pvp else (LASERS.name_match(a.get('target_multiplier', {}), target) or a.get('multiplier', 1))   # SBL-100 x8 to Sibelon …
         if not pvp and LASERS.name_match(a.get('target_multiplier', {}), target) and time.strftime('%m-%d') in a.get('day_multiplier', {}):
             multiplier = a['day_multiplier'][time.strftime('%m-%d')]          # VB-142: 14 February x8 (forum 161430)
-        ramp = a.get('ramp')
-        if ramp:                                                  # IDB-125: from x1, +1.25 per hit, at most x6; resets after 3 s
-            multiplier = 1.0 if now - self.ramp[1] > ramp['reset_sec'] else self.ramp[0]
-            self.ramp = [min(ramp['maximum'], multiplier + ramp['step']), now]
+        # IDB-125: its multiplier on every shot (user request 2026-12-19: flat x15, no ramp; the x1 .. x6 ramp ignored the World Editor's damage)
         if target is not None and not pvp:                        # while an event runs UCB-100 / CC-C / RSB-75 for the aliens in the list (items.json event_ammo)
             multiplier = LASERS.event_ammo(ammo, target, CAL.is_active) or multiplier
         if target is not None and ammo in (target.d.get('ammo_multiplier') or {}):          # Ö4: ammo bonus of the event alien
@@ -4133,6 +4177,8 @@ class World:
                 msgs += self.heal_msgs(hp0)         # the green "+amount" before the hit's own number
                 dmg = int(dmg * (1 - heal))
         self.last_hurt = self.last_combat = now
+        if source_player is not None or getattr(killer, 'bot', None) is not None:
+            self.pvp_hit = now                      # hit by a player or a bot ship: the 4-X portal lock (pvp_portal_lock; bots' hits did not count before 2026-12-19)
         self.stop_repair()
         if dmg > 0:
             self.p.ach('damage_taken', count=dmg)       # damage taken (quest condition TAKE_DAMAGE; Galaxy Trek's Endurance quest)

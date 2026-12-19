@@ -319,6 +319,9 @@ class EventGates:
         if currency:
             tot = self.p.gain(reason='galaxy_gate_done', **currency)
             msgs += reward_msgs(tot, **currency) if reward_msgs else []
+        pet = getattr(self.m, 'pet', None) if self.m else None
+        if pet and currency.get('ep'):            # forum 127074: the P.E.T. earns 5% of the gate EP (as galaxy_gates.finish; it was left out)
+            msgs += pet.gain_xp(currency['ep']) or []
         for loot, n in o.get('items', []):
             n = random.randint(*n) if isinstance(n, list) else n          # range (Indoctrine Oil 0-20)
             if n > 0 and self.m:

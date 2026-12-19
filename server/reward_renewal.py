@@ -133,6 +133,25 @@ def deluxe_list(month_key):
     return out
 
 
+# one Monthly Deluxe period is 30 days (user request 2026-12-18; daily_rewards.DELUXE_DAYS); the World Editor (panel worlds.py) shows the
+# standard list of a month with deluxe_month, so both read these
+DELUXE_DAYS = 30
+
+
+def deluxe_days(rows):
+    """A month's list (the 28 recorded days, deluxe_list) stretched to DELUXE_DAYS: its first days once more before the last
+    day (the recorded shape: uridium every other day, the equipment on the last day)."""
+    rows = [list(x) for x in rows]
+    if len(rows) >= DELUXE_DAYS or len(rows) < 2:
+        return rows[:DELUXE_DAYS]
+    return rows[:-1] + [list(rows[i % (len(rows) - 1)]) for i in range(DELUXE_DAYS - len(rows))] + rows[-1:]
+
+
+def deluxe_month(month_key):
+    """The DELUXE_DAYS rows the window shows for a period begun in that month ("YYYY-MM") in the standard world."""
+    return deluxe_days(deluxe_list(month_key))
+
+
 def mini_list(event, year, own=None, currency=()):
     """The Bonus Calendar of an event's run in a year [[lootId, count, special]]. own: the event's real list (and its year), currency:
     the event's currencies (events.json)."""

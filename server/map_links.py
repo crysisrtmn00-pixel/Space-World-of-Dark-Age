@@ -390,18 +390,138 @@ def name(map_id):
     return NAMES.get(int(map_id), str(map_id))
 
 
-def label(map_id, custom=None):
+def label(map_id, custom=None, lang=None):
     """The map's name for players (clan window, logs), as the game shows it: a custom map's own name (the world's, or custom {id: name} of
     another world: the panel runs without OO_WORLD), the name the game gives an event or gate map (own_names: "The Breach (Easy)", the
     Frozen Labyrinth's "ATLAS A", "Hermes Gate"), the client's maps-config.xml name (the minimap's: "GG ε", "1-BL", the modes' maps), the
     server's name, then the id. Display only: name() keeps the id fallback that company()/map_class()/parked() rely on (2026-12-17;
-    2026-12-18 user report "Карта" 70 / 77 in the clan window)."""
+    2026-12-18 user report "Карта" 70 / 77 in the clan window). lang: the reader's language (the client's shop.lang, the panel's): an event
+    or mode map by the client's own name in it (77 "Волна холода (просто)"; data/map_names.json, 2026-12-19), English as before."""
     try:
         m = int(map_id)
     except (TypeError, ValueError):
         return str(map_id or '')
-    return ((custom or {}).get(m) or (NAMES.get(m) if m in CUSTOM else None) or own_names().get(m) or client_map_name(m) or NAMES.get(m)
-            or str(m))
+    own = (custom or {}).get(m) or (NAMES.get(m) if m in CUSTOM else None)
+    full = own or own_names().get(m) or client_map_name(m) or NAMES.get(m) or str(m)
+    return full if own else (localized(full, lang) or full)
+
+
+# short map names for narrow columns (the clan window's "Map", the panel's Bots page; 2026-12-19 user report: members in gates read
+# "GG Co…"): a gate as the minimap names it ("GG α" ... "GG Kronos", "GG Hades", "GG ς 1"; the plugin's gates "GG Hermes"), the event and
+# mode maps by their key word, a difficulty by its letter ("Breach (E)"). label() keeps the full name (tooltips, messages, logs).
+SHORT_BASE = {'The Breach': 'Breach', 'Gauntlet of Plutus': 'Plutus', 'Gauntlet Of Plutus': 'Plutus', 'Gauntlet Of Plutus Boss': 'Plutus Boss',
+              "Plutus' Trove of Riches": 'Trove', 'Trial of Terrors': 'GG Terror', 'GG Trial of Terror': 'GG Terror',
+              'Devolarium Attack': 'Devolarium', 'Permafrost Fissure': 'Permafrost', 'Quarantine Zone': 'Quarantine',
+              'Compromising Invasion': 'C. Invasion', 'GG Cold Wave': 'Breach', 'Tiered Arena': 'Arena', 'Custom Tournament': 'Tournament',
+              'GG PET Attack': 'GG PET', 'Eternal Blacklight': 'Blacklight', 'Astral Ascension': 'Astral', 'Treacherous Domain': 'Domain',
+              'Kristallon Apotheosis': 'Apotheosis'}
+SHORT_LEVEL = {'easy': 'E', 'normal': 'N', 'hard': 'H', 'low': 'L', 'high': 'H'}
+SHORT_MAX = 12                                       # what the clan window's Map column shows at full size
+
+
+def short_label(map_id, custom=None, lang=None):
+    """label() made short for a narrow column (2026-12-19): 56 "Hermes Gate" -> "GG Hermes", 77 "The Breach (Easy)" -> "Breach (E)",
+    410 "Gauntlet of Plutus (Normal)" -> "Plutus (N)", 483 "Vortex of Greed I" -> "Greed I", 1445 "Escort VRU 10" -> "Esc. VRU 10",
+    402 "Experiment Zone 2-1" -> "Exp. Z. 2-1"; a name that is short already ("GG ε", "4-2", "ATLAS A") and the world's own map names stay.
+    lang: in the reader's language (77 "Холод (Л)" for "Волна холода (просто)"; data/map_names.json short)."""
+    full = label(map_id, custom)
+    try:
+        m = int(map_id)
+    except (TypeError, ValueError):
+        return full
+    if (custom or {}).get(m) or (m in CUSTOM and NAMES.get(m)):
+        return full
+    there = localized(full, lang)
+    if there:
+        return there if len(there) <= SHORT_MAX else (localized(full, lang, short=True) or there)
+    if len(full) <= SHORT_MAX - 3:
+        return full
+    base, level = full, ''
+    hit = re.match(r'^(.*\S)\s*\((\w+)\)$', full)
+    if hit and hit.group(2).lower() in SHORT_LEVEL:
+        base, level = hit.group(1), ' (%s)' % SHORT_LEVEL[hit.group(2).lower()]
+    if base in SHORT_BASE:
+        base = SHORT_BASE[base]
+    elif re.match(r'^\w+ Gate$', base) and len(base) > SHORT_MAX - 3:
+        base = 'GG ' + base[:-5]                     # the plugin's own gates: "Hermes Gate" -> "GG Hermes", "Birthday Gate" -> "GG Birthday"
+    else:
+        base = re.sub(r'^Vortex of Greed ', 'Greed ', base)
+        base = re.sub(r'^Escort ', 'Esc. ', base)
+        base = re.sub(r'^Experiment Zone ', 'Exp. Z. ', base)
+    return base + level
+
+
+# the clan window's Map column (2026-12-19 user: "Для клана не меняй на рус, оставь GG α, GG β ...", every name in full): the gate-style
+# English names whatever the reader's language, the client's own GG names for The Breach's winter maps (77/78 "GG Cold Wave (E)")
+GG_BASE = {'The Breach': 'GG Cold Wave'}
+
+
+def gg_label(map_id, custom=None):
+    """The map's name for the clan window (in-game; 2026-12-19): never translated, gate-style: "GG α", "GG ε", "GG ζ 1", "GG Kronos",
+    "GG Hades", "GG Hermes", 77 "GG Cold Wave (E)", 78 "GG Cold Wave (H)", "2-1", "Plutus (N)", "Demaner Escort". The world's own map names
+    stay as they are. short_label() without a language, the plugin's gates and The Breach in GG form."""
+    try:
+        m = int(map_id)
+    except (TypeError, ValueError):
+        return str(map_id or '')
+    if (custom or {}).get(m) or (m in CUSTOM and NAMES.get(m)):
+        return label(m, custom)
+    full = label(m, custom)
+    hit = re.match(r'^(.*\S)\s*\((\w+)\)$', full)
+    base, level = (hit.group(1), hit.group(2).lower()) if hit else (full, '')
+    if base in GG_BASE:
+        return GG_BASE[base] + (' (%s)' % SHORT_LEVEL[level] if level in SHORT_LEVEL else '')
+    return short_label(m, custom)
+
+
+_I18N = {}
+
+
+def map_texts():
+    """data/map_names.json (tools/client_loc/map_names.py from the client's own texts): names, prefixes, full, levels, short, letters."""
+    if not _I18N:
+        try:
+            d = DATA.raw('map_names.json')
+        except (OSError, ValueError):
+            d = {}
+        _I18N.update(d or {'names': {}})
+    return _I18N
+
+
+def localized(full, lang, short=False):
+    """An English map name as label() gives it -> the same name in lang (ru tr de es fr pl pt), or None (English, an unknown language, a
+    name the table has not: the world's own and the client's code names "GG α", "4-2", "ATLAS A" stay). short: the Map column's form,
+    the difficulty as one letter ("Холод (Л)", "Plutus (N)")."""
+    code = str(lang or '')[:2].lower()
+    if not full or not code or code == 'en':
+        return None
+    T = map_texts()
+    names, shorts = T.get('names') or {}, T.get('short') or {}
+    if not short and code in ((T.get('full') or {}).get(full) or {}):
+        return T['full'][full][code]
+    base, level = full, None
+    hit = re.match(r'^(.*\S)\s*\((\w+)\)$', full)
+    if hit and hit.group(2).lower() in SHORT_LEVEL:
+        base, level = hit.group(1), hit.group(2).lower()
+    base = {'Gauntlet Of Plutus': 'Gauntlet of Plutus', 'GG Trial of Terror': 'Trial of Terrors'}.get(base, base)
+    table = shorts if short else names
+    if code in (table.get(base) or {}):
+        there = table[base][code]
+    else:
+        pre = next((x for x in sorted(T.get('prefixes') or (), key=len, reverse=True) if base.startswith(x + ' ')), None)
+        if not pre or code not in (table.get(pre) or {}):
+            return None
+        there = table[pre][code] + base[len(pre):]
+    if level:
+        if short:
+            mark = ((T.get('letters') or {}).get(code) or {}).get(level)
+        else:
+            mark = ((T.get('levels') or {}).get(level) or {}).get(code)
+            mark = mark or ((T.get('levels') or {}).get({'low': 'easy', 'high': 'hard'}.get(level, level)) or {}).get(code)
+        if not mark:
+            return None
+        there += ' (%s)' % mark
+    return there
 
 
 _OWN = {}
@@ -439,8 +559,35 @@ def own_names():
             if g.get('panel_only') and g.get('look') and g.get('name'):
                 for m in g.get('maps') or ():
                     out[int(m)] = str(g['name'])
+        for mid, nm in clan_event_names().items():         # the clan events' own maps (clan_portal.py, 2026-12-19)
+            out.setdefault(mid, nm)
         _OWN.update(out or {0: ''})
     return _OWN
+
+
+# the clan events' private maps (clan_portal.py, 2026-12-19): full-size client maps (21000 x 13100) that no mode, gate or event uses,
+# taken out of custom_maps.json's free slots: 425 "WarGame 6" (its siblings 420-424 carry the Dark Age world's custom maps) and 157
+# "R-Zone 8". Not the client's Genome IV / V (507 / 508): those are Trinity Trials' stages 4 and 5 (pve_modes.json trinity maps 499-508). A
+# world that made a custom map on one of them gets the next free of the fallbacks
+CLAN_EVENT_PREF = (('demaner', 425, 'Demaner Escort'), ('pirate', 157, 'Pirate Raid'))
+CLAN_EVENT_FALLBACK = (156, 155, 154)
+
+
+def clan_event_maps(custom=None):
+    """-> {event key: map id} (custom: the world's custom map ids, default CUSTOM)."""
+    taken = set(int(x) for x in (CUSTOM if custom is None else custom))
+    out, spare = {}, [m for m in CLAN_EVENT_FALLBACK if m not in taken]
+    for key, mid, _name in CLAN_EVENT_PREF:
+        if mid in taken:
+            mid = spare.pop(0) if spare else mid
+        out[key] = mid
+    return out
+
+
+def clan_event_names(custom=None):
+    """-> {map id: name} of the clan events' private maps."""
+    ids = clan_event_maps(custom)
+    return {ids[key]: name for key, _mid, name in CLAN_EVENT_PREF}
 
 
 def company(map_id):
@@ -509,10 +656,26 @@ def asset_available(asset_id, tip, near, wild=()):
                                                    additionalInformation={'_': 'AssetInformationModule'}))
 
 
+# portal designs the client 1.1.120 draws nothing for (2026-12-19 user report "в космосе не видно макеты портов"): its prefabs Portal_77 /
+# Portal_78 are empty and portal_77_2D / portal_78_2D hold only the jump effect (lib_portals.xml "low left" / "high right": a click bubble
+# and no model). The Breach's portals (event_gates.json 77 / 78, a guess from its map ids) are sent as the client's own Breach portal 22 (a
+# black hole; 2D breach_portal_texture, 3D gate_space_time_rift). The data keeps 77 / 78 (the panel's pictures portal_77/78.png are rifts).
+DRAWN_DESIGN = {77: 22, 78: 22}
+
+
+def shown_design(design):
+    """The design the client gets for a portal: one it draws a model for."""
+    try:
+        d = int(design)
+    except (TypeError, ValueError):
+        return 1
+    return DRAWN_DESIGN.get(d, d)
+
+
 def jumpgate_create(g, faction=None):
     """faction: the player's company; on 5-X another company's portal goes invisible (official server record: not on the minimap, no balloon)."""
     hidden = g.get('invisible') or (g.get('only_company') and faction not in (None, g['only_company']))
-    return ('JumpgateCreateCommand', dict(gateId=g['gateId'], factionId=0, designId=g.get('designId', g.get('design', 1)), x=g['x'],
+    return ('JumpgateCreateCommand', dict(gateId=g['gateId'], factionId=0, designId=shown_design(g.get('designId', g.get('design', 1))), x=g['x'],
                                           y=g['y'], isVisibleOnMinimap=not (hidden or g.get('hidden')),   # the hidden wormhole on 4-5
                                           showBubble=not hidden, decoratorAssetTypes=g.get('decorations', [])))
 
@@ -553,12 +716,17 @@ def client_map_name(map_id):
     return _CLIENT_MAPS.get(int(map_id or 0))
 
 
-def gate_tip(g):
-    """The portal's hint -> (key, [(placeholder value, type)]): type 5 flashres key, 6 map id, 0 plain text."""
+def gate_tip(g, lang=''):
+    """The portal's hint -> (key, [(placeholder value, type)]): type 5 flashres key, 6 map id, 0 plain text. lang: the client's language
+    (a custom_name given as {lang: text}, the clan event portals' "Пиратский налёт")."""
     if g.get('tooltip'):
         return g['tooltip'], ([(str(g['hint_target']), 6)] if g.get('hint_target') else [])
     if g.get('custom_name'):                                                # a custom map: its own name (the client only knows the name of its map id)
-        return 'ttip_jumpgate', [(g['custom_name'], 0)]
+        name = g['custom_name']
+        if isinstance(name, dict):
+            import texts as TX
+            name = TX.pick(name, lang) if name.get('en') else next(iter(name.values()), '')
+        return 'ttip_jumpgate', [(str(name), 0)]
     dest = int(g.get('hint_target') or g.get('target') or 0)
     if not g.get('exit') and dest not in NAMES:                       # a gate that goes outside the galaxy (into a mode, a gate)
         key = DESIGN_TIPS.get(g.get('designId')) or MODE_TIPS.get(g.get('gate'))
@@ -566,6 +734,13 @@ def gate_tip(g):
             return key, []
         if MODE_NAMES.get(g.get('gate')):
             return 'ttip_jumpgate', [(MODE_NAMES[g['gate']], 5)]
+    # a map the game names otherwise than the client (own_names: the event gates' "The Breach (Hard)" for the client's "GG Cold Wave (Hard)",
+    # the labyrinth's "ATLAS B", "Hermes Gate", the clan events' maps; 2026-12-19 user report): that name as plain text
+    own = own_names().get(dest) if dest and not g.get('exit') else None
+    if own and own != client_map_name(dest):
+        # in the client's language (map_names.json): the plain text would otherwise stay English for a Russian client, where the
+        # map id (type 6) used to be written by the client in its own language ("Волна холода (просто)"; review 2026-12-19)
+        return 'ttip_jumpgate', [(localized(own, lang) or own, 0)]
     if dest and client_map_name(dest):
         return 'ttip_jumpgate', [(str(dest), 6)]
     if g.get('name'):
@@ -573,10 +748,11 @@ def gate_tip(g):
     return 'faq_jumpgate', []                                           # "Jump gate"
 
 
-def gate_available(g, near):
+def gate_available(g, near, lang=''):
     """On approaching/leaving a portal (the format in the save): state 0 + active, or state 1 + not active. Hint "This Jump Gate takes
-    you to %MAP%.": in the save %MAP% = the target map's id, type 6 (the client writes the map's name); other gates gate_tip."""
-    key, vals = gate_tip(g)
+    you to %MAP%.": in the save %MAP% = the target map's id, type 6 (the client writes the map's name); other gates gate_tip (lang: the
+    client's language)."""
+    key, vals = gate_tip(g, lang)
     reps = [{'_': 'MessageWildcardReplacementModule', 'wildcard': '%MAP%', 'replacement': v,
              'replacementType': {'_': 'ReplacementTypeModule', 'typeValue': t}} for v, t in vals]
     tip = {'_': 'MessageKeyListWildcardCommand', 'commandList': [

@@ -211,7 +211,7 @@ public class EventWindow : MonoBehaviour
 
     // the item's icon in the client's atlases, by the same names the panel tries (panel.js itemSprite); looked for again 10 s later when not
     // found (an atlas may load later)
-    static Sprite ItemIcon(string loot)
+    internal static Sprite ItemIcon(string loot)            // also BoosterDiscountRow.cs
     {
         if (string.IsNullOrEmpty(loot))
             return null;

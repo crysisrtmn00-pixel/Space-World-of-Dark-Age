@@ -984,6 +984,7 @@ button.chip:hover { border-color: var(--accent); color: #fff; box-shadow: 0 0 10
 .auc-bottom { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 12px; }
 .auc-list { display: grid; gap: 4px; max-height: 320px; overflow-y: auto; }
 .auc-event { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: var(--radius-sm); background: rgba(12, 21, 32, .5); font-size: 12.5px; }
+.auc-chronicle td.num, .auc-chronicle th.num { white-space: nowrap; }      /* the Chronicle tab (2026-12-19): sums on one line */
 /* bottom of the sidebar: the support link (drone with a coffee cup) */
 #coffee { margin-top: 10px; }
 .coffee {

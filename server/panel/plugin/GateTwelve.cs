@@ -28,6 +28,12 @@
 // from GetGateVo. That GateVo is the client's own: ParseInitUserData makes a new one for every gate of the server's builder info (at
 // Gates[id - 1]) and names it from RelationList only, which has no Hermes (and must not get one), so it asked for "gate_name_" (no
 // text). Named() gives it the name "hermes" (GetGateVo for id 20, the builder info), so GateName is asked for "gate_name_hermes".
+// The look (user request 2026-12-19, "поменяй название и поменяй скрин телепорта гермес ... что бы был и во вкладке гермес красный круг"):
+// the gate's portal in space is the client's design 303 (a red ring), but its tooltip read "Этот телепорт переносит на GG Orb" (BuildInfo
+// .GetToolTip: the client's "ttip_jumpgate" with %MAP% = PortalPattern.ToolTip of the design, "GG Orb" for 303, a design only Hermes uses):
+// PortalTip says the Hermes Gate in the client's language. The door picture (BepInEx/openorbit/gates/hermes.png) is now that red ring,
+// drawn from the client's own 2D portal sheet (portals_2d_assets_all.bundle, portal_303 frame effect_portal_040), and the space behind
+// it is the dark left part of the Hermes map's background (SpaceCrop), without its planet, which read as the gate's picture.
 // The energy button (review 2026-12-18): the client writes its label as a fixed English "Energy({0:N0} U.)" for all 12 gates
 // (RefreshEnergyPrice: one button, one price for the window); EnergyLabel says it with the client's own Galaxy Gates texts, the price the
 // way the Buy lives button shows its own ("Купить жизни (5,000 URI)" -> "Энергия (0 URI)").
@@ -92,6 +98,9 @@ public class GateTwelve : MonoBehaviour
         var text = AccessTools.Method(typeof(LocalizationManager), nameof(LocalizationManager.GetTextById));
         if (text != null)
             h.Patch(text, postfix: Y(nameof(GateName)));
+        var tip = AccessTools.Method(typeof(BuildInfo), nameof(BuildInfo.GetToolTip));
+        if (tip != null)
+            h.Patch(tip, postfix: Y(nameof(PortalTip)));
         var price = AccessTools.Method(w, nameof(UIGalaxyGatesSystem.RefreshEnergyPrice));
         if (price != null)
             h.Patch(price, postfix: Y(nameof(EnergyLabel)));
@@ -410,7 +419,7 @@ public class GateTwelve : MonoBehaviour
             Own(com);                                // SetGate leaves the assets of the gate shown before for an id it does not know
             if (v.TitleTextMeshProUGUI != null)                    // the title of the gate shown before: the window's own words
                 v.TitleTextMeshProUGUI.text = Label(v.TitleTextMeshProUGUI.text);
-            var bg = Space();
+            var bg = v.SpaceBgImage != null ? Space(v.SpaceBgImage.rectTransform.rect) : null;
             if (bg != null && v.SpaceBgImage != null)
             {
                 v.SpaceBgImage.sprite = bg;
@@ -614,7 +623,7 @@ public class GateTwelve : MonoBehaviour
         if (img == null || d == null)
             return;
         int total = vo != null && vo.PartsTotal > 0 ? vo.PartsTotal : PARTS;
-        float shown = vo == null ? 1f : vo.FinishState ? 1f : 0.3f + 0.7f * Mathf.Clamp01(vo.PartsCount / (float)total);
+        float shown = vo == null ? 1f : vo.FinishState ? 1f : 0.85f + 0.15f * Mathf.Clamp01(vo.PartsCount / (float)total);   // bright (user 2026-12-19 "Делай ярче")
         if (img.sprite == null || img.sprite.Pointer != d.Pointer)
             img.sprite = d;
         if (!img.enabled)
@@ -628,6 +637,10 @@ public class GateTwelve : MonoBehaviour
             img.gameObject.SetActive(true);
         if (v.DoorPreImage != null && v.DoorPreImage.gameObject.activeSelf)
             v.DoorPreImage.gameObject.SetActive(false);
+        // the Hermes tab shows no bonus rewards box: the client leaves Alpha's "Бонусные награды" there (user 2026-12-19)
+        var bonus = v.BonusRewardTransform;
+        if (bonus != null && bonus.gameObject.activeSelf)
+            bonus.gameObject.SetActive(false);
         NoWhiteParts(v);
     }
 
@@ -672,7 +685,57 @@ public class GateTwelve : MonoBehaviour
         return clear;
     }
 
-    static Sprite Space() => Picture(ref space, Path.Combine("backgrounds", "hermes_gate.jpg"));
+    // the space behind the door: the Hermes map's background without its planet (the planet, in the middle of the picture, read as the gate's
+    // own picture: user 2026-12-19). The picture's left part (to 29% of its width: the planet's edge is at 30%), at the window image's shape
+    static Sprite spaceFull;
+
+    static Sprite Space(Rect shown)
+    {
+        if (space != null)
+            return space;
+        var full = Picture(ref spaceFull, Path.Combine("backgrounds", "hermes_gate.jpg"));
+        if (full == null)
+            return null;
+        var t = full.texture;
+        float aspect = shown.width > 1f && shown.height > 1f ? shown.width / shown.height : 1f;
+        float h = t.height * 0.7f, w = h * aspect, maxW = t.width * 0.29f;
+        if (w > maxW)
+        {
+            w = maxW;
+            h = Mathf.Min(t.height, w / aspect);
+        }
+        space = Sprite.Create(t, new Rect(0f, (t.height - h) * 0.5f, w, h), new Vector2(0.5f, 0.5f), 100f);
+        space.name = "openorbit_hermes_space";
+        space.hideFlags = HideFlags.DontUnloadUnusedAsset;
+        Say($"space: {t.width}x{t.height} picture, left part {w:0}x{h:0} for an image of {shown.width:0}x{shown.height:0}");
+        return space;
+    }
+
+    // ---- the portal's tooltip in space: "ttip_jumpgate" with the design's ToolTip (303: "GG Orb", the client's unused gate map) -> the
+    // Hermes Gate in the client's language. Only the Hermes Gate's portal has design 303 (server data/gates.json)
+    const string PORTAL_DESIGN = "303";
+    static int tipSaid;
+
+    static void PortalTip(BuildInfo __instance, ref string __result)
+    {
+        try
+        {
+            var p = __instance?.GetJumpPattern();
+            if (p == null || p.ID != PORTAL_DESIGN)
+                return;
+            string was = __result;
+            __result = TipText();
+            if (tipSaid++ < 2)
+                Say($"portal tooltip '{was}' -> '{__result}'");
+        }
+        catch (Exception e)
+        {
+            if (tipSaid++ < 3)
+                Log?.LogWarning("gate 12: portal tooltip: " + e.Message);
+        }
+    }
+
+    internal static string TipText() => Lang.L("This portal takes you to the Hermes Gate.", "Этот телепорт ведёт к вратам «Гермес».");
 
     static Sprite Picture(ref Sprite cache, string rel)
     {
@@ -702,7 +765,8 @@ public class GateTwelve : MonoBehaviour
                 return "no gate data";
             string N(int key) => gates.TryGetValue(key, out var v) && v != null ? "'" + (v.Name ?? "(none)") + "'" : "-";
             return $"gate data: the client's (Gates[{ID - 1}]) name {N(ID - 1)}, the plugin's (Gates[{ID}]) name {N(ID)}, named {namedSaid}x; " +
-                   $"energy label rewritten {energyLabels}x, for a price of 0 '{EnergyText("0")}'";
+                   $"energy label rewritten {energyLabels}x, for a price of 0 '{EnergyText("0")}'; portal tooltip '{TipText()}' given {tipSaid}x; " +
+                   $"door picture {(door != null ? door.texture.width + "x" + door.texture.height : "-")}, space {(space != null ? space.rect.width.ToString("0") + "x" + space.rect.height.ToString("0") : "-")}";
         }
         catch (Exception e)
         {

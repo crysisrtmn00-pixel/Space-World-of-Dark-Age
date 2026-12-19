@@ -4,12 +4,13 @@
   Battle Repair    VisualModifierCommand 60 on/off, HP per second for the duration
   Energy Leech     VisualModifierCommand 59, 10% of laser damage goes to HP (15 min)
   Chain Impulse    0|n|ECI|1|bot|targets          damages the shield only (client: "chain reaction of shield damage")
-  Insta-Shield     0|n|ISH|bot                    3 s invulnerable; 10 ACM-01 mines or 100 Xenomit
-  Smart Bomb       0|n|SMB|bot                    enemy ships within 600 units lose HP and 20% of shield; 10 mines or 100 Xenomit
-  EMP-01           0|n|EMP|bot                    the selection of the player locked on it drops (aliens' target is reset)
+  Insta-Shield     0|n|ISH|bot                    3 s invulnerable; 10 ACM-01 mines and 100 Xenomit (the player's cost)
+  Smart Bomb       0|n|SMB|bot                    enemy ships within 600 units lose HP and 20% of shield; 10 ACM-01 and 100 Xenomit
+  EMP-01           0|n|EMP|bot                    the selection of the player locked on it drops (aliens' target is reset); 1 EMP-01
   cloak CPU        0|n|INV|bot|1 / 0              invisible and cannot be hit; becomes visible when it fires
   AIM CPU          10 Xenomit per shot: miss rate 25% / 50% lower
-All of them depend on the bot's permissions (technology, extra, mine) and its stock; cooldowns are the player's values.
+All of them depend on the bot's permissions (technology, extra, mine) and its stock (what it bought or earned: weapons.resupply buys EMP-01,
+mines, slowing rockets; nothing is used that is not in stock and every use is taken from it); cooldowns are the player's values.
 """
 import math, random
 
@@ -66,11 +67,19 @@ def spend_xenomit(b, n):
     return True
 
 
-def cost(b, c):
-    """Cost of Insta-Shield and Smart Bomb: 10 ACM-01 mines or 100 Xenomit -> was it paid."""
+def can_pay(b, c):
+    """Is one Insta-Shield / Smart Bomb in stock: 10 ACM-01 mines and 100 Xenomit (combat_items.mine_uses)."""
     from . import weapons as WP
-    if WP.stock(b).get(c['mine'], 0) >= c['mine_count']:
-        return WP.spend(b, c['mine'], c['mine_count']) == c['mine_count']
+    return WP.stock(b).get(c['mine'], 0) >= c['mine_count'] and xenomit(b) >= c['xenomit']
+
+
+def cost(b, c):
+    """Cost of Insta-Shield and Smart Bomb, the player's (combat_items.pay_mines): 10 ACM-01 mines AND 100 Xenomit -> was it paid (nothing
+    is taken if either is short). It used to be mines OR Xenomit (player report 2026-12-19: bots use things they do not have)."""
+    from . import weapons as WP
+    if not can_pay(b, c):
+        return False
+    WP.spend(b, c['mine'], c['mine_count'])            # not taken with the infinite ammo game setting, like the player's mines
     return spend_xenomit(b, c['xenomit'])
 
 
@@ -178,9 +187,10 @@ def emp(w, n, now):
     c = CIT['emp']
     b = n.bot
     x, y = n.mover.pos(now)
-    if WP.stock(b).get(EMP, 0) <= 0 or not ready(n, 'emp', now) or w.in_pvp_peace(x, y, b.company) or w.target != n.id:
+    if WP.stock(b).get(EMP, 0) <= 0 or not b.permission.get('extras', True) or not ready(n, 'emp', now) or w.in_pvp_peace(x, y, b.company) \
+            or w.target != n.id:
         return False
-    WP.spend(b, EMP, 1)
+    WP.spend(b, EMP, 1)                    # one EMP-01 from its stock (bought by weapons.resupply or earned: Season Pass, boxes, quests)
     wait(n, 'emp', now, c['cooldown_sec'])
     _broadcast(w, [legacy('0|n|EMP|%d' % n.id)], n.id)
     if w.attacking:
@@ -244,7 +254,9 @@ def combat(w, n, now, d, ratio, attackers):
     pvp_target = n.target is not None and ((n.target in w.npcs and w.npcs[n.target].bot is not None) or BG._player(w, n.target) is not None)
     if player_or_bot or pvp_target:
         energy_leech(w, n, now)
-        if n.bot.o('aggression') > 0.5:
+        b = n.bot
+        # the bomb's victims are looked for only when it could drop one: its CPU, the cooldown and 10 ACM-01 + 100 Xenomit in stock
+        if b.o('aggression') > 0.5 and EX.var(b, EX.SMB) and ready(n, 'smb', now) and can_pay(b, CIT['smart_bomb']):
             x, y = n.mover.pos(now)
             r = CIT['smart_bomb']['radius']
             victims = []

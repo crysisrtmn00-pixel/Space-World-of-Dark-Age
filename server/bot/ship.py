@@ -52,6 +52,7 @@ class BotShip(WD.NPC):
         self.fire = False
         self.attacker = {}                      # id -> time of the last hit
         self.last_damage = 0.0
+        self.pvp_hit = 0.0                      # the last hit by a player, P.E.T. or bot ship (4-X portal lock: combat_items.pvp_portal_lock)
         self.portal_time = 0.0
         self.movement = None                     # the last target point sent
         self.intent_time = 0.0                      # the last time of a PvP-start decision
@@ -79,7 +80,7 @@ class BotShip(WD.NPC):
         self.hp, self.shield = min(self.hp, d['hp']), min(self.shield, d['shield'])
         # drones only from extra_look (appearance.messages: formation, drone level, designs); a second string here with formation 0
         # went after it in show() and overwrote the formation (player report 2026-11-01: no bot uses a formation)
-        self.images = {}
+        self.images = {k: v for k, v in self.__dict__.get('images', {}).items() if k == 'spot'}   # the protection's look stays (spot_start)
 
     def speed(self):
         return self.d['speed']
@@ -259,9 +260,13 @@ def tick(w, now):
         x, yy, since = spawn_point(w, b, now)
         n = BotShip(b, x, yy, since)                     # its takeoff wait counts from its arrival, not from the player's
         resume(n, now)
-        if b.__dict__.pop('in_place_repair', None):       # repair on the spot: 10% of HP, no shield, 10 s protection (like the player's)
+        spot = b.__dict__.pop('in_place_repair', None)
+        if spot is True or (isinstance(spot, (tuple, list)) and int(spot[0] or 0) == int(w.map_id) and now <= float(spot[1] or 0) + 60):
+            # repair on the spot: 10% of HP, no shield, 10 s protection (like the player's); a stale one (another map, a minute late) is a
+            # normal repair
             n.hp, n.shield = max(1, int(n.hp * K.ITEMS['death_screen']['in_place_hp_ratio'])), 0
-            n.immune_until = now + K.ITEMS['death_screen']['in_place_protection_sec']
+            n.spot_until = now + K.ITEMS['death_screen']['in_place_protection_sec']
+        spot_start(w, n, now)                            # the protection's look and end (also one carried over by resume)
         w.npcs[n.id] = n
         b.body = n
         b.k['x'], b.k['y'] = x, yy
@@ -299,7 +304,7 @@ def gate_tick(w, now, y):
             for b in y.bots:
                 t = b.target
                 if (g is not None and b.uid in g.members and b.online and b.dead_until <= now
-                        and (t is None or t.name not in ('gate', 'mod', 'duel', 'pvp_match'))):
+                        and (t is None or t.name not in ('gate', 'mod', 'duel', 'pvp_match', 'clan_event'))):
                     wanted[b.uid] = b
                     if t is None or t.name != 'group':       # under the lock (it was outside: a race with the bot's own decision)
                         from . import brain as BR
@@ -380,7 +385,7 @@ def spawn_point(w, b, now=None):
             int(max(400, min(w.map_h - 400, oy + math.sin(a) * r))), since)
 
 
-CARRY = ('last_damage', 'immune_until', 'leech_end', 'rocket_ready', 'salvo_ready', 'mine_ready')
+CARRY = ('last_damage', 'pvp_hit', 'immune_until', 'spot_until', 'leech_end', 'rocket_ready', 'salvo_ready', 'mine_ready')
 
 
 def resume(n, now):
@@ -396,6 +401,44 @@ def resume(n, now):
     rep = EX.repair_sec(n.bot)
     n.hp = min(d['hp'], c['hp'] + d['hp'] * max(REGEN_RATE, 1.0 / rep if rep else 0) * idle)
     n.shield = min(d['shield'], c['shield'] + d['shield'] * REGEN_RATE * 2 * idle)
+
+
+# ------------------------------------------------------------------------------------------------------------ repair on the spot
+# The protection after a repair on the spot (abstract_sim.death 'in_place': the ship comes back where it died with 10 % HP and no shield,
+# tick): no damage for in_place_protection_sec, like the pilot's own (World.invuln_until). Player report 2026-12-19 "неуязвимый бот" (4-4,
+# the Spaceball crowd): such a bot took none of the pilot's hits and showed nothing, its refused hits did not count as combat so it
+# regenerated as if nobody fired at it (on screen 24,200 -> 30,153 -> 36,106 HP: two steps of the out-of-combat regeneration of a
+# ship_nostromo), and the crowd's misses were all that showed over it ("МИМО!"). Now as the pilot's: it ends when the bot fires
+# (fire; World.end_invuln on the pilot's attack), the ship shows the client's INVINCIBILITY look while it lasts (World.invuln_msg), and a
+# hit it absorbs keeps it in combat (was_hit, bot_damage: no out-of-combat regeneration under fire). Its own field, not immune_until
+# (Insta-Shield, the modes' start protection): only this one ends on the first shot.
+def spot_protected(n, now):
+    return now < n.__dict__.get('spot_until', 0)
+
+
+def _spot_msg(n, on):
+    return ('VisualModifierCommand', dict(userId=n.id, modifier=WD.INVINCIBILITY, attribute=0, additionalAttribute='', count=1 if on else 0,
+                                          activated=on))
+
+
+def spot_start(w, n, now):
+    """A new ship under the protection (just repaired on the spot, or one carried over by resume): its look goes out with the ship
+    (World.show sends n.images after the ShipCreateCommand) and it ends by itself when its time is up."""
+    left = n.__dict__.get('spot_until', 0) - now
+    if left <= 0:
+        return
+    n.images['spot'] = _spot_msg(n, True)
+    w.later(left, lambda: spot_end(w, n) if n.__dict__.get('spot_until') and time.time() >= n.spot_until - 0.05 else None)
+
+
+def spot_end(w, n):
+    """The protection ends (its time is up or the bot fired): its look goes off where the client shows the ship."""
+    if not n.__dict__.get('spot_until'):
+        return
+    n.spot_until = 0.0
+    n.images.pop('spot', None)
+    if n.alive and w.npcs.get(n.id) is n:
+        _broadcast(w, [_spot_msg(n, False)], n.id)
 
 
 def remove(w, n):
@@ -559,10 +602,13 @@ def was_hit(w, n, attacker=None):
     from . import active_items as AC
     # not hit during Insta-Shield; while cloaked only one who has selected it hits (wiki: "Cloaked ships can still be attacked (if
     # targeted)"; player report 2026-10-31: a cloaked bot could not be attacked)
-    if attack_error(w, n, now) or now < n.__dict__.get('immune_until', 0) or (n.__dict__.get('hidden') and w.target != n.id):
+    if attack_error(w, n, now) or (n.__dict__.get('hidden') and w.target != n.id):
+        return False
+    if now < n.__dict__.get('immune_until', 0) or spot_protected(n, now):
+        n.last_damage = now                              # absorbed, but fired at: in combat (no out-of-combat regeneration under fire)
         return False
     n.attacker[w.hid] = now
-    n.last_damage = now
+    n.last_damage = n.pvp_hit = now
     if n.next_think > now + 0.3:
         n.next_think = now + min(0.6, n.bot.k['personality']['reaction_sec'])
     return True
@@ -659,13 +705,18 @@ def player_died(w, n):
 def bot_damage(w, t, dmg, source_id, now, killer_bot=None, npc=None):
     """The bot ship took damage (from an alien or another bot): the shield absorbs, if HP runs out the bot dies."""
     from . import active_items as AC
-    if not t.alive or AC.is_protected(t, now):
+    if not t.alive:
+        return
+    if AC.is_protected(t, now) or spot_protected(t, now):
+        t.last_damage = now                              # absorbed, but fired at: in combat (no out-of-combat regeneration under fire)
         return
     absorb = t.bot.value()['absorb']
     to_shield = min(int(t.shield), int(dmg * absorb))
     t.shield -= to_shield
     t.hp = max(0, t.hp - (dmg - to_shield))
     t.last_damage = now
+    if killer_bot is not None:
+        t.pvp_hit = now                                   # hit by a bot ship (not an alien): the 4-X portal lock
     t.attacker[source_id] = now
     msgs = [('AttackHitCommand', dict(attackType=WD.attack_type(1), attackerId=source_id, victimId=t.id, victimHitpoints=int(t.hp),
                                       victimShield=int(t.shield), victimNanoHull=0, damage=int(dmg), skilled=False, strike=False,
@@ -836,6 +887,7 @@ def fire(w, n, now):
         return
     n.fire = True
     n.chase, n.attack_until = target, now + WD.ITEMS['out_of_combat_sec']        # its DMZ is void while it fights (fighting, _chasing)
+    spot_end(w, n)                                         # its attack ends the protection of a repair on the spot (the pilot's too)
     rocket(w, n, target, m, o, now)
     salvo(w, n, target, m, o, now)
     AC.decloak(w, n)                                       # a cloaked bot that fires becomes visible
@@ -1272,7 +1324,9 @@ def think(w, n, now):
             and (n.hp + n.shield) >= (0.3 + 0.3 * (1 - b.o('risk'))) * (d['hp'] + d['shield'])):
         # an enemy in sight comes before a box (Game Setting 'Bots fight each other' above Rarely): a bot busy with boxes never looked
         # for a fight, and on a box-rich map enemies flew past each other (user request 2026-12-18); the same 4-s decision as step 4
-        t = pvp_target(w, n, now)
+        t = enemy_bot_first(w, n, now) if war_priority(w) else None     # a war map: an enemy bot before a box or an alien
+        if t is None:
+            t = pvp_target(w, n, now)
         if t is not None:
             n.target, free = t, False
     if free and (goal is None or goal.name != 'gate') and collect_box(w, n, now):
@@ -1297,7 +1351,8 @@ def think(w, n, now):
     if attackers and (n.target is None or n.target not in attackers):
         u = attackers[-1]
         if u in w.npcs and w.npcs[u].bot is None:
-            n.target = u                                  # an alien hit: retaliate
+            if not (war_priority(w) and _on_enemy_bot(w, n, now)):
+                n.target = u                              # an alien hit: retaliate (on a war map not while it fights an enemy bot)
         else:
             opponent = _power(w, u)
             if opponent / max(0.5, d['power']) > 1.3 + b.o('risk') + 0.5 * b.mood['anger'] and ratio < 0.9 and flee(w, n, now):
@@ -1306,7 +1361,9 @@ def think(w, n, now):
             b.memory.event(_name(w, u), 'insult', now, multiplier=0.3)
     # 4) PvP opportunity
     if n.target is None or n.target in w.npcs and w.npcs[n.target].bot is None:
-        t = pvp_target(w, n, now)
+        t = enemy_bot_first(w, n, now) if war_priority(w) else None     # a war map: enemy bots first, then aliens / the ball
+        if t is None:
+            t = pvp_target(w, n, now)
         if t is not None:
             n.target = t
     # 4b) escort: if it joined you or a bot that is its friend, it fires at their target, otherwise flies beside them
@@ -1370,6 +1427,54 @@ def approach(w, n, pos, now):
 
 PVP_FIRST = ('grinding', 'quest', 'exploring', 'resting', 'shopping', 'event', 'simple', 'pvp')   # goals that do not steer the ship (and
 #                                                    the hunt): with them think looks for a fight before a box (Game Setting bot_pvp)
+
+
+# War maps (4-1 to 4-5; during the Spaceball 4-4 too): a bot attacks the enemy bots in sight before aliens and before the ball (user request
+# 2026-12-19 "для ботов приоритет это вражеские боты потом мобы ... и пвп и 4-5 карта; на 4-4 ... спейсбол боты сражаются между собой в
+# первую очередь потом мяч"). Only above the Game Setting bot_pvp's Rarely (Rarely: as before); the pack's 'pvp' permission; the usual
+# attack rules (can_attack_bot: never its own company, clan or allies, nor a bot in its safe zone); not a far stronger one
+PRIORITY_SEC = 1.0                 # between two looks for an enemy bot (the looks run at the bot's thinks)
+
+
+def war_map(map_id):
+    """A war map: 4-1 to 4-5 (the same maps as the PvP portal lock, combat_items.pvp_portal_lock)."""
+    return str(H.name(map_id)).startswith('4-')
+
+
+def war_priority(w):
+    """Enemy bots come before aliens and the Spaceball on this map now (war map, Game Setting bot_pvp above Rarely)."""
+    return war_map(w.map_id) and S.bot_pvp()[0] > 1.0
+
+
+def _on_enemy_bot(w, n, now):
+    """The bot's target is a living enemy bot ship it may attack."""
+    m = w.npcs.get(n.target)
+    return m is not None and m.bot is not None and m.alive and can_attack_bot(w, n, m, now)
+
+
+def enemy_bot_first(w, n, now):
+    """The nearest enemy bot ship in sight it may attack and is not far stronger -> its id or None (at most every PRIORITY_SEC)."""
+    if now < n.__dict__.get('prio_next', 0):
+        return None
+    n.prio_next = now + PRIORITY_SEC
+    y = MGR.ACTIVE
+    if y is None or not y.permission('pvp'):
+        return None
+    b = n.bot
+    own = max(0.5, b.power())
+    limit = (1.6 + b.o('risk') + b.mood['anger'] + S.bot_pvp()[1]) * own      # the hunter's limit of manager.pvp_tick
+    nx, ny = n.mover.pos(now)
+    sight = WD.COMBAT['sight_range']
+    best, bd = None, sight
+    for m, mx, my in near(w, nx, ny, sight, now):       # the ships in sight (the step's grid)
+        if m.bot is None or m is n or m.bot.company == b.company:
+            continue                                     # cheap checks first (500 bots packed at the Spaceball)
+        d = math.hypot(mx - nx, my - ny)
+        if d > bd or m.bot.power() > limit or not can_attack_bot(w, n, m, now):
+            continue
+        best, bd = m, d
+    n.prio_enemy = best.id if best is not None else None   # the last look's find (spaceball.bots does not hand it the ball meanwhile)
+    return n.prio_enemy
 
 
 def pvp_target(w, n, now):
@@ -1467,7 +1572,7 @@ def call_defense(w, n, uid, now):
         if m is n or m.bot is None or not m.alive or m.bot.company != n.bot.company or m.target is not None:
             continue
         goal = m.bot.target                                # read once (the bots thread may set it meanwhile)
-        if goal is not None and goal.name in ('gate', 'mod', 'duel', 'group', 'pvp_match'):
+        if goal is not None and goal.name in ('gate', 'mod', 'duel', 'group', 'pvp_match', 'clan_event'):
             continue
         if now - m.last_damage < COMBAT_SEC or m.bot.en_route or not can_attack_player(w, m, o, now):
             continue
@@ -1514,7 +1619,8 @@ def flee(w, n, now):
     nx, ny = n.mover.pos(now)
     if any(_player(w, u) is not None for u, t in n.attacker.items() if now - t < 6):
         from . import active_items as AC
-        AC.emp(w, n, now)                                # the locked player's selection is dropped
+        if AC.emp(w, n, now):                            # the locked player's selection is dropped
+            emp_notice(w, n, now)
         if b.o('risk') < 0.6:
             AC.cloak(w, n, now)                         # cloaking CPU
         drop_mine(w, n, nx, ny, now)
@@ -1542,6 +1648,8 @@ def flee(w, n, now):
         n.shelter = None
         return False
     g = min(gs, key=lambda g: math.hypot(g['x'] - nx, g['y'] - ny))
+    if jumps and math.hypot(g['x'] - nx, g['y'] - ny) <= 180 and WD.CIT.pvp_portal_lock(w.map_id, g['target'], n.pvp_hit, now):
+        return False                                     # a war map's portal is shut while it is under PvP fire (pvp_portal_lock): cornered, it fights back
     if not jumps:
         _go_to(w, n, g['x'] + random.uniform(-200, 200), g['y'] + random.uniform(-200, 200), now)    # simple: no zone protects it here
         return True
@@ -1550,6 +1658,19 @@ def flee(w, n, now):
         b.en_route = [g['target']]
     portala(w, n, now, urgent=True)
     return True
+
+
+def emp_notice(w, n, now):
+    """The bot's EMP dropped the pilot's lock (active_items.emp: the bot cannot be selected again for daze_sec): the client's own lines,
+    "Targeting device compromised by enemy EMP burst!" now and "Targeting device back online" when the lock is over. Player report
+    2026-12-19 "боты не кликабельны": in the Spaceball crowd about half of the pilot's clicks on bots were refused by this lock (in-process
+    crowd test: 33 of 69 selections) and nothing said why: the click just did nothing."""
+    if w.hero_dead:
+        return
+    w.send([legacy('0|A|STM|msg_own_targeting_harmed_through_EMP')])
+    left = n.__dict__.get('emp_lock', now) - now
+    if left > 0:
+        w.later(left, lambda: None if w.hero_dead else w.send([legacy('0|A|STM|msg_own_targeting_recovered')]))
 
 
 def sheltering(w, n, now, d):
@@ -1595,7 +1716,7 @@ def portala(w, n, now, urgent=False):
         from . import extras as EX
         cpu = EX.jump(b, route[-1])
         y = MGR.ACTIVE
-        if cpu and y is not None and EX.use(b, cpu):
+        if cpu and y is not None and not WD.CIT.pvp_portal_lock(w.map_id, None, n.pvp_hit, now) and EX.use(b, cpu):
             target = route[-1]
             w.send(remove(w, n))
 
@@ -1631,6 +1752,10 @@ def portala(w, n, now, urgent=False):
         n.target = None
         return
     if now < n.portal_time:
+        return
+    lock = WD.CIT.pvp_portal_lock(w.map_id, g['target'], n.pvp_hit, now)
+    if lock:
+        n.portal_time = now + lock                        # a war map under PvP fire (user request 2026-12-19): waits at the portal until the lock ends
         return
     y = MGR.ACTIVE
     if y is None:
@@ -1734,6 +1859,7 @@ def go_logout(w, n, now):
     n.target = None
     nx, ny = n.mover.pos(now)
     s = w.station
+    g = None
     if s and s.get('type') == b.company:
         hx, hy = s['posX'], s['posY']
     else:
@@ -1745,8 +1871,8 @@ def go_logout(w, n, now):
             a, r = random.uniform(0, 2 * math.pi), random.uniform(20, 140)
             p = n.approach_points['exit'] = (hx + math.cos(a) * r, hy + math.sin(a) * r)
         _route(w, n, p[0], p[1], now)
-    else:
-        b.logout_ready = True
+    elif not (g or {}).get('target') or not WD.CIT.pvp_portal_lock(w.map_id, g['target'], n.pvp_hit, now):
+        b.logout_ready = True                          # leaving through a war map's portal waits for the PvP portal lock (2026-12-19)
 
 
 ESCORT_RANGE = 1600

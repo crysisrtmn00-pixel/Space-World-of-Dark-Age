@@ -1,6 +1,6 @@
 """Item upgrades and Disassembly (roadmap stage 6; data data/client_items.json <- tools/il2cpp/client_data.py).
 
-The client's own data: 17 upgrade classes (upgrade_upgrade-class0 ... class10, drone, cbs) and 8 Disassembly classes; each class's
+The client's own data: 18 upgrade classes (upgrade_upgrade-class0 ... class10, drone, cbs; class2-erebus since 1.1.120) and 8 Disassembly classes; each class's
 items and the time and cost of each level (ABR, credits/uridium, at some levels Diametrion, Indoctrine Oil/Accelerator). The item's
 "upgradable" property gives the bonus per level (LF-3 damage 0.5%, SG3N-B02 shield 1%, Iris's shield 1% and damage 0.4% ...).
 The level starts at 0 in the protocol (the client shows 1; all items in the save have upgradeLevel 0); at most the class's level count (16 or

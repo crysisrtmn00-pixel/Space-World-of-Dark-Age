@@ -458,7 +458,7 @@ function btRosterTable(roster) {
     if (k === 'level') return h('b', { class: 'bt-lv' }, n);
     if (k === 'rank') return btRank(n || 1, 22);
     if (k === 'ship') return h('div', { class: 'bt-ship' }, shipImage(b.ship, 30, f.toLowerCase()), h('span', null, n));
-    if (k === 'map') return n || h('span', { class: 'dim' }, '—');
+    if (k === 'map') return n ? h('span', { title: n }, b.map_short || n) : h('span', { class: 'dim' }, '—');      // short ("GG ε"), the full name on hover
     if (k === 'target') return [b.target ? h('span', { class: 'bt-activity' }, T(BT_TARGET[b.target] || b.target)) : h('span', { class: 'dim' }, '—'), btAgentTrace(b)];
     if (BT_CURRENCY[k]) return h('span', { class: 'bt-resource' }, art('source_' + BT_CURRENCY[k], 'bt-resource-icon'), fmtN(n));
     return n ? fmtN(n) : h('span', { class: 'dim' }, '0');
@@ -563,14 +563,57 @@ function btClanLogo(k) {
 // The clans as the game's clan window (user request 2026-11-23): the clan list on top (yours first), on the left the game's menu
 // (Information, Players, Management, Messages, Diplomacy, Company, Battle Station), on the right that section with gold headings,
 // light-blue table headings and the Overview / Log tabs. Read only: the bots run their clans themselves (bots.py clans).
-const CW_MENU = [['info', N('Information')], ['members', N('Players')], ['management', N('Management')], ['messages', N('Messages')],
+const CW_MENU = [['info', N('Information')], ['members', N('Players')], ['management', N('Management')], ['bonus', N('Bonus')], ['event', N('Event')], ['messages', N('Messages')],
   ['diplomacy', N('Diplomacy')], ['company', N('Faction')], ['station', N('Battle Station')]];
 const CW_RIGHT = { hiremember: N('Accept members'), firemember: N('Dismiss members'), editranks: N('Edit ranks'), news: N('Write news'),
   roundmail: N('Circular mail'), tax: N('Set the tax'), payout: N('Pay out from the treasury'), diplo_start: N('Start diplomacy'),
   diplo_end: N('End diplomacy'), diplo_war: N('Declare war'), battle_station_replace_module: N('Replace station modules'),
   battle_station_deflector: N('Station deflector'), battle_station_build: N('Build stations') };
 const CW_DIPLO = { 0: [N('Peace'), ''], 1: [N('Alliance'), 'cw-ally'], 2: [N('Non-aggression pact'), 'cw-pact'], 3: [N('War'), 'cw-war'] };
-const CW_MONEY = { payout: N('Payout'), cbs: N('Battle station'), tax: N('Tax'), deposit: N('Deposit'), war: N('War') };
+const CW_MONEY = { payout: N('Payout'), cbs: N('Battle station'), tax: N('Tax'), deposit: N('Deposit'), war: N('War'), bonus: N('Clan bonus'),
+  event: N('Clan event'), donation: N('Donation') };
+// the clan bonus and the clan events (server clan_bonus.py, 2026-12-19: the original clan pages in Space World)
+const CW_BONUS = { shield: N('Shield'), xp: N('Experience'), honor: N('Honor'), hp: N('Hull') };
+const CW_EVENT = { demaner: N('Demaner Escort'), pirate: N('Pirate Raid') };
+// a portal run of a clan event (user rules 2026-12-19: full strength, the portal on the company's X-1 next to the home base, 5 lives that keep
+// the run going, up to 50 clan members inside, the reward to every clan member): its state, lives, members inside and bots
+const CW_END = { done: N('completed'), left: N('the pilot left the event map'), died: N('no lives left'), lives: N('no lives left'), time: N('time ran out') };
+const CW_BOT = { in: N('fighting'), left: N('has left'), died: N('was destroyed'), offline: N('went offline') };
+function cwRun(cb, key, e) {
+  if (!e.portal) return '—';
+  const out = [], num = (f, d) => e[f] ?? cb[f] ?? d;
+  const mmss = s => { s = Math.max(0, Math.floor(s || 0)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+  const pmap = e.portal_map || e.portal_at || 'X-1', livesMax = e.lives_max ?? 5, maxIn = e.max_inside ?? 50;
+  if (e.active && e.phase === 'ready') out.push(T('Portal open on {0} ({1})', pmap, e.owner || e.by || '—'));
+  else if (e.active && e.phase === 'running') {
+    if (key === 'pirate') {
+      const waves = num('waves', 4);
+      out.push((e.wave || 0) < waves ? T('Running: wave {0}/{1}', (e.wave || 0) + 1, waves) : T('Running: the Stingers'));
+    } else out.push(T('Running: {0}/{1} freighters, {2}', e.killed || 0, num('freighters', 3), mmss(e.left)));
+    out.push(T('{0} enemies', e.remaining || 0) + ' · ' + T('Portal on {0}', pmap));
+  }
+  if (e.active) out.push(T('Lives: {0}/{1}', e.lives ?? livesMax, livesMax) + ' · ' + T('Inside: {0}/{1}', e.inside || 0, maxIn));
+  const all = e.joined || [], bots = all.slice(0, 12).map(j => j.name + ' (' + j.level + ', ' + (CW_BOT[j.state] ? T(CW_BOT[j.state]) : j.state) + ')');
+  if (all.length > 12) bots.push(T('and {0} more', all.length - 12));
+  if (bots.length) out.push(T('Bots:') + ' ' + bots.join(', '));
+  return out.length ? h('div', null, out.map(x => h('div', null, x))) : '—';
+}
+// an event's reward rows (clan_rewards.names: name, amount, chance): paid to every clan member
+function cwRewards(e) {
+  const rows = e.rewards || [];
+  if (!rows.length) return '—';
+  return h('div', null, rows.map(r => h('div', null, (r.name || r.id || '—') + ': ' + fmtN(r.amount) +
+    (r.chance != null && r.chance < 1 ? ' (' + T('{0}% chance', +(r.chance * 100).toFixed(r.chance < 0.01 ? 2 : 0)) + ')' : ''))));
+}
+// a treasury log reason: clan bonus ("xp 3%") and clan event ("pirate") lines in the panel's language
+function cwReason(x) {
+  const r = x.reason || '';
+  if (!r) return '—';
+  const m = /^(shield|xp|honor|hp) (.*)$/.exec(r);
+  if (x.type === 'bonus' && m) return T(CW_BONUS[m[1]]) + ' +' + m[2];
+  if (x.type === 'event' && CW_EVENT[r]) return T(CW_EVENT[r]);
+  return r;
+}
 const CW_COMPANY = { 1: ['mmo', 'MMO'], 2: ['eic', 'EIC'], 3: ['vru', 'VRU'] };
 const CW_LOG = { BUILD_START: N('Construction started'), BUILD_FINISHED: N('Station built'), DEFLECTOR_ON: N('Deflector on'), DEFLECTOR_OFF: N('Deflector off'),
   EMERGENCY_REPAIR: N('Emergency repair'), MODULE_REPLACED: N('Module replaced'), MODULE_REMOVED: N('Module removed'), DESTROYED: N('Station destroyed') };
@@ -668,7 +711,7 @@ function cwSection(k, render) {
     return [bar(T('Players'), box), cwHead(T('Clan members')),
       cwTable([{ name: T('Pilot') }, { name: T('Clan rank') }, { name: T('Level'), num: true }, { name: T('Points'), num: true }, { name: T('Honor'), num: true },
         { name: T('Experience'), num: true }, { name: T('Map') }, { name: T('Joined') }],
-        k.members.map(x => [who(x), x.leader ? T('Leader') : x.rank || T('Member'), x.level ?? '—', fmtN(x.points), fmtN(x.honor), fmtN(x.ep), x.map || '—', cwDay(x.joined)]),
+        k.members.map(x => [who(x), x.leader ? T('Leader') : x.rank || T('Member'), x.level ?? '—', fmtN(x.points), fmtN(x.honor), fmtN(x.ep), x.map ? h('span', { title: x.map_full || x.map }, x.map) : '—', cwDay(x.joined)]),
         T('The clan has no members.'))];
   }
   if (CW.section === 'management') {
@@ -680,8 +723,22 @@ function cwSection(k, render) {
         r.rights.length ? r.rights.map(x => CW_RIGHT[x] ? T(CW_RIGHT[x]) : x).join(', ') : T('No rights')])], ''),
       cwHead(T('Treasury')), cwRows([[T('Treasury:'), fmtN(k.treasury) + ' C.'], [T('Tax:'), k.tax + '%'], [T('Income today:'), fmtN(k.income) + ' C.'], ...bud]),
       cwHead(T('Treasury log')), cwTable([{ name: T('Date') }, { name: T('From') }, { name: T('To') }, { name: T('Credits'), num: true }, { name: T('Type') }, { name: T('Reason') }],
-        k.treasury_log.map(x => [cwDate(x.date), x.from || '—', x.to || '—', fmtN(x.credits), CW_MONEY[x.type] ? T(CW_MONEY[x.type]) : x.type || '—', x.reason || '—']),
+        k.treasury_log.map(x => [cwDate(x.date), x.from || '—', x.to || '—', fmtN(x.credits), CW_MONEY[x.type] ? T(CW_MONEY[x.type]) : x.type || '—', cwReason(x)]),
         T('No entries yet.'))];
+  }
+  if (CW.section === 'bonus' || CW.section === 'event') {
+    const cb = k.clan_bonus, title = T(CW.section === 'bonus' ? 'Clan bonus' : 'Clan event');
+    if (!cb) return [bar(title), cwEmpty(T('No entries yet.'))];
+    const pts = cwRows([[T('Clan upgrade points:'), fmtN(cb.upgrade_points)], [T('Clan uridium:'), fmtN(k.treasury_uri) + ' U.']]);
+    if (CW.section === 'bonus') return [bar(title), pts, cwHead(title),
+      cwTable([{ name: T('Bonus') }, { name: T('Level'), num: true }, { name: T('Price') + ' (' + T('Uridium') + ')', num: true }, { name: T('Price') + ' (' + T('Points') + ')', num: true }],
+        cb.bonus.map(b => [T(CW_BONUS[b.kind] || b.kind), b.level + '%', b.level < b.max ? fmtN(b.uri) : '—', b.level < b.max ? fmtN(b.points) : '—']), '')];
+    return [bar(title), pts, cwHead(title),
+      cwTable([{ name: T('Event') }, { name: T('Price') + ' (' + T('Uridium') + ')', num: true }, { name: T('Price') + ' (' + T('Points') + ')', num: true }, { name: T('Status') },
+        { name: T('Portal / Run') }, { name: T('Reward for every clan member') }],
+        Object.entries(cb.events || {}).map(([key, e]) => [T(CW_EVENT[key] || key) + (e.portal ? '' : ' (' + e.map + ')'), fmtN(e.uri), fmtN(e.points),
+          e.active ? T('Active') : e.done ? cwEpoch(e.done) + ' · ' + (e.ok ? T('completed') : T('ended')) + (e.end && e.end !== 'done' && CW_END[e.end] ? ': ' + T(CW_END[e.end]) : '') : '—',
+          cwRun(cb, key, e), cwRewards(e)]), '')];
   }
   if (CW.section === 'messages') {
     const [t, box] = tabs('messages', [['news', T('News')], ['mail', T('Mail')]]);

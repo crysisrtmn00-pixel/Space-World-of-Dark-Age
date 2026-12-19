@@ -422,6 +422,9 @@ def tax_uri(p, uridium):
                     s.update(fields)
             if p.d.get('clan') and p.d['clan'].get('id') == k['id']:
                 p.d['clan'].update(fields)
+            if tax:                                     # the members' uridium to the clan: clan upgrade points like a donation (clan_bonus)
+                import clan_bonus as KB
+                KB.from_uridium(k, tax, p)
         return tax
 
 
@@ -552,8 +555,9 @@ def refund_fee(p):
     return back
 
 
-def stations(k, p):
-    """The clan's built Clan Battle Stations (cbs.py; in single player the player's clan's) -> ['Name (map)', …]."""
+def stations(k, p, lang=None):
+    """The clan's built Clan Battle Stations (cbs.py; in single player the player's clan's) -> ['Name (map)', …]; lang: the map names'
+    language (the client's)."""
     import cbs as CBS
     import map_links as H
     h = CBS.shared()
@@ -564,7 +568,7 @@ def stations(k, p):
         if a.get('state') != 'built' or a.get('owner') == 'rival' or (h is not None and a.get('clan') != k['id']):
             continue
         ast = CBS.ASTEROIDS.get(int(aid)) or {}
-        out.append('%s (%s)' % (ast.get('name', aid), H.label(ast.get('map', 0))))
+        out.append('%s (%s)' % (ast.get('name', aid), H.label(ast.get('map', 0), lang=lang)))
     return out
 
 
@@ -668,7 +672,7 @@ class Clan:
                     continue
                 row = mod('CompanyHierarchyRankingModule', clanId=c['id'], rank=len(lists[f]) + 1, clanName=c['name'],
                           leaderName=(c['members'].get(c['leader']) or {}).get('name', ''),
-                          cbsNamesAndLocations=', '.join(stations(c, self.p)), rankingPoints=pts)
+                          cbsNamesAndLocations=', '.join(stations(c, self.p, getattr(self.m, 'lang', None))), rankingPoints=pts)
                 lists[f].append(row)
                 if k is not None and c is k:
                     own = row
@@ -689,7 +693,8 @@ class Clan:
                        clanTag=k['tag'], clanDesc=k['description'], company=k['company'], insertDate=k['founded'], ranking=pts)
 
     def member_cmd(self, u):
-        from map_links import label as map_name
+        from map_links import gg_label as map_name                         # a column of the client's clan window: "GG ε", "GG Cold Wave (E)",
+        # never translated (2026-12-19 user: "Для клана не меняй на рус")
         return mod('ClanMemberInfoCommand', faction=int(u.get('company', 0)), mapName=map_name(int(u.get('map', 1))),
                    name=u.get('name', ''), maxPayout=min(UNLIMITED, payout_limit(u)), insertDate=u.get('joined', ''), ep=int(u.get('ep', 0)),
                    userId=int(u.get('uid', 0)), ranksId=int(u.get('rank', 0)), rank=int(u.get('rank_no', 1)))
@@ -1452,6 +1457,8 @@ class Clan:
             if amount > int(k.get('treasury_uri') or 0):     # two authorized members at once
                 return False, 'oo_clan_no_uridium', {'%AMOUNT%': '{:,}'.format(int(k.get('treasury_uri') or 0))}, []
             k['treasury_uri'] = int(k.get('treasury_uri') or 0) - amount
+            import clan_bonus as KB
+            KB.from_payout(k, amount, self.p)                         # the clan upgrade points this uridium gave go with it
             k.setdefault('treasury_log_uri', []).insert(0, log)      # not in the client's log (it shows every entry as credits)
             del k['treasury_log_uri'][200:]
             if a != self.me and s is None:

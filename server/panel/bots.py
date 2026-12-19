@@ -444,7 +444,9 @@ def bot_detail(pid, no):
     from bot import edit as ED
     d = read(pid)
     t, c = live(pid)
-    return ED.appearance(c.get(int(no)), _roster_row(d, no), map_names=map_names(d.get('world')))     # the world's map names (no OO_WORLD here)
+    import lang as LG
+    return ED.appearance(c.get(int(no)), _roster_row(d, no), map_names=map_names(d.get('world')),     # the world's map names (no OO_WORLD here)
+                         lang=LG.current())
 
 
 def bot_personality(pid, no, value):
@@ -740,7 +742,9 @@ def clans(pid, profile=None):
     d = _read_file(os.path.join(os.path.dirname(state_path(pid)), 'clans.json')) or {}
     most = SET.read(PTH.settings_path()).get('clan_max_members', SET.DEFAULTS['clan_max_members'])     # the active save's "Clan members"
     pack = read(pid)
-    return CV.summarize(d.get('clans') or {}, {x['name'].lower() for x in pack['roster']}, profile, most, map_names=map_names(pack.get('world')))
+    import lang as LG
+    return CV.summarize(d.get('clans') or {}, {x['name'].lower() for x in pack['roster']}, profile, most, map_names=map_names(pack.get('world')),
+                        lang=LG.current())
 
 
 def map_names(world):
@@ -760,6 +764,8 @@ def detail(pid):
     t, c = live(pid)
     rows = []
     own = map_names(d.get('world'))
+    import lang as LG
+    lg = LG.current()                         # the maps' names in the panel's language ("Холод (Л)" for "Breach (E)"; 2026-12-19)
     for x in d['roster']:
         s = c.get(x['no'], {})
         e = s.get('gear') or {}
@@ -767,7 +773,8 @@ def detail(pid):
                      'habit': x['personality'].get('habit'), 'lang': x['personality'].get('lang'),
                      'name_lang': x['personality'].get('name_lang') or x['personality'].get('lang'),
                      'traits': x['personality']['traits'], 'level': s.get('level', 1), 'ship': e.get('ship', 'ship_phoenix'),
-                     'map': s.get('map'), 'map_name': H.label(s['map'], own) if s.get('map') else '', 'clan': s.get('clan'), 'target': s.get('target'), 'stats': s.get('stats') or {},
+                     'map': s.get('map'), 'map_name': H.label(s['map'], own, lg) if s.get('map') else '',
+                     'map_short': H.short_label(s['map'], own, lg) if s.get('map') else '', 'clan': s.get('clan'), 'target': s.get('target'), 'stats': s.get('stats') or {},
                      'credits': s.get('credits', 0), 'uridium': s.get('uridium', 0), 'honor': s.get('honor', 0),
                      'ep': s.get('ep', 0), 'rank': s.get('rank') or 1, 'special': bool(x.get('special')),
                      'gate': {g: v.get('best') for g, v in (s.get('gate_times') or {}).items()},

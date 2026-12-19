@@ -20,9 +20,11 @@ from . import game_settings as GS
 from .chat_engine import ChatEngine
 from .goals import quest as QU
 from .goals import shopping as SHOP
+from . import clan_event as CEV
 
 ABSTRACT_SEC = 5.0
 PVP_SEC = 10.0
+WAR_P = 0.05                    # pvp_tick on a war map (4-X) above Rarely: a bot's chance per tick to go for an enemy bot (x the setting)
 SIGNUP_SEC = 60.0
 LOGIN_RETRY_SEC = 60.0
 VERSION = 1
@@ -367,6 +369,10 @@ class Manager(ChatEngine):
                 self.pvp_tick(now)
             except Exception:
                 self.log_error('pvp')
+        try:
+            CEV.tick(self, now)                      # clan event portals: bots join a clan mate's event map (at most every 5 s)
+        except Exception:
+            self.log_error('clan_event')
         for name, fn in (('society', lambda: self._society_tick(now)),
                        ('chat', lambda: self.chat_tick(now)), ('llm', lambda: self.llm.tick(now) if self.llm else None)):
             give_way()
@@ -417,7 +423,7 @@ class Manager(ChatEngine):
 
     def bot_tick(self, b, now):
         self.now = now
-        on_run = b.target is not None and b.target.name in ('gate', 'mod') and not b.plan.get('finished')
+        on_run = b.target is not None and b.target.name in ('gate', 'mod', 'clan_event') and not b.plan.get('finished')
         if now >= b.session_end and PL.nonstop(b):
             b.session_end = now + b.r.uniform(1800, 5400)      # the player's Auto Mode runs (or 24 h set in the panel): on around the clock
         if now >= b.session_end and not b.en_route and b.dead_until <= now and not on_run:   # does not leave before a gate/mode run is finished
@@ -436,10 +442,20 @@ class Manager(ChatEngine):
             return
         if b.__dict__.get('_trip'):
             SHOP.trip_step(b)                            # a shopping trip goes on one item a tick (goals/shopping.buy)
-        if now >= b.next_decision:
+        lock = 0.0
+        if now >= b.next_decision and b.body is not None and b.body.alive and b.body.pvp_hit:
+            import combat_items as CIT
+            lock = CIT.pvp_portal_lock(b.game_map, None, b.body.pvp_hit, now)
+        if lock:
+            # a ship under PvP fire on a war map (4-X) takes no new goal until the portal lock ends: a gate / mode / match run starts with
+            # abstract_sim.jump_to, which takes the bot off the map at once, past the lock (live check 2026-12-19: shot on 4-1, gone into
+            # The Breach 7 s later)
+            b.next_decision = now + lock
+        elif now >= b.next_decision:
             B.decision(b, self, now)
             b.next_decision = now + B.next_decision_interval(b)
-            if b.game_map not in K.MAPS and (b.target is None or b.target.name not in ('gate', 'mod', 'pvp_match') or b.plan.get('finished')):
+            if b.game_map not in K.MAPS and (b.target is None or b.target.name not in ('gate', 'mod', 'pvp_match', 'clan_event')
+                                              or b.plan.get('finished')):
                 S.jump_to(b, K.ev(b.company), self, now)   # left on a gate/mode map with no run there (a match never released it): to base
         dt = now - b.last_abstract
         if dt >= ABSTRACT_SEC:
@@ -617,15 +633,19 @@ class Manager(ChatEngine):
             for b in live:
                 companies.setdefault(b.company, []).append(b)
             mult, dare = S.bot_pvp()                     # Game Setting 'Bots fight each other' (x1 and 0 at Rarely: as before)
+            # a war map (4-1 to 4-5) above Rarely: every bot there looks for enemy bots before aliens and dares as a hunting one does (user
+            # request 2026-12-19 "приоритет это вражеские боты потом мобы"; the concrete side: ship.enemy_bot_first), at WAR_P per tick
+            # (x the setting: at Often about as many fights per bot-hour as the concrete bots there have)
+            war = mult > 1.0 and str(K.H.name(m)).startswith('4-')
             for a in live:
                 if a.dead_until > now:
                     continue
-                hunt = a.target is not None and a.target.name == 'pvp'
+                hunt = war or a.target is not None and a.target.name == 'pvp'
                 enemy_count = len(live) - len(companies[a.company])     # a count instead of building an enemy list for each bot (O(n^2) in big packs)
                 if not enemy_count:
                     continue
                 # on X-1/X-2, attacking another company on its own company's map is allowed; encounter probability
-                p = (0.12 if hunt else 0.006 * a.o('aggression')) * min(1.0, enemy_count / 3.0)
+                p = (WAR_P if war else 0.12 if hunt else 0.006 * a.o('aggression')) * min(1.0, enemy_count / 3.0)
                 if a.r.random() >= min(0.9, p * mult):
                     continue
                 f = a.r.choice([f for f in companies if f != a.company])

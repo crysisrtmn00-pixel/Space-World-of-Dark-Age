@@ -874,7 +874,9 @@ class Gates:
         tot = self.p.gain(ep=ep, honor=honor, credits=credits, uridium=uri, reason='galaxy_gate_done')
         msgs = rm(tot, ep=ep, honor=honor, credits=credits, uridium=uri) + ev_msgs
         pet = getattr(self.m, 'pet', None) if self.m else None
-        msgs += (pet.gain_xp(ep) or []) if pet and not dispatch else []      # forum 127074: the P.E.T. also earns 5% of the gate EP
+        # forum 127074: the P.E.T. also earns 5% of the gate EP. A token completion (auto: the GG window's "Close now", the panel) has no
+        # played run: the P.E.T. earns it (the gate EP and the wave aliens' EP in extra) even when it is not launched (user report 2026-12-19)
+        msgs += (pet.gain_xp(ep, docked=auto) or []) if pet and not dispatch else []
         q = lambda v: SET.amount('mode_reward', int(round(v * multiplier)), 'gate')      # panel: gate/mode reward multiplier; Dispatch Day x1.5
         grants = {k: q(v * (1 if k == 'ammunition_laser_ucb-100' else x2)) for k, v in R['ammunition'].items() if k.startswith('ammunition_')}
         # the World Editor's "Ammo and item reward" offers every item (resources, equipment, currencies, the euro jackpot): give() pays
@@ -1120,7 +1122,9 @@ class Gates:
         for it): a 'min_level' in the gate's data (the worlds made before keep Hermes' 23 in their patch) is not read."""
         g, G = GATES[key], self.gate(key)
         price, sale = self.energy_price()
-        return {'key': key, 'uid': g['uid'], 'name': g['name'], 'picture': g.get('picture', g.get('portal')),
+        # the picture: the gate's portal design (Hermes: the client's red portal 303, as in space; user request 2026-12-19). The 'picture'
+        # field (the original portal 79 until then) is kept in the worlds' patches and is not read
+        return {'key': key, 'uid': g['uid'], 'name': g['name'], 'picture': g.get('portal'),
                 'parts': len(G['parts']), 'next_parts': len(G.get('next', [])),
                 'part_total': g['part'], 'built': self.built(key), 'ready': bool(G['ready']), 'lives': G['hp'] if G['ready'] else -1,
                 'life_price': self.life_price(key), 'lives_bought': G.get('lives_bought', 0), 'max_lives_bought': len(K['life_prices']),

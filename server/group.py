@@ -228,6 +228,11 @@ def _add(exit, uid, *msgs):
     exit.setdefault(uid, []).extend(msgs)
 
 
+def reader_lang(k):
+    """A player's client language (community.Person -> its session's shop.lang, set at login) or None (English names)."""
+    return getattr(getattr(getattr(k, 'session', None), 'shop', None), 'lang', None)
+
+
 # ------------------------------------------------------------ requests
 def handle(k, name, f, now=None):
     """The requesting player (community.Person) -> the reply that goes to them; those that go to others are sent directly."""
@@ -489,13 +494,17 @@ def update(now=None):
                     continue
                 g.state[u] = dict(old, **{v['_']: v for v in diff})
                 msgs = [('GroupMemberUpdateCommand', {'playerId': u, 'updates': diff})]
+                jump = None
                 for v in diff:
                     if v['_'] == 'MemberLoggedOutModule' and old:
                         msgs.append(stm('msg_grp_member_logs_out' if v['loggedOut'] else 'msg_grp_member_back', name=k.name))
                     elif v['_'] == 'LocationModule' and old.get('LocationModule') and old['LocationModule']['mapId'] != v['mapId']:
-                        msgs.append(stm('msg_grp_jump', name=k.name, map=H.label(v['mapId'])))
+                        jump = v['mapId']
                 for x in g.members:
-                    _add(exit, x, *[m for m in msgs if x != u or m[0] == 'GroupMemberUpdateCommand'])
+                    out = [m for m in msgs if x != u or m[0] == 'GroupMemberUpdateCommand']
+                    if jump is not None and x != u:     # the map in each reader's language (map_links.label lang, 2026-12-19)
+                        out.append(stm('msg_grp_jump', name=k.name, map=H.label(jump, lang=reader_lang(people.get(x)))))
+                    _add(exit, x, *out)
     distribute(exit)
 
 

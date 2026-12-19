@@ -28,6 +28,18 @@ opening the player makes right after another one shows the settings the previous
   - The client builds the lists on the right only from units and boxes it knows (GetNPCIDList, GetBoxList; once a second): those within
     view range. Listing the whole map required reporting all of them; the version that reported them while the window was open and the
     autopilot was running (4878be2a) was removed: the game froze badly when the menu opened (user, 2026-10-18).
+
+Every ammo kind on the Preparation tab (2026-12-19, user with a screenshot of the tab: "добавь все боеприпасы в омега"): the client's tab
+holds a fixed row of 4 laser ammo kinds (LCB-10, MCB-25, MCB-50, SAB-50) and 6 rockets (R-310, ECO-10, HSTRM-01, PLT-2026, PLT-2021,
+PLT-3030). The client itself is generic over that row (1.1.120): each kind is a Toggle named by its lootId under the tab's laser / rocket
+panel; UIAssistantSystem.UpdatePreparation ticks a toggle when the settings' Lasers / Rockets list holds its name, ApplySetting (SAVE)
+writes the ticked names back, and the autopilot buys the SELECTED ammo of the item bar when its list holds it (HangUpAI.HandleAutoBuy:
+lasers under 1,000 -> 10,000, rockets and launcher rockets under 100 -> 500, a plain ShopItemBuyRequest 'ammunition' the shop sells
+like any other purchase). So the server tells the plugin (OmegaAmmo.cs) which kinds the shop sells now, in a LegacyModule line
+AMMO_TAG + {"l": [laser ammo], "r": [rockets, launcher rockets]} right before each answered AutopilotInfoCommand (sold_ammo: the
+shop's ammunition tab as the client gets it, so World Editor products and event ammo come and go with the shop; only kinds with an
+item bar entry, as the autopilot can only buy the bar's selected ammo); the plugin adds a toggle for every kind the row lacks. The
+choice is saved with the other settings (the client's JSON, Lasers / Rockets) as before.
 """
 import json, os, time
 
@@ -39,6 +51,8 @@ NPC_LIST, BOX_LIST = 'NPCSelectedList', 'CollectSelectedList'     # AssistantDat
 LIMIT = 8000               # upper limit of the JSON sent: the autopilot settings are re-decoded from PlayerPrefs on every read
                            # (HangUpAI.get_Data); the real settings in a save are ~0.7 KB
 REPEAT_SEC = 1.0           # an AutopilotInfoRequest this soon after the last answered one gets no answer (the window loop; see above)
+AMMO_TAG = '0|OO|OMEGA|'   # the Preparation tab's ammo for the plugin (ammo_msgs; OmegaAmmo.cs); the client itself knows no OO
+AMMO_KINDS = (('l', ('ammunition_laser_',)), ('r', ('ammunition_rocket_', 'ammunition_rocketlauncher_')))     # the tab's two panels
 
 
 def _maps(v):
@@ -63,6 +77,7 @@ class Autopilot:
         self.p, self.log = profile, log
         self.laser_range = lambda: D['laser_range']      # bound per session: the world's laser range
         self.maps = lambda: (None, {})                    # bound per session: (current map, map -> names of the aliens that appear there)
+        self.shop = None                                  # bound per session (new_systems): the shop whose ammunition tab the Preparation tab lists
         with profile.lock:
             self.d = profile.d.setdefault('autopilot', {'setting': '', 'state': STOP, 'start': 0})
             self.d['state'] = STOP                        # new session: the client reports STOP on login
@@ -139,6 +154,26 @@ class Autopilot:
             size += cost
         return json.dumps(base, separators=(',', ':'))
 
+    def sold_ammo(self):
+        """The Preparation tab's kinds: {'l': laser ammo, 'r': rockets and launcher rockets} the shop's ammunition tab sells now, in its
+        order (Shop.shop_list: World Editor products and prices, products off sale and event ammo outside its event left out), only those
+        with an item bar entry (the autopilot buys the bar's selected ammo; every sold kind has one in the template)."""
+        t = self.shop.shop_list('ammunition') if self.shop is not None else None
+        rows = [it.get('lootId') or '' for it in ((t[1] or {}).get('itemList') or [])] if t else []
+        bar = {m for m in getattr(self.p, 'menu_status_cache', None) or {} if m.startswith('ammunition_')}
+        return {key: list(dict.fromkeys(r for r in rows if r.startswith(pre) and (not bar or r in bar))) for key, pre in AMMO_KINDS}
+
+    def ammo_msgs(self):
+        """The line with the sold kinds for the plugin (empty if the shop cannot say: the tab keeps the client's own row)."""
+        try:
+            kinds = self.sold_ammo()
+        except Exception as e:                            # never keeps the settings from the client
+            self.log('   autopilot: the ammo list for the Preparation tab failed: %r' % e)
+            return []
+        if not any(kinds.values()):
+            return []
+        return [('LegacyModule', {'message': AMMO_TAG + json.dumps(kinds, separators=(',', ':'))})]
+
     def info_cmd(self):
         # in single player everyone is Premium (it is sold for real money, no uridium equivalent): the recorded account's premium was false,
         # F12 said "You need to purchase the Premium Pack" (live test H72). A rule; the profile field is not consulted or written
@@ -164,7 +199,7 @@ class Autopilot:
                     self.repeats = 0
                 return []
             self.answered = now
-            return [self.info_cmd()]
+            return self.ammo_msgs() + [self.info_cmd()]          # the ammo line first: the plugin has the kinds when the settings arrive
         if name == 'AutopilotInfoSaveRequest':
             text = f.get('autopilotInfos') or ''
             try:

@@ -1021,7 +1021,8 @@ async function weShop(area, b) {
     fill(grid, ...l.map(it => { const d = it.world || {}, closed = d.on_sale === false, changed = !it.setting && d.price != null;
       // a product priced by a Game Setting (the Monthly Deluxe Pack, euro: shop.DELUXE_PACKAGE): the active save's value, the world's price does not apply
       const price = it.setting ? (it.setting_price = (r.setting_prices || {})[it.setting] ?? 10) : changed ? d.price : it.price, cur = it.setting ? 'E' : changed ? d.currency : it.currency;
-      return h('button', { type: 'button', class: 'shop-card we-shop-card' + (closed ? ' off' : '') + (it.world ? ' changed' : ''), onclick: () => editProduct(it, render, r.categories[f.multiplier]) },
+      return h('button', { type: 'button', class: 'shop-card we-shop-card' + (closed ? ' off' : '') + (it.world ? ' changed' : ''),
+        onclick: () => editProduct(it, render, r.categories[f.multiplier], { prices: r.setting_prices || (r.setting_prices = {}), limits: r.setting_limits }) },
         gameIcon(it.lootId, 64, null, 'cart'), h('div', { class: 'shop-name', title: it.lootId }, itemName(it.lootId)),
         h('div', { class: 'shop-price ' + weCurClass(cur) }, closed ? T('Not for sale') : priceText(price, cur)),
         it.added ? h('div', { class: 'small', style: { color: 'var(--amber)' } }, T('Added in this world'))
@@ -1088,31 +1089,67 @@ function addProduct(r, current, CAT) {
   });
 }
 
-function editProduct(it, refresh, products) {
+// sp (the shop section's setting_prices / setting_limits): a product priced by a Game Setting (the Monthly Deluxe Pack in euro,
+// shop.DELUXE_PACKAGE; user request 2026-12-19 "нельзя редактировать цену, исправь") types its price into that setting itself
+// (/api/settings: the same value as Game Settings > Economy, so the shop, the game's VIP window and the panel show one price; the running
+// game reads it within a second). Whole euro from the setting's min (0: free) to its typed limit; anything else is refused, nothing saved.
+// An older panel process sends no limits: the setting's own bounds (the server clamps anyway).
+function editProduct(it, refresh, products, sp) {
   const d = Object.assign({}, it.world || {}), fixed = it.fixed;
   let price = d.price ?? it.price, currency = d.currency || it.currency, on_sale = d.on_sale !== false, template = d.template || '';
+  const lim = it.setting ? Object.assign({ min: 0, max: 100000, default: 10 }, ((sp || {}).limits || {})[it.setting]) : null;
+  const priceBox = it.setting ? h('input', { class: 'input num', type: 'number', min: lim.min, max: lim.max, step: 1, value: it.setting_price ?? lim.default,
+    style: { width: '110px' }, 'aria-label': T('Price'), onkeydown: e => { if (e.key === 'Enter') save(); } }) : null;
+  const stepPrice = k => { const n = Math.round(Number(priceBox.value) || 0) + k; priceBox.value = Math.max(lim.min, Math.min(lim.max, n)); };
+  const putSetting = n => { it.setting_price = n; if (sp && sp.prices) sp.prices[it.setting] = n; };
   const save = async () => {
+    if (it.setting) {
+      const raw = String(priceBox.value).trim(), n = Number(raw);
+      if (!raw || !Number.isInteger(n) || n < lim.min || n > lim.max) {
+        toast(T('Type a whole number of euro from {0} to {1}.', fmtN(lim.min), fmtN(lim.max)), 'err'); priceBox.focus(); return;
+      }
+      if (n !== (it.setting_price ?? lim.default)) {
+        if (!await act(() => api('/api/settings', { values: { [it.setting]: n } }), T('Saved.'))) return;
+        putSetting(n); refresh();
+      }
+    }
+    // a setting's product: the world only keeps "on sale"; unchanged, the world is not written (an old world price of it, ignored by the
+    // game, stays until Reset to standard; it used to be undone here with a "Reset to standard." toast right after the price was saved)
+    if (it.setting && on_sale === (d.on_sale !== false)) { m.close(); return; }
     const value = {}; if (!fixed && (price !== it.price || currency !== it.currency)) { value.price = price; value.currency = currency; } if (!on_sale) value.on_sale = false;
     if (it.added) Object.assign(value, { price, currency, category: d.category }, template ? { template } : {});   // an added product keeps its tab
     const empty = !Object.keys(value).length;
     const r = empty ? await weRevert('shop', jp('products', it.lootId)) : await wePatch('shop', jp('products', it.lootId), value, { ms: 0 });
     if (r) { it.world = empty ? null : value; if (it.added) { it.price = price; it.currency = currency; } refresh(); m.close(); }
   };
+  // Reset to standard: the world's change (off sale) and, for a setting's product, the setting's default price
+  const resetPrice = it.setting && (it.setting_price ?? lim.default) !== lim.default;
+  const reset = async () => {
+    if (resetPrice) {
+      if (!await act(() => api('/api/settings/reset', { keys: [it.setting] }), it.world ? null : T('Reset to standard.'))) return;
+      putSetting(lim.default);
+    }
+    if (it.world && !await weRevert('shop', jp('products', it.lootId))) { refresh(); return; }
+    it.world = null; refresh(); m.close();
+  };
   const seg = h('div', { class: 'seg' }, WE_CURRENCY.map(([k, name]) => h('button', { class: currency === k ? 'on info' : '', disabled: fixed,
     onclick: e => { currency = k; seg.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === e.currentTarget)); seg.querySelectorAll('button').forEach(x => x.classList.toggle('info', x === e.currentTarget)); } }, T(name))));
   const m = modal({ title: itemName(it.lootId), sub: it.lootId, body: h('div', { class: 'stack', style: { gap: '14px' } },
     h('div', { class: 'row', style: { gap: '14px' } }, gameIcon(it.lootId, 72, null, 'cart'), h('div', { class: 'small muted' }, it.added
-      ? T('Added in this world: not in the game\'s own shop.') : it.setting ? T('Price') + ': ' + fmtN(it.setting_price ?? 10) + ' €'
+      ? T('Added in this world: not in the game\'s own shop.') : it.setting ? T('Standard price: {0}', fmtN(lim.default) + ' €')
       : T('Standard price: {0}', fmtN(it.price) + (it.currency === 'C' ? ' C.' : it.currency === 'E' ? ' €' : ' U.')))),
-    it.setting ? h('div', { class: 'alert info' }, icon('info'), h('div', null, T('The price of the Monthly Deluxe Pack is set in Game Settings > Economy (Monthly Deluxe price), in euro of the bonus-box jackpot, the same in every world; here you can only remove it from sale.')))
+    it.setting ? h('div', { class: 'alert info' }, icon('info'), h('div', null, T('The price is the Game Setting "Monthly Deluxe price" (Game Settings > Economy), in euro of the bonus-box jackpot: changing it here changes it there too. It is the same in every world and applies in the running game at once. 0: free.')))
       : fixed ? h('div', { class: 'alert info' }, icon('info'), h('div', null, T("This product's price is calculated by its own rule (drone count, P.E.T. level); you can only remove it from sale."))) : null,
-    it.setting ? null : h('div', { class: 'we-field-row' }, h('label', null, T('Price')), weNumber(price, v => { price = v; }, { min: 0, max: WE_BIG, step: currency === 'C' ? 1000 : 10, width: 150 }), seg),
+    it.setting ? h('div', { class: 'we-field-row' }, h('label', null, T('Price')),
+      h('div', { class: 'we-number' }, h('button', { type: 'button', onclick: () => stepPrice(-1), tabindex: -1 }, icon('minus')), priceBox,
+        h('button', { type: 'button', onclick: () => stepPrice(1), tabindex: -1 }, icon('plus'))), h('span', null, '€'))
+      : h('div', { class: 'we-field-row' }, h('label', null, T('Price')), weNumber(price, v => { price = v; }, { min: 0, max: WE_BIG, step: currency === 'C' ? 1000 : 10, width: 150 }), seg),
     h('div', { class: 'we-field-row' }, h('label', null, T('For sale')), h('label', { class: 'switch' }, h('input', { type: 'checkbox', checked: on_sale, onchange: e => { on_sale = e.target.checked; } }), h('span')),
       h('span', { class: 'small muted' }, T("If off, it doesn't appear in the shop and can't be bought."))),
     it.added && products ? h('div', { class: 'we-field-row wrap' }, h('label', null, T('Template')),
       weTemplateSelect(products, it.lootId, template, v => { template = v; }), h('span', { class: 'small muted' }, T('The shop draws it like this product.'))) : null),
     foot: [it.added ? btn(T('Remove from the shop'), async () => { if (await weRevert('shop', jp('products', it.lootId))) { m.close(); weRenderSection(); } }, 'ghost danger', 'trash')
-      : it.world ? btn(T('Reset to standard'), async () => { if (await weRevert('shop', jp('products', it.lootId))) { it.world = null; refresh(); m.close(); } }, 'ghost', 'undo') : null,
+      : it.world || resetPrice ? btn(T('Reset to standard'), reset, 'ghost', 'undo') : null,
       h('span', { class: 'spacer' }), btn(T('Cancel'), () => m.close(), 'ghost'), btn(T('Save'), save, 'primary', 'check')] });
 }
 
@@ -1471,7 +1508,7 @@ function eventGateDetail(g, f, items) {
 
 // ================================================================== EVENTS
 const EVENT_FILTER = [['map', N('Map events')], ['yearly', N('Yearly')], ['weekly', N('Weekly')], ['spaceball', N('Spaceball')], ['hitac', N('H.I.T.A.C.')],
-  ['fanshop', N('Spaceball Fanshop')], ['changed', N('Modified')]];
+  ['fanshop', N('Spaceball Fanshop')], ['clan', N('Clan events')], ['changed', N('Modified')]];
 const EVENT_STATUS = [['calendar', N('By calendar'), 'info'], ['on', N('Always on'), 'ok'], ['off', N('Off'), 'err']];
 const today = (day = 0) => new Date(Date.now() + day * 86400000).toISOString().slice(0, 10);
 
@@ -1483,6 +1520,7 @@ async function weEvents(area, b) {
   const render = () => {
     if (f.filter_by === 'hitac' || f.filter_by === 'fanshop') return weDDEvents(r, f, entries, detail, render);      // H.I.T.A.C. / Fanshop events
     if (f.filter_by === 'spaceball') return weSpaceball(r, f, entries, detail, render);                        // company bonus, goal boxes
+    if (f.filter_by === 'clan') return weClanEvents(r, f, entries, detail, render);                            // the clan event portals' rewards
     const s = f.q.trim().toLowerCase();
     const l = r.events.filter(e => (f.filter_by === 'changed' ? e.changed : e.type === f.filter_by) && (!s || e.name.toLowerCase().includes(s)));
     fill(entries, ...l.map(e => h('button', { type: 'button', class: 'de-npc' + (f.selected === e.key ? ' on' : '') + (e.changed ? ' changed' : ''),
@@ -1516,6 +1554,17 @@ function eventDetail(e, r, f) {
       const todayStr = today();
       const lines = e.periods.map((d, i) => [d, i]).filter(([d]) => f.history || d[0].length === 5 || d[1] >= todayStr);
       fill(box, ...lines.map(([d, i]) => {
+        // a holiday-relative row ('thanksgiving_day-3', 'easter+2', 'chinese_new_year-1') or a dated row with an hour ('2026-06-26 19:00')
+        // cannot go into a date box: it showed two empty boxes (Spaceball's Thanksgiving period looked broken and was replaced by a
+        // single dated week, so the event never came back). Shown as text, kept as it is on save, it can only be deleted.
+        if (![d[0], d[1]].every(x => /^\d\d-\d\d$/.test(x)) && ![d[0], d[1]].every(x => /^\d{4}-\d\d-\d\d$/.test(x))) {
+          const rel = /^[a-z_]+[+-]\d+$/.test(d[0]);
+          const HOLIDAYS = { easter: T('Easter'), thanksgiving_day: T('Thanksgiving'), chinese_new_year: T('Chinese New Year') };
+          const show = x => { const m = /^([a-z_]+)([+-])(\d+)$/.exec(x); return m ? `${HOLIDAYS[m[1]] || m[1]} ${m[2] === '-' ? '−' : '+'}${m[3]}` : x; };
+          return h('div', { class: 'we-period' }, h('span', { class: 'input we-date', style: { width: 'auto', whiteSpace: 'nowrap' }, title: rel ? T('Moves with the holiday every year.') : null }, show(d[0])),
+            h('span', { class: 'muted' }, '–'), h('span', { class: 'input we-date', style: { width: 'auto', whiteSpace: 'nowrap' } }, show(d[1])), rel ? badge(T('Every year'), 'info') : null,
+            h('span', { class: 'spacer' }), btn('', () => { e.periods.splice(i, 1); save(); renderPeriods(); }, 'sm ghost icon', 'x', { title: T('Delete period') }));
+        }
         const yearly = d[0].length === 5;
         const entry = (j) => h('input', { class: 'input we-date', type: yearly ? 'text' : 'date', value: d[j], placeholder: yearly ? T('MM-DD') : null,
           onchange: ev => {        // an emptied or malformed date snaps back (an empty end hid the row while every later save of the event failed)
@@ -1693,6 +1742,56 @@ function ddRules(d, hitac, items) {
     for (const route of hitac ? ['/hitac_boxes', '/owned_ship_uridium'] : ['/spaceball_coins', '/spaceball_box']) await weRevert('dd_events.json', route);
     weRenderSection(); }, 'sm ghost', 'undo'));
   return h('div', { class: 'stack', style: { gap: '12px' } }, out);
+}
+
+// The clan event portals' rewards (user request 2026-12-19: "в панели возможность редактирования наград для порта событий";
+// server/clan_rewards.py, worlds.clan_events / _clean_clan_rewards): per event the rows {id, amount, chance 0..1} EVERY member of the clan
+// gets once when a run is completed. Ids: an item, a currency (currency_credits / _uridium / _experience / _honour, currency_euro = the
+// bonus-box euro in whole euros) or ship_random (a Pirate Raid ship the pilot does not own yet). The game reads the world on every payment.
+const CE_NAME = { demaner: N('Demaner Escort'), pirate: N('Pirate Raid') };
+const CE_EURO = 'currency_euro', CE_SHIP = 'ship_random';
+const ceLoot = id => id === CE_EURO ? WE_JACKPOT : id;                       // the picker / picture id of a row
+const ceName = id => id === CE_SHIP ? T('A ship you do not own yet (Vanquisher, Sovereign or Peacemaker)') : id === CE_EURO ? itemName(WE_JACKPOT)
+  : GG_NAME[id] ? ggName(id) : itemName(id);
+const ceAlien = e => (DE.alien || []).find(u => u.tip === e.alien) || e;      // the event's alien (its picture found like the Aliens list's)
+const ceIcon = (id, size) => id === CE_SHIP ? gameIcon('ship_g-vanquisher', size, null, 'gift') : ggIcon(ceLoot(id), size);
+
+function weClanEvents(r, f, entries, detail, render) {
+  const c = r.clan;
+  if (!c) { fill(entries); fill(detail, h('div', { class: 'empty muted' }, T('Restart the panel to edit this.'))); return; }   // an older panel process
+  if (!c.events.some(e => e.key === f.selected)) f.selected = c.events[0].key;
+  fill(entries, ...c.events.map(e => h('button', { type: 'button', class: 'de-npc' + (f.selected === e.key ? ' on' : '') + (e.changed ? ' changed' : ''),
+    onclick: () => { f.selected = e.key; render(); } }, npcIcon(ceAlien(e), 34),
+    h('div', { class: 'we-npc-name' }, h('b', null, T(CE_NAME[e.key])), h('div', { class: 'small muted' }, T('{0} rewards', e.rewards.length))))));
+  fill(detail, ceDetail(c, c.events.find(e => e.key === f.selected)));
+}
+
+function ceDetail(c, e) {
+  const save = () => { e.changed = JSON.stringify(e.rewards) !== JSON.stringify(e.standard);
+    return wePatch('clan_events', e.route, e.rewards.map(x => ({ id: x.id, amount: x.amount, chance: x.chance }))); };
+  const items = [WE_JACKPOT, ...c.items.filter(l => l !== CE_EURO)];
+  const row = (x, i) => h('div', { class: 'we-box-row' + (JSON.stringify(e.standard[i]) !== JSON.stringify(x) ? ' changed' : '') }, ceIcon(x.id, 32),
+    h('div', { class: 'we-box-body' }, h('span', { class: 'we-box-name' }, ceName(x.id)),
+      h('div', { class: 'we-box-controls' },
+        h('span', { class: 'small muted' }, T('Chance')), h('input', { class: 'input num we-weight', type: 'number', min: 0, max: 100, step: 'any',
+          value: +(x.chance * 100).toFixed(2), onchange: ev => { x.chance = Math.max(0, Math.min(100, +ev.target.value || 0)) / 100; ev.target.value = +(x.chance * 100).toFixed(2); save(); } }),
+        h('span', { class: 'we-percent' }, '%'),
+        x.id === CE_SHIP ? h('span', { class: 'small muted' }, T('1 ship')) : [h('span', { class: 'small muted' }, T('Amount')),
+          weNumber(x.amount, v => { x.amount = Math.max(1, v); save(); }, { min: 1, max: c.amount_max, width: 120 }),
+          x.id === CE_EURO ? h('span', { class: 'small', style: { color: 'var(--ok)' } }, '€') : null])),
+    btn('', async () => { e.rewards.splice(i, 1); await save(); weRenderSection(); }, 'sm ghost icon', 'x', { title: T('Remove reward') }));
+  return h('div', { class: 'stack', style: { gap: '12px' } },
+    h('div', { class: 'we-detail-head' }, npcIcon(ceAlien(e), 56), h('div', null, h('div', { class: 'de-h3' }, T(CE_NAME[e.key])),
+      h('div', { class: 'small muted' }, T('Clan event portal: the reward every member of the clan gets once when the event is completed (the pilot and all clan bots, also those who did not take part).')))),
+    h('div', { class: 'stack', style: { gap: '6px' } }, e.rewards.map(row),
+      !e.rewards.length ? h('div', { class: 'small dim' }, T('No reward: completing the event pays only the aliens\' own rewards.')) : null,
+      e.rewards.length < c.max_rows ? h('button', { type: 'button', class: 'we-reward-add', onclick: async () => {
+        let l = await pickReward(T('Add reward'), items); if (!l) return;
+        if (l === WE_JACKPOT) l = CE_EURO;
+        e.rewards.push({ id: l, amount: l === CE_SHIP || l === CE_EURO ? 1 : weStartCount(l), chance: 1 }); await save(); weRenderSection(); } },
+        icon('plus'), T('Add reward')) : null),
+    h('p', { class: 'small muted', style: { margin: 0 } }, T('Each row is paid on its own with its chance. The euro is counted in whole euros. A running game uses the change at once.')),
+    e.changed ? btn(T('Reset to standard'), async () => { if (await weRevert('clan_events', e.route)) weRenderSection(); }, 'sm ghost', 'undo') : null);
 }
 
 // Spaceball (spaceball.py, extra_events.json "spaceball"; user request 2026-11-24: "редактирование спейсбола по типу бонуса для корп после
@@ -2047,6 +2146,10 @@ async function weEconomy(area, b) {
   const thresholds = h('div', { class: 'we-level-grid wide' }, es.slice(1).map((n, i) => h('label', { class: 'we-wave-value' + (n !== r.thresholds_default[i + 1] ? ' changed' : '') },
     h('span', { class: 'ellipsis', style: { width: '150px' } }, r.ranks[i + 1] || i + 2),
     weNumber(n, v => { es[i + 1] = v; wePatch('ranks.json', jp('thresholds'), es); }, { min: 1, max: 1e12, step: 100, width: 110 }))));
+  // a yardstick for the thresholds (user report 2026-12-19): the active save's pilot, their rank points and the rank these thresholds give
+  const pp = r.pilot, rankAt = n => es.reduce((k, t, i) => n >= t ? i : k, 0);
+  const pilotLine = pp ? h('p', { class: 'desc' }, T('{0}: {1} rank points ({2}), by these thresholds {3}.', pp.name, fmtN(pp.points), pp.day,
+    r.ranks[rankAt(pp.points)] || rankAt(pp.points) + 1)) : null;
   const back = (file, route, name) => btn(T('Reset to standard'), async () => { if (await weRevert(file, route)) weRenderSection(); }, 'sm ghost', 'undo', { title: name });
   // pilot points (skill tree): skills.json log_disk = the log disks each next point costs; its length is the most points there are
   const ld = (r.log_disk || []).slice(), ldStd = r.log_disk_default || [];      // an older panel process sends none: no card
@@ -2081,9 +2184,42 @@ async function weEconomy(area, b) {
     h('div', { class: 'card' }, h('div', { class: 'row between wrap' }, h('h2', null, icon('shield'), T('Rank point formula')), back('ranks.json', jp('formula'))),
       h('p', { class: 'desc' }, T('Rank points are summed with these coefficients; negative coefficients lower the points.')), formula),
     h('div', { class: 'card' }, h('div', { class: 'row between wrap' }, h('h2', null, icon('shield'), T('Rank thresholds')), back('ranks.json', jp('thresholds'))),
-      h('p', { class: 'desc' }, T('Minimum rank points required for each rank (in single-player, the rank is awarded by these thresholds).')), thresholds),
+      h('p', { class: 'desc' }, T('Minimum rank points required for each rank. The rank in the game never goes above the one these thresholds give (bots too); with bots the place in the company can keep it lower (Game Settings: Level Based Rank Threshold).')),
+      pilotLine, thresholds),
     ldCard,
+    weVipCard(r, f),
     h('div', { class: 'alert info' }, icon('info'), h('div', null, T("The rewards of the daily login calendar are shown from the game's own file, so they can't be changed here (a changed reward would still look the old way in the calendar).")))));
+}
+
+// VIP pack of the month (Monthly Deluxe; user request 2026-12-19, "возможность редактирование наград"): the reward of each of its days
+// (tickets.json /monthly_deluxe_days, worlds.py economy / clean_up; the server's daily_rewards.DELUXE_WORLD). Without the world's list
+// the game renews the list every month (shown: this month's); the world's list is the same every month. The calendar's gold days are
+// every 7th (the client draws them by the day). The running game gets a change at once (game_data.LIVE)
+function weVipCard(r, f) {
+  if (!r.vip_default) return null;                        // an older panel process sends none
+  const own = Array.isArray(r.vip) && r.vip.length === r.vip_days;
+  const rows = (own ? r.vip : r.vip_default).map(x => x.slice());
+  const std = r.vip_default;
+  const save = () => wePatch('tickets.json', jp('monthly_deluxe_days'), rows, { after: () => { if (!own) weRenderSection(); } });
+  const pick = async i => {
+    const l = await pickItem(T('Reward of day {0}', i + 1), r.vip_items); if (!l) return;
+    rows[i] = [l, rows[i][0] === l ? rows[i][1] : weStartCount(l)];
+    await save(); weRenderSection();
+  };
+  const changed = i => JSON.stringify(rows[i]) !== JSON.stringify(std[i]);
+  const day = (x, i) => h('div', { class: 'we-reward-chip we-vip-day' + ((i + 1) % 7 === 0 ? ' gold' : '') + (own && changed(i) ? ' changed' : '') },
+    h('button', { type: 'button', class: 'we-vip-pick', title: T('Change the item'), onclick: () => pick(i) }, gameIcon(x[0], 36, null, 'gift')),
+    h('div', { class: 'we-reward-chip-name' },
+      h('div', { class: 'small' }, h('b', null, T('Day {0}', i + 1)), ' · ', h('span', { class: 'ellipsis', title: x[0] }, itemName(x[0]))),
+      weNumber(x[1], v => { rows[i][1] = Math.max(1, v); save(); }, { min: 1, max: r.vip_amount_max, step: 1, width: 100 }),
+      own && changed(i) ? weStd(std[i], rows[i], () => { rows[i] = std[i].slice(); save().then(() => weRenderSection()); },
+        s => itemName(s[0]) + ' x' + fmtN(s[1])) : null));
+  return h('div', { class: 'card' },
+    h('div', { class: 'row between wrap' }, h('h2', null, icon('gift'), T('VIP pack of the month')),
+      h('div', { class: 'row', style: { gap: '6px' } }, badge(own ? T('Own list') : T('Renewed every month'), own ? 'orange' : 'info'),
+        own ? btn(T('Reset to standard'), async () => { if (await weRevert('tickets.json', jp('monthly_deluxe_days'))) weRenderSection(); }, 'sm ghost', 'undo') : null)),
+    h('p', { class: 'desc' }, T('The reward of each day of the VIP pack of the month calendar ({0} days; the gold days are every 7th). Click a picture to choose another item. Without changes the game renews the list every month (this month\'s is shown); a changed list is the same every month. The game window shows it and pays it as set; a running game gets it at once.', r.vip_days)),
+    h('div', { class: 'we-rewards' }, rows.map(day)));
 }
 
 // ================================================================== WEAPONS (laser ammo and rocket damage, rocket cooldown)

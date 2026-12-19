@@ -160,5 +160,15 @@ def cloak(bot):
 
 
 def pvp_factor(bot):
-    """Contribution of Insta-Shield and Smart Bomb to power in PvP."""
-    return 1.0 + 0.12 * var(bot, ISH) + 0.1 * var(bot, SMB)
+    """Contribution of Insta-Shield and Smart Bomb to power in an abstract PvP encounter (abstract_sim.encounter): a CPU counts only if one
+    use is paid like the player's, 10 ACM-01 + 100 Xenomit from its stock (active_items.cost), and that use is spent (like
+    technology.pvp_factor). It used to count for owning the CPU, nothing paid (player report 2026-12-19)."""
+    if not bot.permission.get('extras', True):
+        return 1.0
+    k = 1.0
+    for cpu, key, gain in ((ISH, 'insta_shield', 0.12), (SMB, 'smart_bomb', 0.1)):
+        if var(bot, cpu):
+            from . import active_items as AC
+            if AC.cost(bot, AC.CIT[key]):
+                k += gain
+    return k

@@ -179,8 +179,8 @@ static class MapLooks
                 // (2026-12-13, crash review) the strings go in through the GC's write barrier (GcSafe.cs): the generated setters store
                 // without it, so an incremental collection could free a new name / resource key and leave the patterns (kept for the
                 // whole game, read on every map build) holding dead strings
-                string key = p.GetMapResKey(), oldName = p.Name, oldResKey = p.ResKey;
-                GcSafe.SetField(p, nameof(MapsConfigPattern.Name), kv.Value.Name);
+                string key = p.GetMapResKey(), oldName = p.Name, oldResKey = p.ResKey, shown = Shown(kv.Value.Name);
+                GcSafe.SetField(p, nameof(MapsConfigPattern.Name), shown);
                 if (p.GetMapResKey() != key)
                 {
                     GcSafe.SetField(p, nameof(MapsConfigPattern.ResKey), key);
@@ -191,17 +191,21 @@ static class MapLooks
                     }
                 }
                 Log.LogInfo($"özel harita {kv.Key}: ad {oldName} -> {p.Name}, kaynak {key} -> {p.GetMapResKey()} (ResKey {oldResKey} -> {p.ResKey})");
-                GcSafe.SetField(p, nameof(MapsConfigPattern.GroupSystemToolTip), kv.Value.Name);
+                GcSafe.SetField(p, nameof(MapsConfigPattern.GroupSystemToolTip), shown);
                 if (!string.IsNullOrEmpty(p.GroupSystemName))
-                    GcSafe.SetField(p, nameof(MapsConfigPattern.GroupSystemName), kv.Value.Name);
+                    GcSafe.SetField(p, nameof(MapsConfigPattern.GroupSystemName), shown);
             }
     }
 
     static void MapName(int mapId, ref string __result)
     {
         if (looks.TryGetValue(mapId, out var l))
-            __result = l.Name;
+            __result = Shown(l.Name);
     }
+
+    // a custom map's name in the client's language when the plugin's texts have it ("Hermes Gate" on map 56 -> "Врата «Гермес»", user
+    // 2026-12-19: the Hermes Gate's names in the client's language); other names as the world writes them
+    internal static string Shown(string name) => name == "Hermes Gate" ? Lang.L(name, "Врата «Гермес»") : name;
 
     // ---- L4: the background picture. The map being opened is recorded by MapViewComponentSystem.Init / LoadMap (once per map; the per-frame
     // LateUpdate is not reachable by Harmony: the native code calls it directly), the swap runs from the Watcher component (MapLooksWatcher)

@@ -122,8 +122,9 @@ def resupply(bot):
     for r, currency, threshold in ((LAUNCHER_ROCKETS[1], 'uridium', 20000), (LAUNCHER_ROCKETS[0], 'credits', 2000000)):
         fi = K.price(r)
         if fi and bot.k[currency] > threshold * (1 + t):
-            n = int(min(200, bot.k[currency] * 0.1 // fi[1]))
-            if n > 0 and bot.pay(fi[0], n * fi[1]):
+            each = fi[1] * bot.game_settings.multiplier('shop_price', currency)     # the player's shop price (Game Settings: shop prices)
+            n = int(min(200, bot.k[currency] * 0.1 // max(each, 1e-9)))
+            if n > 0 and bot.pay(fi[0], n * each):
                 s[r] = s.get(r, 0) + n
                 return {r: n}
     return {}

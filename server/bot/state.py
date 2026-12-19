@@ -143,6 +143,9 @@ class Bot:
         d = self._base_value()
         LT = sys.modules.get('bot.loot') or _loot()        # a function-level import at every value() was importlib's Python code
         dmg, hp, shd = LT.booster_share(self, 'DAMAGE'), LT.booster_share(self, 'HITPOINTS'), LT.booster_share(self, 'SHIELD')
+        if self.k.get('clan'):                              # + the clan bonus (clan_bonus.py): hull and shield
+            KB = sys.modules.get('clan_bonus') or _clan_bonus()
+            hp, shd = hp + KB.bot_share(self, 'hp'), shd + KB.bot_share(self, 'shield')
         if dmg or hp or shd:
             d = dict(d, dps=d['dps'] * (1 + dmg), hp=d['hp'] * (1 + hp), shield=d['shield'] * (1 + shd),
                      ehp=d['ehp'] * (1 + 0.5 * hp + 0.5 * shd))
@@ -182,6 +185,8 @@ class Bot:
         k['ep'] += full['ep']
         if full['credits'] > 0 and full['ep'] > 0 and k.get('clan'):
             self._clan_income = self.__dict__.get('_clan_income', 0) + full['credits']   # alien/quest gain: clan tax (society)
+        if full['ep'] > 0 and k.get('clan'):
+            self._clan_ep = self.__dict__.get('_clan_ep', 0) + full['ep']      # the clan's upgrade points (clan_bonus.bot_tick)
         k['credits'] = max(0, k['credits'] + full['credits'])
         k['uridium'] = max(0, k['uridium'] + full['uridium'])
         k['honor'] += full['honor']
@@ -198,7 +203,9 @@ class Bot:
     def reward(self, source, speed=1.0, **earnings):
         """The game's reward (source: npc, quest, box or None): multiplied by the package's speed, the game-settings profile and the EP/honor boosters."""
         from . import loot as LT
-        bst = {'ep': 1 + LT.booster_share(self, 'EXPERIENCE_POINTS'), 'honor': 1 + LT.booster_share(self, 'HONOUR_POINTS')}
+        KB = sys.modules.get('clan_bonus') or _clan_bonus()       # + the clan bonus (clan_bonus.py)
+        bst = {'ep': 1 + LT.booster_share(self, 'EXPERIENCE_POINTS') + KB.bot_share(self, 'xp'),
+               'honor': 1 + LT.booster_share(self, 'HONOUR_POINTS') + KB.bot_share(self, 'honor')}
         return self.earn(**{k: v * speed * self.game_settings.multiplier(k, source) * bst.get(k, 1.0) for k, v in earnings.items()})
 
     def pay(self, currency, amount):
@@ -343,3 +350,9 @@ def _loot():
     """bot.loot (value() needs it; it is imported here on first use as before)."""
     from . import loot as LT
     return LT
+
+
+def _clan_bonus():
+    """clan_bonus (the clan bonus of value() and reward(); imported on first use)."""
+    import clan_bonus as KB
+    return KB

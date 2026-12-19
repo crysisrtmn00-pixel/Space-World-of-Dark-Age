@@ -548,6 +548,27 @@ def generator_texts(slot):
     return out
 
 
+# Laser ammo whose rule the server changed while the client's own texts still describe the old one (user request 2026-12-19, IDB-125:
+# "оставь только x15 урон без возрастания"; its texts said x1 rising to x6, back to x1 after 3 s, and the world's x15 put in place of
+# every x1 garbled them into "x15, возрастает до x6. Сбрасывается до x15"): their description is ours, with the world's multiplier
+FLAT_AMMO = ('ammunition_laser_idb-125',)
+
+
+def flat_ammo_texts(slot):
+    """-> {lootId: description} of FLAT_AMMO with the save world's multiplier (items.json laser_ammo, World Editor > Weapons) in the panel's
+    language: the plugin shows it in the game in place of the client's tooltip line and description (item_texts.json), the panel in its
+    tooltip."""
+    did = world_id(slot, False) if slot else None
+    ammo = (WLD.world_data(did, 'items.json') if did and did != WLD.STANDARD and WLD.var(did) else WLD.raw('items.json'))['laser_ammo']
+    out = {}
+    for loot in FLAT_AMMO:
+        a = ammo.get(loot)
+        if a:
+            out[loot] = _('Laser damage x%s on every shot, from the first one. It does not build up and does not reset.',
+                          '%g' % a.get('multiplier', 1))
+    return out
+
+
 # Items the 1.1.119 client knows but has no name or description for (user report 2026-11-27 "нету картинки и описаний": the shop showed a
 # blank title and text; the Extra Gold Pass also lacks a picture, MissingIcons.cs gives it the Gold Pass's): {lootId: (name, description)}
 MISSING_ITEM_TEXTS = {
@@ -624,6 +645,7 @@ def write_item_texts(folder, slot):
         m['name:' + loot], m[loot] = name, text
         if kind:
             m['short:' + loot] = kind       # the shop's line under the name, the client's own "Shield generator" (AmmoNames _short)
+    m.update(flat_ammo_texts(slot))     # IDB-125: flat xN, the client's texts describe the old x1 .. x6 ramp (tooltip line and description)
     # the Upgrade tab's hit points line (plugin UpgradeHpBuff.cs, buff type HITPOINTS): its tooltip, a client text it has none of
     m['key:crafting_hitpoints_buff_tooltip'] = _('Ship hit points bonus')
     m[JACKPOT_NAME_KEY] = _('Euro jackpot (cents)')      # a quest's or a ticket's euro reward: its amount is in cents
@@ -685,6 +707,13 @@ def item_info_world():
         out[loot] = dict(out.get(loot) or {}, desc=text)
     except Exception as e:
         log('item tooltip: the GG token text could not be built: %r' % e)
+    try:
+        flat = flat_ammo_texts(slot)
+    except Exception as e:
+        log('item tooltip: the flat ammo texts could not be built: %r' % e)
+        flat = {}
+    for loot, text in flat.items():                   # IDB-125: flat xN in place of the client's ramp text (and its garbled x15 subs)
+        out[loot] = dict(out.get(loot) or {}, desc=text)
     for loot, a in names.items():
         row = dict(out.get(loot) or {})
         key, fmt = ('laser_multiplier', 'x') if loot.startswith('ammunition_laser_') else ('damage', 'n')
@@ -2161,6 +2190,25 @@ def slot_arg(q):
     return sid
 
 
+def pilot_rank_points(did):
+    """The World Editor's rank thresholds card: the active save's pilot and their rank points (the daily record the game writes at login,
+    ranks.daily_rank), when that save plays this world; None otherwise. A yardstick for the thresholds (user report 2026-12-19: General
+    on the ship with 83,686 points while the thresholds asked 4,200,000)."""
+    try:
+        slot = SAV.active()
+        w = SAV.meta(slot).get('world') if slot else None
+        if not slot or (w if w and WLD.var(w) else WLD.STANDARD) != did:    # as worlds_status: a save without a (known) world plays standard
+            return None
+        with open(SAV.profile(slot), encoding='utf8') as fh:
+            d = json.load(fh)
+    except (OSError, ValueError, SaveError):
+        return None
+    st, pl = d.get('rank') or {}, d.get('pilot') or {}
+    if 'points' not in st:
+        return None
+    return {'name': pl.get('userName') or '?', 'points': int(st.get('points') or 0), 'day': st.get('day') or ''}
+
+
 def worlds_status():
     users = world_users()
     return {'entries': WLD.entries(users), 'covers': WLD.COVERS, 'server_running': MANAGER.running(),
@@ -2196,10 +2244,13 @@ def world_get(path, q):
         if section == 'quests':
             return {'quests': WLD.quests(did)}
         if section == 'shop':
-            # setting_prices: the products priced by a Game Setting (the Monthly Deluxe Pack in euro, shop.DELUXE_PACKAGE): the active save's value
-            gs = game_settings()
+            # setting_prices: the products priced by a Game Setting (the Monthly Deluxe Pack in euro, shop.DELUXE_PACKAGE): the active save's value;
+            # setting_limits: that setting's bounds (the number box's min .. typed limit) and default: the product card types the price into the
+            # same setting (/api/settings; user request 2026-12-19 "нельзя редактировать цену, исправь"), so shop, game window and panel agree
+            gs, keys = game_settings(), ('monthly_deluxe_price',)
             return {'categories': WLD.shop(did), 'visual': bool(game_image('dizin.json')), 'sellable': WLD.sellable_items(),
-                    'setting_prices': {k: gs.get(k, SET.DEFAULTS[k]) for k in ('monthly_deluxe_price',)}}
+                    'setting_prices': {k: gs.get(k, SET.DEFAULTS[k]) for k in keys},
+                    'setting_limits': {k: {'min': SET.BY_KEY[k]['min'], 'max': SET.BY_KEY[k]['cap'], 'default': SET.DEFAULTS[k]} for k in keys}}
         if section == 'auction':
             return WLD.auction(did)
         if section == 'boxes':
@@ -2207,7 +2258,7 @@ def world_get(path, q):
         if section == 'gates':
             return {'gates': WLD.gates(did), 'items': WLD.deliverable_items()}
         if section == 'economy':
-            return WLD.economy(did)
+            return dict(WLD.economy(did), pilot=pilot_rank_points(did))
         if section == 'weapons':
             return WLD.weapons(did)
         if section == 'ships':
@@ -2220,7 +2271,7 @@ def world_get(path, q):
             return WLD.designs(did)
         if section == 'events':
             return {'events': WLD.events(did), 'classes': WLD.MAP_CLASSES, 'dd': WLD.dd_events(did), 'items': WLD.dd_items(),
-                    'spaceball': WLD.spaceball(did)}
+                    'spaceball': WLD.spaceball(did), 'clan': WLD.clan_events(did)}       # clan: the clan event portals' rewards
         if section == 'reactors':                     # the reactors (reactors.json)
             return WLD.reactors(did)
         if section == 'upgrades':                     # item upgrades to 30 levels (upgrade_levels.json)
@@ -2392,7 +2443,7 @@ def bot_get(path, q):
 def bot_detail(pid, no):
     if is_pack_running(pid):
         try:
-            return dict(game_channel('/bot/detail', {'no': no}), catalog=BT.edit_catalog(), live=True)
+            return dict(game_channel('/bot/detail', {'no': no, 'lang': D.current()}), catalog=BT.edit_catalog(), live=True)
         except Error:
             # game is open but the channel did not respond: last record, cannot be edited (the game rewrites the file)
             return dict(BT.bot_detail(pid, no), catalog=BT.edit_catalog(), live=False, read_only=True)
@@ -2405,7 +2456,7 @@ def bot_post(path, b):
         if not isinstance(value, dict) or not value:
             raise Error(_('No changes.'))
         if is_pack_running(pid):
-            r = game_channel('/bot/edit', {'no': no, 'changes': value})
+            r = game_channel('/bot/edit', {'no': no, 'changes': value, 'lang': D.current()})
             if r.get('error'):
                 from bot import edit as ED
                 raise Error(BT.edit_error(ED.EditError(r['error'], r.get('area', ''))))
@@ -2737,7 +2788,9 @@ def h_post(path, b):
             f = settings_file()                       # once: the active save may change between the read and the write
             vals = SET.read(f)
             for k, v in (b.get('values') or {}).items():
-                if k in SET.BY_KEY:
+                # a value clean() cannot take (text or NaN for a number) keeps the saved one: it used to drop the key, i.e. silently
+                # set the default (the World Editor's VIP pack price card writes here too, 2026-12-19)
+                if k in SET.BY_KEY and k in SET.clean({k: v}):
                     vals[k] = v
             SET.write(f, vals)
         write_legacy_upgrade()
