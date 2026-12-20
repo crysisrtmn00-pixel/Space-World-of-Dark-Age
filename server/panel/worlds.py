@@ -1209,10 +1209,15 @@ def aliens(did):
     base = raw('npc.json')['types']
     import alien as U
     used_in = {}
+    # the map names once: map_name() reads and patches the world's custom_maps.json on every call, and called for each of the
+    # ~670 spawn groups it made this section take 20-45 s to open (2026-12-20)
+    H = _server()
+    custom_names = H.custom_layout(custom_data(did))[0]
+    names = {mid: custom_names.get(int(mid)) or H.NAMES.get(int(mid)) or str(mid) for mid in npc['maps']}
     for mid, m in npc['maps'].items():
         for g in m.get('npc', []) + m.get('scheduled', []):          # zamanli: timed Black Light strays
-            if map_name(mid, did) not in used_in.get(g['tip'], []):
-                used_in.setdefault(g['tip'], []).append(map_name(mid, did))
+            if names[mid] not in used_in.get(g['tip'], []):
+                used_in.setdefault(g['tip'], []).append(names[mid])
     order = list(used_in)                 # those spawned on death and those summoned (Blighted Gygerthrall, Lordakium spore) on their ancestor's maps
     for tip in order:
         for sub in _kinds(U.of(npc['types'].get(tip, {}))):
@@ -1238,9 +1243,28 @@ def custom_data(did=STANDARD):
     return world_data(did, 'custom_maps.json')
 
 
+_MAP_NAMES = {}                  # did -> ((mtime, size) of the world file, {map id: name}): map_name's table, rebuilt when the world file changes
+
+
+def _map_names(did):
+    """The custom maps' names of the world (custom_layout of its custom_maps.json). Cached per world file version: building it reads and
+    patches the whole world, ~25 ms, and the Maps / Aliens sections asked for it hundreds of times (2026-12-20: 20-45 s to open)."""
+    try:
+        st = os.stat(_route(did))
+        key = (st.st_mtime_ns, st.st_size)
+    except OSError:
+        key = None
+    hit = _MAP_NAMES.get(did)
+    if key is not None and hit and hit[0] == key:
+        return hit[1]
+    names = _server().custom_layout(custom_data(did))[0]
+    _MAP_NAMES[did] = (key, names)
+    return names
+
+
 def map_name(mid, did=STANDARD):
     H = _server()
-    return H.custom_layout(custom_data(did))[0].get(int(mid)) or H.NAMES.get(int(mid)) or str(mid)
+    return _map_names(did).get(int(mid)) or H.NAMES.get(int(mid)) or str(mid)
 
 
 def _client_names():
