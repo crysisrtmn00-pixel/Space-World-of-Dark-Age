@@ -436,3 +436,8 @@ body[data-page=world] .content > * { max-width: 1400px; }
 .we-upg-icons { display: flex; gap: 2px; flex: none; }
 .we-upg-icons img, .we-upg-icons .sprite { width: 30px; height: 30px; }
 .we-upg-items { line-height: 1.5; }
+/* the game client's new items (client_catalog.py, 2026-12-20): the "New · <version>" mark, the shop's off-sale new cards, the notice */
+.we-new { margin-left: 6px; padding: 1px 6px; font-size: 10px; white-space: nowrap; vertical-align: middle; }
+.we-picker-item .we-new { display: inline-block; margin: 0; }
+.we-new-card { border-style: dashed; }
+.we-new-notice .chips { max-height: 110px; overflow: auto; }

@@ -211,6 +211,16 @@ public class Plugin : BasePlugin
             CrowdCull.Log = Log;
             AddComponent<CrowdCull>();
         });
+        Apply("name labels of ships far off the screen laid out when they near it", () =>      // 2026-12-20: freezes when bots fly in (LabelDefer.cs)
+        {
+            LabelDefer.Log = Log;
+            LabelDefer.Apply(h);
+        });
+        Apply("new letters of ship names put into the font atlases in batches, ahead of the label", () =>      // 2026-12-20: freezes when bots fly in, round 2 (GlyphWarm.cs)
+        {
+            GlyphWarm.Log = Log;
+            GlyphWarm.Apply(h);
+        });
         Apply("the client's own debug lines off (panel: client_debug_log)", () =>      // 2026-12-13: freezes in crowds (ClientLog.cs)
         {
             ClientLog.Log = Log;

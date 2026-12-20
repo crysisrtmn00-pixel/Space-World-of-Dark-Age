@@ -24,7 +24,8 @@ Event ammo multipliers (items.json "event_ammo"): while an event runs an ammo hi
 import json, os, random, re
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-_E = json.load(open(os.path.join(HERE, 'data', 'items.json'), encoding='utf8'))
+import game_data as DATA                                                          # noqa: E402
+_E = DATA.raw('items.json')                    # + the active client's new lasers (client_catalog.py)
 LS = _E['lasers']
 EVENT_AMMO = {k: v for k, v in _E.get('event_ammo', {}).items() if not k.startswith('_')}
 OVERDRIVE_SEC = 5.0

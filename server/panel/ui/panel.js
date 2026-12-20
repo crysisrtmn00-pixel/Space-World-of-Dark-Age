@@ -1729,6 +1729,103 @@ function clientCheckBox(r) {
   return [h('div', { class: 'row wrap', style: { marginTop: '10px' } }, btn(T('Check for a new client'), check, 'sm', 'refresh')), body];
 }
 
+// ---- what is new in the newest client folder compared with the version before it (client_news.py, /api/client/news; user request
+// 2026-12-19: "краткая сводка что нового в новом клиенте", the Client page's empty right side). Read from the client's own files, names
+// in the panel's language (the client's own texts); pictures from the game's picture dump: a new item has its picture once the new client
+// has started (the plugin dumps its pictures then). Cheap on the page: a kept summary, otherwise a background read the card asks about again.
+const NEWS_KINDS = [['ship', N('Ships')], ['design', N('Designs')], ['laser', N('Lasers')], ['cannon', N('Particle cannons and refractors')],
+  ['launcher', N('Rocket launchers')], ['laser_ammo', N('Laser ammo')], ['rocket', N('Rockets, mines and special ammo')], ['slug', N('Cannon ammo')],
+  ['generator', N('Shields and generators')], ['extra', N('Extras and CPUs')], ['module', N('Modules and resonators')], ['drone', N('Drones and P.E.T.')],
+  ['booster', N('Boosters')], ['pack', N('Packs and shop offers')], ['resource', N('Resources')], ['blueprint', N('Blueprints')],
+  ['ability', N('Abilities')], ['other', N('Other items')]];
+const NEWS_ASSETS = { look: N('Ship, drone and P.E.T. looks'), npc: N('Alien models'), map: N('Map scenes'), window: N('Windows') };
+const NEWS_TILES = 24;                     // tiles of one group shown before "Show all"
+function newsDay(s) { const d = parseDate(s); return d ? d.toLocaleDateString(LOC(), { day: 'numeric', month: 'short', year: 'numeric' }) : '?'; }
+// an item tile: the picture (an empty box until the picture dump has it), the client's name; the hover shows the type line and the lootId
+function newsItem(i) {
+  const ic = gameIcon(i.id, 26, null, 'box');
+  delete ic.dataset.loot;                  // the dump's tooltip would show the old client's texts
+  const tip = [i.name, i.old_name ? T('Was: {0}', i.old_name) : null, i.type, i.id].filter(Boolean).join('\n');
+  return h('div', { class: 'cn-item ' + i.state, title: tip }, ic, h('span', null, i.name || itemName(i.id)));
+}
+function newsTiles(list) {
+  const grid = h('div', { class: 'cn-items' }, list.slice(0, NEWS_TILES).map(newsItem));
+  if (list.length <= NEWS_TILES) return grid;
+  const more = btn(T('Show all ({0})', list.length), () => { grid.replaceChildren(...list.map(newsItem)); more.remove(); }, 'ghost sm');
+  return [grid, more];
+}
+// items by kind, in NEWS_KINDS order
+const newsGroups = list => NEWS_KINDS.map(([k, t]) => [t, list.filter(i => i.kind === k)]).filter(([, l]) => l.length)
+  .map(([t, l]) => [h('div', { class: 'cn-kind' }, T(t), h('span', null, fmtN(l.length))), newsTiles(l)]);
+const newsSec = (title, n, ...kids) => h('div', { class: 'cn-sec' }, h('div', { class: 'lbl' }, title, n != null ? h('span', { class: 'cn-n' }, fmtN(n)) : null), ...kids);
+const newsMore = (title, n, ...kids) => h('details', { class: 'cn-more' }, h('summary', null, title, h('span', { class: 'cn-n' }, fmtN(n))), ...kids);
+function newsBody(r, retry) {
+  const vs = (r.old && r.new) ? h('div', { class: 'cn-vs' }, badge(r.new.version, 'ok'), r.new.build ? h('span', null, T('built {0}', newsDay(r.new.build))) : null,
+    h('span', null, r.old.build ? T('compared with {0} (built {1})', r.old.version, newsDay(r.old.build)) : T('compared with {0}', r.old.version))) : null;
+  if (r.state === 'none') return [h('div', { class: 'small muted' }, T('No game client was found on this computer.'))];
+  if (r.state === 'single') return [h('div', { class: 'small muted' }, T('Only one client version is on this computer ({0}). When a newer client is downloaded, a short summary of what it brings appears here.', r.new.version))];
+  if (r.state === 'running') return [h('div', { class: 'row small muted' }, h('span', { class: 'spin' }),
+    T('Reading what is new in {0} compared with {1}…', r.new.version, r.old.version) + (r.since > 2 ? ' ' + fmtDur(r.since) : ''))];
+  if (r.state === 'error') return [h('div', { class: 'alert error' }, icon('alert'), h('div', null, T('The new client could not be read: {0}', r.error))),
+    h('div', { class: 'row wrap', style: { marginTop: '10px' } }, btn(T('Read again'), retry, 'sm', 'refresh'))];
+  const it = r.items || [], by = st => it.filter(i => i.state === st);
+  const added = by('new'), text = by('text'), changed = by('changed'), gone = by('gone');
+  const mapsNew = (r.maps || []).filter(m => m.state === 'new'), mapsOther = (r.maps || []).filter(m => m.state !== 'new');
+  const qn = (r.quests || []).reduce((a, q) => a + q.count, 0);
+  const chip = (n, label) => n ? h('span', { class: 'chip' }, label, h('b', null, fmtN(n))) : null;
+  const chips = [chip(added.length, T('New items')), chip(text.length, T('Announced')), chip((r.quests || []).length, T('Quests')),
+    chip((r.npcs || []).length, T('Aliens')), chip(mapsNew.length, T('Maps')), chip((r.events || []).length, T('Events')), chip(changed.length, T('Changed'))].filter(Boolean);
+  const t = r.texts || {}, code = r.code || {}, assets = Object.entries(r.assets || {}).filter(([, a]) => a.new || a.gone);
+  const techN = (code.new || 0) + assets.reduce((a, [, x]) => a + x.new, 0);
+  return [vs,
+    chips.length ? h('div', { class: 'chips cn-chips' }, chips) : h('div', { class: 'small muted', style: { marginTop: '10px' } }, T('No new items, quests, aliens or maps in this client.')),
+    added.length ? newsSec(T('New items'), added.length, newsGroups(added))
+      : h('div', { class: 'small muted', style: { marginTop: '12px' } }, T("No new items in the client's item data.")),
+    text.length ? newsSec(T('Announced'), text.length, h('div', { class: 'small muted' }, T('The client already has their names and descriptions, but no item data yet: they usually arrive with a later client.')), newsGroups(text)) : null,
+    r.quests?.length ? newsSec(T('New quests'), r.quests.length, h('ul', { class: 'cn-lines' }, r.quests.map(q => h('li', { title: q.count > 1 ? T('{0} versions, one per company', q.count) : null },
+      q.name || ('#' + q.id), q.count > 1 ? h('span', { class: 'cn-n' }, '×' + q.count) : null))),
+      qn > r.quests.length ? h('div', { class: 'small muted' }, T('{0} quests counting the versions of each company.', qn)) : null) : null,
+    r.npcs?.length ? newsSec(T('New aliens'), r.npcs.length, h('div', { class: 'chips' }, r.npcs.map(n => h('span', { class: 'chip' }, n.name || ('#' + n.id))))) : null,
+    mapsNew.length ? newsSec(T('New maps'), mapsNew.length, h('div', { class: 'chips' }, mapsNew.map(m => h('span', { class: 'chip', title: m.group || null }, m.name || '?', h('b', null, m.id))))) : null,
+    mapsOther.length ? newsSec(T('Other map changes'), mapsOther.length, h('ul', { class: 'cn-lines' }, mapsOther.map(m => h('li', null,
+      m.state === 'gone' ? T('Removed: {0} ({1})', m.name, m.id) : T('{0} ({1}) was {2}', m.name, m.id, m.old_name))))) : null,
+    r.events?.length ? newsSec(T('New events and modes'), r.events.length, h('ul', { class: 'cn-lines' }, r.events.map(e => h('li', null, e.name)))) : null,
+    changed.length ? newsMore(T('Changed item texts'), changed.length, newsGroups(changed)) : null,
+    gone.length ? newsMore(T('Items removed'), gone.length, newsGroups(gone)) : null,
+    t.sample?.length ? newsMore(T('Other new texts'), t.other, h('ul', { class: 'cn-lines' }, t.sample.map(x => h('li', null, x))),
+      t.other > t.sample.length ? h('div', { class: 'small muted' }, T('and {0} more', fmtN(t.other - t.sample.length))) : null) : null,
+    techN ? newsMore(T('Technical details'), techN,
+      code.new ? [h('div', { class: 'cn-kind' }, T('New strings in the game code'), h('span', null, fmtN(code.new))),
+        h('ul', { class: 'cn-lines mono' }, (code.sample || []).map(x => h('li', null, x)))] : null,
+      assets.map(([k, a]) => [h('div', { class: 'cn-kind' }, T(NEWS_ASSETS[k] || k), h('span', null, T('{0} new, {1} removed', fmtN(a.new), fmtN(a.gone)))),
+        a.sample.length ? h('ul', { class: 'cn-lines mono' }, a.sample.map(x => h('li', null, x))) : null])) : null,
+    t.new || t.changed ? h('div', { class: 'small muted', style: { marginTop: '12px' } }, T('Client texts: {0} new, {1} changed, {2} removed.', fmtN(t.new), fmtN(t.changed), fmtN(t.gone))) : null,
+    r.issues?.length ? h('div', { class: 'small muted', style: { marginTop: '8px' } }, T('Some of the client data could not be read: {0}', r.issues.join('; '))) : null];
+}
+function newsCard() {
+  const body = h('div', { class: 'cn-body' });
+  const card = h('div', { class: 'card cn-card' }, h('h2', null, icon('star'), T("What's new in the client")), body);
+  let id = null, sig = '';
+  const draw = r => { const n = JSON.stringify(r); if (n !== sig) { sig = n; body.replaceChildren(...newsBody(r, () => load(true)).flat(Infinity).filter(Boolean)); } };
+  const load = async again => {
+    let r;
+    try { r = again ? await api('/api/client/news', { retry: true, lang: I18N.lang }) : await api('/api/client/news?lang=' + encodeURIComponent(I18N.lang)); }
+    catch (e) { if (!sig) card.remove(); return; }          // a panel.py without the route (not restarted since an update): no card
+    if (!card.isConnected) return;
+    if (r.state === 'ready' && r.items?.length) await loadGameImages();       // the pictures' index (already loaded at the panel's start)
+    S.news = { lang: I18N.lang, r };
+    draw(r);
+    if (r.state === 'running' && !id) {
+      id = setInterval(() => { if (!card.isConnected) { clearInterval(id); return; } load(false); }, 1500);
+      S.timers.push(id);
+    } else if (r.state !== 'running' && id) { clearInterval(id); id = null; }
+  };
+  if (S.news?.lang === I18N.lang && S.news.r.state === 'ready') draw(S.news.r);     // redrawn page (a setting saved): the last summary at once
+  else body.replaceChildren(h('div', { class: 'row small muted' }, h('span', { class: 'spin' }), T('Loading…')));
+  load(false);
+  return card;
+}
+
 async function renderClient(data) {
   const r = data || await act(() => api('/api/client')); if (!r || S.page !== 'client') return;
   S.timers.forEach(clearInterval); S.timers = [];          // redrawn after every setting: the previous drawing's refreshes stop
@@ -1793,7 +1890,7 @@ async function renderClient(data) {
       h('div', { class: 'help' }, T('Each client uses about 600 MB of memory and some graphics card.'))),
       h('div', { class: 'ctl' }, h('select', { class: 'input', style: { width: '90px' }, onchange: e => saveCfg({ multi_client_max: +e.target.value }) },
         [1, 2, 3, 4, 5, 6, 7, 8].map(n => h('option', { value: n, selected: cfg.multi_client_max === n }, String(n)))))));
-  $('#content').replaceChildren(h('div', { class: 'stack' }, h('div', { class: 'grid g2' }, folderCard, dispCard),
+  $('#content').replaceChildren(h('div', { class: 'stack' }, h('div', { class: 'grid g2' }, folderCard, h('div', { class: 'stack' }, dispCard, newsCard())),
     r.runner ? runnerCard(r.runner, cfg, saveCfg) : null, multiCfg, warn));
   S.sig = S.sig || {}; S.proto = null; S.protoClient = c;
   if (dlWrap) S.timers.push(dlWatch(dlWrap, r.download, () => { toast(T('The game was downloaded and installed.'), 'ok'); renderClient(); }, { haveClient: c.valid }));
@@ -1820,7 +1917,9 @@ async function protoTick(force) {
   const need = c.valid && !c.compatible;
   if (!need && !run && !r.summary && !r.error && r.is !== 'apply') { box.replaceChildren(); return; }
   const kv = [[N('Added'), o.added], [N('Removed'), o.deleted], [N('IDs changed'), o.uid], [N('Fields changed'), o.fields],
-    [N('Encoding changed'), o.write], [N('Decoding changed'), o.read_at], [N('Unclear fields'), o.ambiguous]].filter(([, v]) => v != null);
+    [N('Encoding changed'), o.write], [N('Decoding changed'), o.read], [N('Enums changed'), o.enums], [N('Unclear fields'), o.ambiguous]].filter(([, v]) => v != null);
+  // a failed run: its last lines (the reason is the tool's last line) and where the whole output is (2026-12-20: Adapt said only "exit 1")
+  const tail = r.error && !run ? (r.lines || []).filter(s => s.trim() && !s.startsWith('ERROR: ')).slice(-14) : [];   // the ERROR line is r.error
   const width = () => act(() => api('/api/protocol/generate', {}), T('Protocol tool started.')).then(() => protoTick(true));
   const use = () => act(() => api('/api/protocol/apply', { version: o.version }), T('Applying…')).then(() => protoTick(true));
   box.replaceChildren(h('div', { class: 'alert ' + (r.error ? 'error' : need ? 'warning' : 'info'), style: { marginTop: '12px' } }, icon(r.error ? 'alert' : 'info'),
@@ -1829,6 +1928,8 @@ async function protoTick(force) {
         : T('Active protocol: {0}.', r.enabled)),
       run ? h('div', { class: 'row' }, h('span', { class: 'spin' }), h('span', { class: 'small' }, (r.lines || []).slice(-1)[0] || T('Running…'))) : null,
       r.error ? h('div', { class: 'small' }, r.error) : null,
+      tail.length ? h('div', { class: 'small mono', style: { whiteSpace: 'pre-wrap', wordBreak: 'break-all', maxHeight: '190px', overflow: 'auto', opacity: '.85' } }, tail.join('\n')) : null,
+      r.error && !run && r.log ? h('div', { class: 'small mono', style: { overflow: 'hidden', textOverflow: 'ellipsis' } }, T('Full output: {0}', r.log)) : null,
       kv.length ? h('div', { class: 'small' }, `${o.version || ''}: ` + kv.map(([k, v]) => `${T(k)} ${v}`).join(' · ')) : null,
       o.report ? h('div', { class: 'small mono', style: { overflow: 'hidden', textOverflow: 'ellipsis' } }, o.report) : null,
       h('div', { class: 'row wrap' },
@@ -2012,7 +2113,8 @@ function rpCard() {
         h('div', { class: 'rp-text' }, h('b', null, r.app_name || BUILD_NAME), h('div', null, e.details),
           h('div', null, e.state, e.party ? ` (${T('{0} of {1}', e.party.size[0], e.party.size[1])})` : ''),
           start ? h('div', { class: 'rp-time' }, duration()) : null)) : h('div', { class: 'small muted' }, on ? T('Nothing is shown on your profile right now.') : T('Rich Presence is off.')),
-      on && e && e.buttons ? h('div', { class: 'rp-buttons' }, e.buttons.map(b => h('span', null, b.label))) : null);
+      on && e && e.buttons ? h('div', { class: 'rp-buttons' }, e.buttons.map(b => h('button', { type: 'button', title: b.url || '',          // the profile's button: the Discord invite in the browser
+        onclick: () => act(() => api('/api/discord', {}), T('The invite link opened in your browser.')) }, b.label))) : null);
     body.replaceChildren(h('div', { class: 'grid g2', style: { alignItems: 'start' } },
       h('div', { class: 'stack rp-setting', style: { gap: '4px' } },
         h('div', { class: 'set-row' }, h('div', null, h('div', { class: 'name' }, T('Rich Presence')),

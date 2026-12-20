@@ -252,14 +252,29 @@ static class MapLooks
         var tex = Picture(l.Picture);
         if (tex == null || (img.sprite != null && img.sprite.texture == tex))
             return;
-        if (!minimapSprites.TryGetValue(l.Picture, out var s) || s == null)
+        img.sprite = WholeSprite(l.Picture, tex);
+        img.color = Color.white;
+    }
+
+    // the whole picture as one UI sprite, made once per picture (the minimap, the galaxy map's tooltip)
+    static Sprite WholeSprite(string file, Texture2D tex)
+    {
+        if (!minimapSprites.TryGetValue(file, out var s) || s == null)
         {
             s = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.5f), 100f);
             s.hideFlags = HideFlags.DontUnloadUnusedAsset;
-            minimapSprites[l.Picture] = s;
+            minimapSprites[file] = s;
         }
-        img.sprite = s;
-        img.color = Color.white;
+        return s;
+    }
+
+    // SpaceMap (2026-12-19): a custom map's picture for the galaxy map's tooltip, which draws the client map id's own minimap; null: none
+    internal static Sprite PictureSprite(int mapId)
+    {
+        if (!looks.TryGetValue(mapId, out var l) || string.IsNullOrEmpty(l.Picture))
+            return null;
+        var tex = Picture(l.Picture);
+        return tex == null ? null : WholeSprite(l.Picture, tex);
     }
 
     internal static void Tick()

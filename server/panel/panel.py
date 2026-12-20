@@ -46,6 +46,7 @@ import processes as PR         # noqa: E402
 from saves import Saves, SaveError, COMPANIES  # noqa: E402
 from config import PanelConfig  # noqa: E402
 from protocol_builds import Adapter  # noqa: E402
+import client_news as CNEWS     # noqa: E402  (the Client page's "what's new" in a newer client)
 from client_download import Downloader, DownloadError, archive_url, newer as newer_clients  # noqa: E402
 from updater import Updater, UpdateError  # noqa: E402
 from friends import Friend, FriendError  # noqa: E402
@@ -213,7 +214,8 @@ SAV = Saves(CFG, python=PR.python_exe())
 FRD = Friend(CFG, SAV, MANAGER, log, VERSION)                        # Play with Friends: Host and Join (friends.py)
 MULTI = MultiClient(CFG, SAV, MANAGER, lambda: FRD.key, PTH.LOGS, log)  # multi-client: extra clients with the other saves (multi_client.py)
 SAV.in_use = lambda slot: (MANAGER.running() and MANAGER.slot == slot) or FRD.in_use(slot) or MULTI.in_use(slot)
-ADAPTER = Adapter(ROOT, PR.python_exe(), log, PR.NO_WINDOW)    # protocol adaptation to a new client (protocol_builds.py)
+ADAPTER = Adapter(ROOT, PR.python_exe(), log, PR.NO_WINDOW, PTH.LOGS)    # protocol adaptation to a new client (protocol_builds.py)
+NEWS = CNEWS.News(os.path.join(PTH.SAVE, 'client_news'), log)  # what is new in the newest client folder (client_news.py)
 UPD = Updater(ROOT, PTH.SAVE, log)                          # update from GitHub (updater.py)
 ENG = RUN.engine()                                                # macOS: the Wine + DXMT the panel installs (wine_engine.py)
 ENG.log = log
@@ -278,6 +280,49 @@ def write_plugin_texts(client):
     dst = os.path.join(client, 'BepInEx', 'openorbit', 'plugin_texts.json')
     with open(PLUGIN_TEXTS, 'rb') as fh:
         data = fh.read()
+    try:
+        with open(dst, 'rb') as fh:
+            if fh.read() == data:
+                return False
+    except OSError:
+        pass
+    os.makedirs(os.path.dirname(dst), exist_ok=True)
+    with open(dst + '.tmp', 'wb') as fh:
+        fh.write(data)
+    os.replace(dst + '.tmp', dst)
+    return True
+
+
+NAME_LETTERS = os.path.join('BepInEx', 'openorbit', 'name_letters.json')
+
+
+def write_name_letters(client, pack_file):
+    """PLAY: every letter of the bot pack's names and clan tags as the client draws them (bot.glyphs.shown), the most used first ->
+    <client>/BepInEx/openorbit/name_letters.json {"letters": "..."} (2026-12-20, freezes when bots fly in: the plugin's GlyphWarm puts them
+    into the font atlases before a ship brings them; each new letter costs the render thread ~12 ms). Written only when it changed."""
+    if not client or not os.path.isdir(os.path.join(client, 'BepInEx')):
+        return False
+    count = {}
+    try:
+        with open(pack_file, encoding='utf-8') as fh:
+            pack = json.load(fh) if pack_file else {}
+    except (OSError, ValueError, TypeError):
+        pack = {}
+    try:
+        from bot import glyphs as GL
+        shown = GL.shown
+    except Exception:
+        shown = str
+    texts = [b.get('name') for b in pack.get('roster') or [] if isinstance(b, dict)] + list(pack.get('clan_tags') or [])
+    for s in texts:
+        if not isinstance(s, str):
+            continue
+        for c in shown(s):
+            if ord(c) > 0x20 and not 0xD800 <= ord(c) <= 0xDFFF:
+                count[c] = count.get(c, 0) + 1
+    letters = ''.join(sorted(count, key=lambda c: (-count[c], c)))
+    data = json.dumps({'letters': letters, 'names': len(texts)}, ensure_ascii=False).encode('utf-8')
+    dst = os.path.join(client, NAME_LETTERS)
     try:
         with open(dst, 'rb') as fh:
             if fh.read() == data:
@@ -374,10 +419,11 @@ def game_settings():
     return SET.read(settings_file())
 
 
-def wait_multiplier(slot, source):
+def wait_multiplier(slot, source, key='cooldown'):
     """The save's 'Crafting and waiting times' multiplier for a source (assembly, upgrade ...): parent x sub-setting, as the game server's
     settings.multiplier('cooldown', source) computes it; the client's windows show the times with it (user request 2026-11-27: the Assembly
-    showed 8:00 and 58:00:00 while the server, at 0, finished in a second)."""
+    showed 8:00 and 58:00:00 while the server, at 0, finished in a second). Another multiplier with key (2026-12-19: 'npc_count', 'map'
+    for the galaxy map's alien counts)."""
     v = SET.read(settings_file(slot))
 
     def f(k):
@@ -385,12 +431,16 @@ def wait_multiplier(slot, source):
             return float(v.get(k, SET.DEFAULTS.get(k, 1.0)))
         except (TypeError, ValueError):
             return 1.0
-    sub = SET.SUB.get(('cooldown', source))
-    return f('cooldown') * (f(sub) if sub else 1.0)
+    sub = SET.SUB.get((key, source))
+    return f(key) * (f(sub) if sub else 1.0)
 
 
 def client_folder():
-    return IST.resolve(CFG.get('client_folder'))
+    f = IST.resolve(CFG.get('client_folder'))
+    # the client whose items the panel and the game servers it starts read (client_catalog.py: a newer client's new items in the World
+    # Editor and the game; the servers inherit the panel's environment)
+    os.environ['OO_CLIENT_FOLDER'] = f or ''
+    return f
 
 
 # ------------------------------------------------------------------ in-game menus (Shop)
@@ -923,6 +973,7 @@ def delete_old_client(old, new_):
         return
     with _images_lock:                           # the panel's pictures stay until the plugin dumps the new version's (user request 2026-12-09)
         _carry_images(old, new_)
+    NEWS.remember(old, IST.version_of(old))      # its data stays for the Client page's "what's new" in the new one (client_news.py)
     try:
         shutil.rmtree(old)
         log('old client deleted: %s' % old)
@@ -1552,10 +1603,18 @@ def launch(server_only=False, friend=False):
                 write_plugin_texts(folder)
             except OSError as e:
                 log('plugin texts could not be written: %s' % e)
+            try:                                      # the bots' name letters (the plugin's GlyphWarm puts them into the fonts early)
+                write_name_letters(folder, bot_file(slot, friend))
+            except OSError as e:
+                log('name letters could not be written: %s' % e)
             try:                                      # the custom maps' names and backgrounds (the plugin's MapLooks patch)
                 WLD.write_map_looks(folder, world_id(slot, friend))
             except (OSError, ValueError) as e:
                 log('custom map looks could not be written: %s' % e)
+            try:                                      # every map's aliens with the save's counts (the plugin's galaxy map tooltip, SpaceMap)
+                WLD.write_map_npcs(folder, world_id(slot, friend), mult=wait_multiplier(slot, 'map', key='npc_count'))
+            except (OSError, ValueError, KeyError, TypeError) as e:
+                log('map aliens could not be written: %s' % e)
             try:                                      # the Hermes Gate's door picture (the plugin's 12th Galaxy Gates button, GateTwelve)
                 WLD.write_gate_pictures(folder)
             except (OSError, ValueError) as e:
@@ -2160,6 +2219,17 @@ def client_check_state():
     return dict(chk, versions=[dict(v, on_disk=v['version'] in have) for v in chk['versions']])
 
 
+def client_news(q, retry=False):
+    """What is new in the newest client folder compared with the version before it (client_news.py; user request 2026-12-19, the Client
+    page's empty right side: "краткая сводка что нового в новом клиенте"). Cheap for the page: the kept summary, otherwise a background
+    read of the client's own files the page asks about again; the game and its servers are never started."""
+    used = client_folder()
+    folders = [(used, IST.check(used).get('version'))] if used else []
+    folders += [(c['route'], c['version']) for c in IST.candidates()]
+    lang = q.get('lang') if q.get('lang') in CNEWS.LANGS else CFG.get('lang') if CFG.get('lang') in CNEWS.LANGS else 'en'
+    return NEWS.view(folders, lang, retry=retry)
+
+
 def check_new_client():
     """New client versions on the official download server (client_download.newer; user request 2026-11-23): newer than both the client in
     use and the server's protocol version."""
@@ -2248,7 +2318,10 @@ def world_get(path, q):
             # setting_limits: that setting's bounds (the number box's min .. typed limit) and default: the product card types the price into the
             # same setting (/api/settings; user request 2026-12-19 "нельзя редактировать цену, исправь"), so shop, game window and panel agree
             gs, keys = game_settings(), ('monthly_deluxe_price',)
+            # new_products: the active client's new items that no tab has yet, each with its suggested tab and price (not for sale until
+            # the editor gives one; client_catalog.py, user request 2026-12-20)
             return {'categories': WLD.shop(did), 'visual': bool(game_image('dizin.json')), 'sellable': WLD.sellable_items(),
+                    'new_products': WLD.new_shop_items(did),
                     'setting_prices': {k: gs.get(k, SET.DEFAULTS[k]) for k in keys},
                     'setting_limits': {k: {'min': SET.BY_KEY[k]['min'], 'max': SET.BY_KEY[k]['cap'], 'default': SET.DEFAULTS[k]} for k in keys}}
         if section == 'auction':
@@ -2285,6 +2358,8 @@ def world_get(path, q):
         return WLD.quest(world_arg(q), q.get('id'))
     if path == '/api/world/items':
         return {'items': WLD.item_list()}
+    if path == '/api/world/client_new':              # the active client's items the server's data did not know (marked in the editor)
+        return WLD.client_new()
     raise Error(_('Unknown request.'))
 
 
@@ -2618,6 +2693,8 @@ def h_get(path, q):
                                                       for g in LOGS + extra_logs()]}
     if path == '/api/client/download_status':              # state of the client download (client_download.py)
         return DL.state()
+    if path == '/api/client/news':                   # what is new in the newest client folder (client_news.py): ?lang=
+        return client_news(q)
     if path == '/api/engine':                        # macOS: the panel's Wine and Rosetta (wine_engine.py)
         return ENG.state()
     if path == '/api/patch':                         # BepInEx, which loads the client's fixes (client_patch.py)
@@ -2949,6 +3026,8 @@ def h_post(path, b):
                 raise Error(_('The chosen folder is not a DarkOrbit client: %s', ' '.join(c['issues'])))
         CFG.update({'client_folder': p})
         return api_client()
+    if path == '/api/client/news':                   # "Read again" after a failed read of the new client
+        return client_news({'lang': str(b.get('lang') or '')}, retry=bool(b.get('retry')))
     if path == '/api/client/use':
         p = os.path.normpath(b.get('route') or '')
         if not IST.check(p)['valid']:
@@ -3228,6 +3307,7 @@ def main():
     except OSError as e:
         log('client folder could not be moved: %s' % e)
     threading.Thread(target=refresh_shortcut, daemon=True).start()
+    WLD.warm_client_catalog()                         # the active client's item list (cached per client build; new items for the editor)
     if not CFG.get('active_save') and SAV.slots():
         CFG.update({'active_save': SAV.slots()[0]})
     try:

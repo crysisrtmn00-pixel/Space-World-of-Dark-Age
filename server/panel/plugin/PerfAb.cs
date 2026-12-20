@@ -25,6 +25,10 @@
 //   bg (bg_ships + bg_battles), win (target_window + log_window), keep (the file left as it is); "+dN" after a name: bg_density N for
 //   that window (0 Calm, 1 Normal, 2 Busy; default "density"); "+g0" / "+g1" after a name (2026-12-13, GcHandles.cs): the wrapper
 //   handles' queue off / on for that window (in the plugin only, no settings file; put back as it was at the end).
+//   "+l0" / "+l1" after a name (2026-12-20, LabelDefer.cs): far labels' layout held back off / on for that window (plugin only; put back
+//   at the end).
+//   "+w0" / "+w1" after a name (2026-12-20, GlyphWarm.cs): new letters added in batches off / on for that window (plugin only; put back at
+//   the end).
 //   "gctrace": 1 / 2 (2026-12-13, GcTrace.cs): the plugin runtime's GC events into perfab_gc.csv (1 Informational; 2 Verbose, which
 //   slows the finalizer thread: not for timing). Every run also records per frame the main thread's and the whole runtime's allocated
 //   KB (columns mta, tota) and the wrapper handles queued / freed so far (ghq, ghf).
@@ -76,6 +80,8 @@ static class PerfAb
         public string name;
         public Dictionary<string, object> values;        // null: the settings file is left as it is
         public int gfix = -1;                            // "+g0" / "+g1": GcHandles' queue off / on in this window (-1: as it is)
+        public int wfix = -1;                            // "+w0" / "+w1": GlyphWarm off / on in this window (-1: as it is)
+        public int lfix = -1;                            // "+l0" / "+l1": LabelDefer off / on in this window (-1: as it is)
         public int settleAt = -1, start = -1, end = -1, frames, o50, o100, o250;
         public bool written;                             // the settings file got this window's values (false: kept, or the write failed)
         public long startQ, endQ;
@@ -108,6 +114,8 @@ static class PerfAb
     static int[] mta, tota, ghq, ghf;                // (2026-12-13) allocated KB: main thread, runtime; GcHandles queued / freed so far
     static int gcTrace;                              // "gctrace" of the run: 0 off, 1 Informational, 2 Verbose (GcTrace.cs)
     static bool gcFixBefore;                         // GcHandles.Enabled before the run (put back at the end)
+    static bool glyphPausedBefore;                   // GlyphWarm.Paused before the run (put back at the end)
+    static bool labelPausedBefore;                   // LabelDefer.Paused before the run (put back at the end)
     static short[] ph;
     static long startQ, deadlineQ;
     static DateTime startLocal;
@@ -279,7 +287,27 @@ static class PerfAb
                     gfix = g > 0 ? 1 : 0;
                 name = c.Substring(0, gp) + c.Substring(e);
             }
-            wins.Add(new Win { k = wins.Count, name = c, values = Wanted(name), gfix = gfix });
+            int lfix = -1, lp = name.IndexOf("+l", StringComparison.Ordinal);
+            if (lp >= 0)                                 // "+l0" / "+l1" (LabelDefer for this window)
+            {
+                int e = lp + 2;
+                while (e < name.Length && char.IsDigit(name[e]))
+                    e++;
+                if (int.TryParse(name.Substring(lp + 2, e - lp - 2), NumberStyles.Integer, INV, out int l))
+                    lfix = l > 0 ? 1 : 0;
+                name = name.Substring(0, lp) + name.Substring(e);
+            }
+            int wfix = -1, wp = name.IndexOf("+w", StringComparison.Ordinal);
+            if (wp >= 0)                                 // "+w0" / "+w1" (GlyphWarm for this window)
+            {
+                int e = wp + 2;
+                while (e < name.Length && char.IsDigit(name[e]))
+                    e++;
+                if (int.TryParse(name.Substring(wp + 2, e - wp - 2), NumberStyles.Integer, INV, out int wv))
+                    wfix = wv > 0 ? 1 : 0;
+                name = name.Substring(0, wp) + name.Substring(e);
+            }
+            wins.Add(new Win { k = wins.Count, name = c, values = Wanted(name), gfix = gfix, lfix = lfix, wfix = wfix });
         }
         steps.Add(() => { Begin(census); return leadSec; });
         foreach (var w in wins)
@@ -375,6 +403,8 @@ static class PerfAb
         ph = new short[cap];
         n = overflow = 0;
         gcFixBefore = GcHandles.Enabled;
+        labelPausedBefore = LabelDefer.Paused;
+        glyphPausedBefore = GlyphWarm.Paused;
         lock (evLock)
         {
             chunks.Clear();
@@ -457,6 +487,16 @@ static class PerfAb
             GcHandles.Enabled = w.gfix == 1;
             GcTrace.Note("gc handles queue", GcHandles.Enabled ? "on" : "off");
             Log?.LogInfo($"live check: perfab window {w.k + 1}/{wins.Count} {w.name}: gc handles queue {(GcHandles.Enabled ? "on" : "OFF (the finalizer frees as before)")}");
+        }
+        if (w.lfix >= 0)
+        {
+            LabelDefer.Paused = w.lfix == 0;
+            Log?.LogInfo($"live check: perfab window {w.k + 1}/{wins.Count} {w.name}: far labels' layout {(LabelDefer.Paused ? "OFF (laid out at once, as before)" : "held back")}");
+        }
+        if (w.wfix >= 0)
+        {
+            GlyphWarm.Paused = w.wfix == 0;
+            Log?.LogInfo($"live check: perfab window {w.k + 1}/{wins.Count} {w.name}: new letters {(GlyphWarm.Paused ? "OFF (added by TMP one by one, as before)" : "added in batches")}; glyph warm: {GlyphWarm.Report()}");
         }
         string res = "kept as they are";
         if (w.values != null && settingsPath != null)
@@ -544,6 +584,17 @@ static class PerfAb
         {
             GcHandles.Enabled = gcFixBefore;              // the wrapper handles' queue as it was before the run
             Log?.LogInfo("live check: perfab: gc handles queue back " + (gcFixBefore ? "on" : "off"));
+        }
+        if (GlyphWarm.Paused != glyphPausedBefore)
+        {
+            GlyphWarm.Paused = glyphPausedBefore;          // as before the run
+            Log?.LogInfo("live check: perfab: glyph warm back " + (glyphPausedBefore ? "paused" : "on"));
+        }
+        Log?.LogInfo("live check: perfab: glyph warm: " + GlyphWarm.Report());
+        if (LabelDefer.Paused != labelPausedBefore)
+        {
+            LabelDefer.Paused = labelPausedBefore;         // as before the run
+            Log?.LogInfo("live check: perfab: label defer back " + (labelPausedBefore ? "paused" : "on"));
         }
         if (!was)
         {
@@ -828,6 +879,8 @@ static class PerfAb
         Add("logwin", LogWindow.Report);
         Add("omega", OmegaWindowGuard.Report);
         Add("gc handles", GcHandles.Report);
+        Add("label defer", LabelDefer.Report);
+        Add("glyph warm", GlyphWarm.Report);
         return string.Join("; ", parts);
     }
 

@@ -43,6 +43,8 @@ def _scan(data):
 
 
 MR = find_metadata_registration()
+if not MR:
+    raise RuntimeError('Il2CppMetadataRegistration not found in GameAssembly.dll (a new IL2CPP layout?)')
 _types_ptrs = struct.unpack_from('<%dI' % MR['typesCount'], pe.b, pe.va2off(MR['types']))
 
 

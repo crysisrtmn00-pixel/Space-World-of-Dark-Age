@@ -1187,7 +1187,7 @@ class Session:
             # no reply: the real server does not send MoveCommand for the player's own movement (record: 0 for 876 requests). A MoveCommand that was sent
             # cut the client's "on arrival" job (HarvestRequest on reaching the ore).
         elif name == 'AttackAbortLaserRequest' and w:
-            w.laser_stop()
+            w.abort_request()     # laser_stop; after a kill the auto-lock chain goes on to the next target (world.chain_go)
         elif name == 'JumpRequest':
             if not (w and w.jump(f)):
                 log('   no jump: not near a portal')
@@ -1304,6 +1304,9 @@ class Session:
                 with self.profile.lock:                 # (the client's own box sends nothing)
                     self.profile.d['auto_equip'] = parts[1] == '1'
                     self.profile.dirty = True
+            elif key == 'ALQ':                        # the plugin's Q key (Autolock.cs, 2026-12-20): the nearest target the hero may
+                if w:                                 # attack is selected (world.autolock: aliens, enemy bot ships / players)
+                    w.autolock()
             elif key in ('LF', 'JCPU'):
                 pass                                  # LF|c, JCPU|GET at every login; the real server does not reply either (record)
             else:

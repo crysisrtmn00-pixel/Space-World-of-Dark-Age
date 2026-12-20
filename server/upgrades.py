@@ -27,12 +27,13 @@ to the client's BepInEx/openorbit/legacy_upgrade.json, and the plugin's LegacyUp
 import json, os, time
 
 import inventory as INV
+import game_data as DATA
 import settings as SET
 import event_calendar as CAL
 import ranks as RT
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-D = json.load(open(os.path.join(HERE, 'data', 'client_items.json'), encoding='utf8'))
+D = DATA.raw('client_items.json')             # + the active client's new items (client_catalog.py)
 UP, DIS, ITEMS = D['upgrades'], D['disassembly'], D['items']
 CLIENT_LEVELS = {k: c['levels'] for k, c in UP.items()}        # the client's own rows (15 / 19): the skip cost (jump_to) comes from them
 CURRENCY = {'credits': 'currency_credits', 'uridium': 'currency_uridium'}

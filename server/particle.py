@@ -30,8 +30,8 @@ import inventory as INV
 import game_data as DATA
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-D = json.load(open(os.path.join(HERE, 'data', 'particle.json'), encoding='utf8'))
-ITEMS = json.load(open(os.path.join(HERE, 'data', 'client_items.json'), encoding='utf8'))['items']
+D = DATA.raw('particle.json')                       # + the rows of the active client's new cannons, breakers ... (client_catalog.py)
+ITEMS = DATA.raw('client_items.json')['items']
 CANNONS, SHIELDS, DRIVES, LENSES = D['cannons'], D['breakers'], D['drives'], D['lenses']
 SLUGS, GSP = D['slugs'], D['gsp']
 C, DR = D['cannon_common'], D['drive_common']

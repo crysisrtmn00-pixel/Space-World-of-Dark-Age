@@ -30,6 +30,9 @@ START_AMMO = {'laser': 'ammunition_laser_lcb-10', 'rocket': 'ammunition_rocket_r
 
 def _load(name):
     import paths as PTH
+    if name in ('client_items.json', 'items.json', 'particle.json'):
+        import game_data as GD                       # + the active client's new items (client_catalog.py): the save editor lists them too
+        return GD.raw(name)
     p = PTH.template(name) if name in PTH.TEMPLATES else os.path.join(DATA, name)     # template: your own save, else a shareable copy
     return json.load(open(p, encoding='utf8')) if p and os.path.exists(p) else {}
 

@@ -1817,6 +1817,15 @@
   "ru": "Большинство станций одновременно:",
   "tr": "Aynı anda en çok istasyon:"
  },
+ "NPCs on this map:": {
+  "de": "NPCs auf der Map:",
+  "es": "NPC en este mapa:",
+  "fr": "PNJ sur cette carte :",
+  "pl": "NPC na tej mapie:",
+  "pt": "NPCs neste mapa:",
+  "ru": "NPC на карте:",
+  "tr": "Bu haritadaki NPC'ler:"
+ },
  "New rank": {
   "de": "Neuer Rang",
   "es": "Nuevo rango",
@@ -3679,6 +3688,15 @@
   "pt": "líder",
   "ru": "лидер",
   "tr": "lider"
+ },
+ "no aliens": {
+  "de": "keine Aliens",
+  "es": "sin alienígenas",
+  "fr": "aucun alien",
+  "pl": "brak obcych",
+  "pt": "sem alienígenas",
+  "ru": "пришельцев нет",
+  "tr": "uzaylı yok"
  },
  "none": {
   "de": "keine",

@@ -1070,7 +1070,8 @@ button.chip:hover { border-color: var(--accent); color: #fff; box-shadow: 0 0 10
 .rp-text b { color: #f2f3f5; font-size: 14px; }
 .rp-time { color: #388261; font-variant-numeric: tabular-nums; }
 .rp-buttons { display: grid; gap: 8px; margin-top: 12px; }
-.rp-buttons span { background: #4e5058; color: #fff; border-radius: 4px; padding: 6px; text-align: center; font-size: 13px; font-weight: 500; }
+.rp-buttons button { background: #248046; color: #fff; border: 0; border-radius: 4px; padding: 6px; text-align: center; font: inherit; font-size: 13px; font-weight: 500; cursor: pointer; }
+.rp-buttons button:hover { background: #1a6334; }
 .set-row.condition-off { display: none; }
 .set-row[data-condition] { margin-left: 22px; border-left: 2px solid var(--line-2); padding-left: 12px; }
 

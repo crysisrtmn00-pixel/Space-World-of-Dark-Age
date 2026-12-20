@@ -91,7 +91,8 @@ def stack_cap(loot):
     """The client's item stack limit (client_items.json stack; close to 2^63 counts as 'unlimited') or None."""
     global _STACK
     if _STACK is None:
-        K = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'data', 'client_items.json'), encoding='utf8'))
+        import game_data as GD
+        K = GD.raw('client_items.json')
         _STACK = {k: int(v['stack']) for k, v in K['items'].items() if isinstance(v, dict) and 0 < (v.get('stack') or 0) < 10 ** 12}
     return _STACK.get(loot)
 import skill_tree as SKILL

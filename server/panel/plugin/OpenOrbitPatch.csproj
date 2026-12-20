@@ -13,6 +13,8 @@
     <DebugType>none</DebugType>
     <GenerateDependencyFile>false</GenerateDependencyFile>
     <CheckEolTargetFramework>false</CheckEolTargetFramework>
+    <!-- 1.1.121 once its interop exists (BepInEx writes it at the client's first start); the plugin source builds the same DLL for both -->
+    <ClientDir Condition="'$(ClientDir)' == '' and Exists('$(MSBuildThisFileDirectory)..\..\..\DarkOrbit_Version1.1.121\BepInEx\interop\Assembly-CSharp.dll')">$(MSBuildThisFileDirectory)..\..\..\DarkOrbit_Version1.1.121</ClientDir>
     <ClientDir Condition="'$(ClientDir)' == ''">$(MSBuildThisFileDirectory)..\..\..\DarkOrbit_Version1.1.120</ClientDir>
   </PropertyGroup>
   <ItemGroup>

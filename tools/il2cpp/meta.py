@@ -17,7 +17,10 @@ class Metadata:
     def __init__(self, path):
         b = self.b = open(path, 'rb').read()
         self.magic, self.version = struct.unpack_from('<Ii', b, 0)
-        assert self.magic == 0xFAB11BAF, hex(self.magic)
+        if self.magic != 0xFAB11BAF:
+            raise RuntimeError('%s is not IL2CPP metadata (magic %#x)' % (path, self.magic))
+        if self.version != 31:            # the record layouts below are v31's (Unity 2022.3); another version would be read wrong
+            raise RuntimeError('global-metadata.dat version %d: these tools read version 31 (Unity 2022.3) only' % self.version)
         self.h = {}
         for i, n in enumerate(HDR_FIELDS):
             off, size = struct.unpack_from('<Ii', b, 8 + i * 8)

@@ -24,11 +24,12 @@ In the profile: unstable {itemId: {attribute: [[name, value]], ships, right, pre
 import json, os, random
 
 import inventory as INV
+import game_data as DATA
 import ranks as RT
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 M = json.load(open(os.path.join(HERE, 'data', 'ship_modules.json'), encoding='utf8'))['modules']
-ITEMS = json.load(open(os.path.join(HERE, 'data', 'client_items.json'), encoding='utf8'))['items']
+ITEMS = DATA.raw('client_items.json')['items']
 SHARD, CHIP = 'resource_collectable_unstable-shard', 'resource_collectable_optigrad-chip'
 ATTR_KEYS = {'damage': ('laser', 'rocket'), 'dmg_laser': ('laser',), 'dmg_rockets': ('rocket',), 'dmg_npc': ('npc',), 'dmg_pvp': ('pvp',),
              'hitpoints': ('hp',), 'shield': ('shield',), 'speed': ('speed',), 'evasion': ('evasion',), 'hitchance_laser': ('laser_hit_chance',),
@@ -67,7 +68,7 @@ def all_ships():
     """Ships an unstable module can be rolled for: the server's ships (items.json ships)."""
     global _SHIPS
     if _SHIPS is None:
-        _SHIPS = sorted(json.load(open(os.path.join(HERE, 'data', 'items.json'), encoding='utf8'))['ships'])
+        _SHIPS = sorted(DATA.raw('items.json')['ships'])
     return _SHIPS
 
 

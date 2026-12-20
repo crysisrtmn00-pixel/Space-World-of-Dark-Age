@@ -23,13 +23,32 @@ _tag = os.path.basename(os.path.normpath(ROOT))
 CACHE = os.path.join(_HERE, 'symbols.pkl' if _tag == 'DarkOrbit_Version1.1.114' else 'symbols_%s.pkl' % _tag)
 
 
+def _fingerprint():
+    out = []
+    for rel in ('GameAssembly.dll', os.path.join('DarkOrbit_Data', 'il2cpp_data', 'Metadata', 'global-metadata.dat')):
+        st = os.stat(os.path.join(ROOT, rel))
+        out.append((rel, st.st_size, int(st.st_mtime)))
+    return tuple(out)
+
+
 class Symbols:
     def __init__(self):
         self.m = Metadata(os.path.join(ROOT, 'DarkOrbit_Data', 'il2cpp_data', 'Metadata', 'global-metadata.dat'))
         self.pe = PE(os.path.join(ROOT, 'GameAssembly.dll'))
-        if os.path.exists(CACHE):
-            self.addr2name, self.name2addr, self.method_addr = pickle.load(open(CACHE, 'rb'))
-            return
+        if self.pe.is64:
+            raise RuntimeError('GameAssembly.dll is 64-bit: these tools read the 32-bit (x86) client only')
+        fp = _fingerprint()
+        try:
+            with open(CACHE, 'rb') as fh:
+                got = pickle.load(fh)
+            # a cache of the same client build (4th item: file sizes/dates); older caches have no fingerprint: their folder name decides
+            if len(got) == 3 or (len(got) == 4 and got[3] == fp):
+                self.addr2name, self.name2addr, self.method_addr = got[:3]
+                return
+        except FileNotFoundError:
+            pass
+        except Exception:                # cut short by a killed run, or another format: build it again
+            pass
         self.addr2name, self.name2addr, self.method_addr = {}, {}, {}
         for img in self.m.images:
             types = range(img['typeStart'], img['typeStart'] + img['typeCount'])
@@ -51,7 +70,18 @@ class Symbols:
                     if a:
                         self.addr2name.setdefault(a, name)
                         self.name2addr.setdefault(name, a)
-        pickle.dump((self.addr2name, self.name2addr, self.method_addr), open(CACHE, 'wb'))
+        if not self.addr2name:
+            raise RuntimeError('no method addresses found in GameAssembly.dll (CodeGenModules not found: a new IL2CPP layout?)')
+        tmp = CACHE + '.tmp%d' % os.getpid()
+        try:                             # written whole or not at all (a killed run must not leave half a cache)
+            with open(tmp, 'wb') as fh:
+                pickle.dump((self.addr2name, self.name2addr, self.method_addr, fp), fh)
+            os.replace(tmp, CACHE)
+        except OSError:
+            try:
+                os.remove(tmp)
+            except OSError:
+                pass
 
     def type_name(self, ti):
         t = self.m.types[ti]
@@ -89,12 +119,8 @@ class Symbols:
         return sorted((n, a) for n, a in self.name2addr.items() if substr in n)
 
     def disasm(self, addr, max_insn=400, stop_at_ret=True):
-        try:
-            import capstone
-        except ImportError:                  # installed with pip --user: python -I leaves the user's site out
-            import site
-            sys.path.append(site.getusersitepackages())
-            import capstone
+        from deps import capstone as _capstone     # own site-packages, tools/il2cpp/_deps or the user's (deps.py)
+        capstone = _capstone()
         md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
         md.detail = False
         off = self.pe.va2off(addr)

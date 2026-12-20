@@ -199,6 +199,32 @@ body[data-page="client"] #content .card > .row.wrap > .btn.primary { padding-rig
 /* clients found: one row per folder, its version as a badge */
 body[data-page="client"] #content .stack > .row:has(> .badge + .mono) { min-height: 36px; padding: 4px 6px 4px 8px; border: 1px solid #1a2d42; background: #08121c; }
 body[data-page="client"] #content .stack > .row:has(> .badge + .mono) > .mono { color: #a9c6ea; }
+/* what is new in the newest client (client_news.py, panel.js newsCard): under the Display plate; item tiles with the game's pictures */
+body[data-page="client"] #content .cn-vs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-size: 13px; color: #93a9bf; }
+body[data-page="client"] #content .cn-chips { margin-top: 12px; }
+body[data-page="client"] #content .cn-chips .chip b { margin-left: 2px; }
+body[data-page="client"] #content .cn-sec { display: grid; gap: 6px; margin-top: 16px; }
+body[data-page="client"] #content .cn-sec > .lbl, body[data-page="client"] #content .cn-more > summary { display: flex; align-items: center; gap: 8px; }
+body[data-page="client"] #content .cn-n { padding: 0 6px; border: 1px solid #23394f; background: #07111b; color: #9fc4ec; font: 600 11px/16px var(--font); }
+body[data-page="client"] #content .cn-kind { display: flex; align-items: center; gap: 8px; margin: 6px 0 0; font-size: 12px; color: #8ea4bb; }
+body[data-page="client"] #content .cn-kind > span { color: #5f7890; }
+body[data-page="client"] #content .cn-items { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 5px; }
+body[data-page="client"] #content .cn-item { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 3px 8px 3px 3px; border: 1px solid #1a2d42;
+  background: #08121c; font-size: 12.5px; color: #d3dfeb; }
+body[data-page="client"] #content .cn-item > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+body[data-page="client"] #content .cn-item .sprite { background: #050c14; }
+body[data-page="client"] #content .cn-item.text { border-style: dashed; color: #b9c8d8; }
+body[data-page="client"] #content .cn-item.gone > span:last-child { text-decoration: line-through; color: #7d8c9c; }
+body[data-page="client"] #content .cn-lines { margin: 0; padding-left: 18px; font-size: 12.5px; line-height: 1.55; color: #c9d6e3; }
+body[data-page="client"] #content .cn-lines li .cn-n { margin-left: 6px; }
+body[data-page="client"] #content .cn-lines.mono { overflow-wrap: anywhere; font-size: 11.5px; color: #a9c6ea; }
+body[data-page="client"] #content .cn-more { margin-top: 14px; }
+body[data-page="client"] #content .cn-more > summary { cursor: pointer; list-style: none; font: 600 12px/1.3 var(--font); color: #9db1c6; }
+body[data-page="client"] #content .cn-more > summary::-webkit-details-marker { display: none; }
+body[data-page="client"] #content .cn-more > summary::before { content: "\25B8"; color: #5f7890; }
+body[data-page="client"] #content .cn-more[open] > summary::before { content: "\25BE"; }
+body[data-page="client"] #content .cn-more[open] > summary { margin-bottom: 8px; }
+body[data-page="client"] #content .cn-more > .cn-kind:first-of-type { margin-top: 0; }
 
 /* ================================================================== Server */
 body[data-page="server"] #content > .stack > .grid.g2 { align-items: start; }

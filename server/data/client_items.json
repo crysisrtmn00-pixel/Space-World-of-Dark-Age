@@ -33977,7 +33977,7 @@
   },
   "ship_holo_design_holo-epion": {
    "type": "HOLO",
-   "class_name": "ShipType",
+   "class_name": "ShipDesignType",
    "uid": 480,
    "model": 501,
    "hp": 350000,
@@ -34047,7 +34047,7 @@
   },
   "ship_holo_design_holo-frost": {
    "type": "HOLO",
-   "class_name": "ShipType",
+   "class_name": "ShipDesignType",
    "uid": 480,
    "model": 516,
    "hp": 350000,
@@ -34117,7 +34117,7 @@
   },
   "ship_holo_design_holo-osiris": {
    "type": "HOLO",
-   "class_name": "ShipType",
+   "class_name": "ShipDesignType",
    "uid": 480,
    "model": 503,
    "hp": 350000,
@@ -34187,7 +34187,7 @@
   },
   "ship_holo_design_holo-prometheus": {
    "type": "HOLO",
-   "class_name": "ShipType",
+   "class_name": "ShipDesignType",
    "uid": 480,
    "model": 511,
    "hp": 400000,
@@ -34257,7 +34257,7 @@
   },
   "ship_holo_design_holo-smite": {
    "type": "HOLO",
-   "class_name": "ShipType",
+   "class_name": "ShipDesignType",
    "uid": 480,
    "model": 502,
    "hp": 350000,
@@ -34327,7 +34327,7 @@
   },
   "ship_holo_design_holo-ullrin": {
    "type": "HOLO",
-   "class_name": "ShipType",
+   "class_name": "ShipDesignType",
    "uid": 480,
    "model": 492,
    "hp": 400000,

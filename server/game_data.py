@@ -100,11 +100,19 @@ def apply(data, patches, file=''):
 
 
 def raw(file):
-    """Its state in the standard world (without patches)."""
+    """Its state in the standard world (without patches). client_items.json, items.json and particle.json also hold the items the active
+    game client has and the server did not know (client_catalog.py: a newer client's ammunition, equipment, ships, designs ...)."""
     if file in VIRTUAL:
         return copy.deepcopy(VIRTUAL[file])
     with open(os.path.join(DATA, file), encoding='utf8') as fh:
-        return json.load(fh)
+        d = json.load(fh)
+    if file in ('client_items.json', 'items.json', 'particle.json'):
+        import client_catalog as CC
+        try:
+            CC.merge(file, d, CC.additions())
+        except Exception as e:                 # a client scan must never stop the game or the panel
+            _SKIPPED.append((file, 'client items: %s' % e))
+    return d
 
 
 def load(file, patches=None):
@@ -115,9 +123,16 @@ def load(file, patches=None):
 
 
 def summary():
-    """Log line: the selected world's name, the patch count and the skipped ones."""
+    """Log line: the selected world's name, the patch count and the skipped ones; the active client's new items (client_catalog.py)."""
     w = world()
-    if not w:
-        return 'world: standard'
-    n = sum(len(v or {}) for v in (w.get('patches') or {}).values())
-    return 'world: %s (%d changes%s)' % (w.get('name') or '?', n, ', skipped: %s' % _SKIPPED if _SKIPPED else '')
+    out = 'world: standard' if not w else 'world: %s (%d changes%s)' % (
+        w.get('name') or '?', sum(len(v or {}) for v in (w.get('patches') or {}).values()), ', skipped: %s' % _SKIPPED if _SKIPPED else '')
+    try:
+        import client_catalog as CC
+        a = CC.additions()
+        if a.get('error') or a.get('new'):
+            out += '; client %s: %s' % (a.get('version') or '?', a['error'] if a.get('error') else '%d new items (%s)' % (
+                len(a['new']), ', '.join(sorted(a['new'])[:8]) + (' ...' if len(a['new']) > 8 else '')))
+    except Exception as e:                     # the log line never stops the start
+        out += '; client items: %s' % e
+    return out

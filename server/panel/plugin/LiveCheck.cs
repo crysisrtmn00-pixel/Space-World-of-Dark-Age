@@ -434,6 +434,8 @@ public partial class LiveCheck : MonoBehaviour                // (2026-12-18) pa
         Profile1218(only);
         Dossier1219(only);                               // (2026-12-19) the dossier's PROFILE labels in 8 languages (LiveCheckDossier.cs)
         Rewards1219t(only);                              // (2026-12-19) the Target window's kill rewards (LiveCheck1219t.cs)
+        Autolock1220(only);                              // (2026-12-20) the Q key's auto-lock (LiveCheck1220.cs)
+        Starmap1220(only);                               // (2026-12-20) the galaxy map's alien tooltips (LiveCheckStarmap.cs)
         step = 0;
     }
 

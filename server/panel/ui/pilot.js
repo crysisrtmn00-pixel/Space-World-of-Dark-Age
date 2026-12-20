@@ -21,7 +21,7 @@ Object.assign(ICONS, {
   fit: '<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>',
 });
 if (!ICONS.bot) ICONS.bot = '<rect x="4" y="8" width="16" height="12" rx="2"/><path d="M12 8V4"/><circle cx="12" cy="3" r="1"/><circle cx="9" cy="14" r="1.2" fill="currentColor"/><circle cx="15" cy="14" r="1.2" fill="currentColor"/><path d="M2 13v3M22 13v3"/>';
-PAGES.push({ id: 'pilot', name: N('Auto Mode'), ic: 'bot', game: true, beta: true, sub: N('The server flies your ship: it fights aliens at the edge of your laser range, collects boxes and repairs at low HP.') });
+PAGES.push({ id: 'pilot', name: N('Auto Mode'), ic: 'bot', game: true, beta: true, sub: N('The server flies your ship: it fights aliens (circling them, or as you choose), collects boxes and repairs at low HP.') });
 GAME_PAGES.push(['pilot', N('Auto Mode'), '', 'bot']);
 RENDER.pilot = () => renderPilot();
 
@@ -81,6 +81,15 @@ const PIL_QKIND = { q_kill: N('aliens to destroy'), q_visit: N('a map to visit')
 const PIL_WHEN = [['hp', N('HP below (%)')], ['shield', N('Shield below (%)')], ['fight', N('While fighting')], ['big', N('Target HP at least')], ['always', N('As soon as ready')]];
 // A mode's "then" setting: what the bot does when the mode has nothing left to do.
 const PIL_THEN = [['stop', N('Stop')], ['hunt', N('Switch to Hunt')], ['quest', N('Switch to Quests')], ['mining', N('Switch to Mining')]];
+// How the ship moves while it fires at its target (pilot.json fight_style, server/pilot/brain.py): circle round it (the default, user request
+// 2026-12-20), the kiting band of before, or stand still; out of laser range every style flies to the target.
+const PIL_FIGHT = [['circle', N('Circle the target')], ['kite', N('Keep distance (as before)')], ['stand', N('Stand and fire')]];
+const PIL_FIGHT_DESC = {
+  circle: N('Within laser range the ship keeps firing and flies round its target at the circle distance (a fast ship circles a little wider, at most 85% of your laser range), so the aliens are not dragged across the map. Aliens attacking you come first, then the nearest.'),
+  kite: N('The ship keeps firing and stays between these two distances from its target (share of your laser range): it backs off when the target comes closer and follows it when it moves away. Aliens attacking you come first, then the nearest.'),
+  stand: N('The ship flies to its target until it is within laser range, then stays where it is and keeps firing. Aliens attacking you come first, then the nearest.'),
+};
+const pilStyle = () => PIL_FIGHT.some(([k]) => k === PIL.data?.config?.fight_style) ? PIL.data.config.fight_style : 'circle';
 const PIL_COMPANY = { 1: ['MMO', '#e25a5a'], 2: ['EIC', '#4f9cf2'], 3: ['VRU', '#45bd78'] };
 
 // Small per-browser memory (the open tab, the map's layers); the page works without it.
@@ -319,7 +328,16 @@ function pilRailShip(q, r) {
     hero.cargo_max ? pilGauge(T('Cargo'), cargoUsed, hero.cargo_max, 'var(--amber)', fmtN(cargoUsed) + ' / ' + fmtN(hero.cargo_max)) : null);
 }
 
-// The target (icon, HP and shield, distance against the laser range with the kiting band), or what the ship is doing.
+// Where the ship keeps its target (units): the circle (the radius the bot uses now, else the setting) +-12%, the kiting band, or (stand) the
+// laser range.
+function pilBand(t, R) {
+  const cfg = PIL.data.config, style = t?.style || pilStyle();
+  if (style === 'circle') { const o = t?.orbit || cfg.orbit_radius || 350; return [o * 0.88, o * 1.12]; }
+  if (style === 'stand') return [0, R];
+  return [cfg.kite_min * R, cfg.kite_max * R];
+}
+
+// The target (icon, HP and shield, distance against the laser range with the band where the ship keeps it), or what the ship is doing.
 function pilRailTarget(card, st, r) {
   const t = st.target, cfg = PIL.data.config;
   if (!t) {
@@ -341,10 +359,11 @@ function pilRailTarget(card, st, r) {
         h('small', { class: 'dim' }, type.aggressive ? T('Attacks you on sight') : T('Attacks only when hit')))), card._live);
   }
   const R = Math.max(1, t.range), span = R * 1.5, at = v => Math.max(0, Math.min(100, 100 * v / span));
+  const [b0, b1] = pilBand(t, R);
   pilFill(card._live, h('div', { class: 'pil-gauges' }, pilGauge(T('HP'), t.hp, t.hp_max, 'var(--err)'),
     t.shield_max ? pilGauge(T('Shield'), t.shield, t.shield_max, 'var(--accent)') : null),
   h('div', { class: 'pil-range', title: T('Distance to the target against your laser range; the green band is where the ship keeps it.') },
-    h('div', { class: 'rail' }), h('div', { class: 'band', style: { left: at(cfg.kite_min * R) + '%', width: (at(cfg.kite_max * R) - at(cfg.kite_min * R)) + '%' } }),
+    h('div', { class: 'rail' }), h('div', { class: 'band', style: { left: at(b0) + '%', width: (at(b1) - at(b0)) + '%' } }),
     h('div', { class: 'edge', style: { left: at(R) + '%' } }), h('div', { class: 'mark', style: { left: at(t.dist) + '%' } })),
   h('div', { class: 'pil-range-legend' }, h('span', null, T('Distance {0}', fmtN(t.dist))), h('span', null, T('Laser range {0}', fmtN(R)))));
 }
@@ -737,9 +756,9 @@ function pilDraw(now) {
     ctx.save(); ctx.translate(dx, dy); ctx.rotate(Math.PI / 4); ctx.strokeStyle = '#5a9bef'; ctx.strokeRect(-3.5, -3.5, 7, 7); ctx.restore();
   }
   if (targetPos) {
-    const tx = X(targetPos[0]), ty = Y(targetPos[1]), cfg = PIL.data.config, R = hero.range || 600;
-    ctx.strokeStyle = 'rgba(77,187,138,.30)'; ctx.lineWidth = Math.max(1, (cfg.kite_max - cfg.kite_min) * R * s);
-    ctx.beginPath(); ctx.arc(tx, ty, (cfg.kite_min + cfg.kite_max) / 2 * R * s, 0, 7); ctx.stroke();
+    const tx = X(targetPos[0]), ty = Y(targetPos[1]), R = hero.range || 600, [b0, b1] = pilBand(pilSt().target, R);
+    ctx.strokeStyle = 'rgba(77,187,138,.30)'; ctx.lineWidth = Math.max(1, (b1 - b0) * s);
+    ctx.beginPath(); ctx.arc(tx, ty, (b0 + b1) / 2 * s, 0, 7); ctx.stroke();
     ctx.strokeStyle = 'rgba(216,176,98,.6)'; ctx.lineWidth = 1;
     ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(tx, ty); ctx.stroke();
     pilLock(ctx, tx, ty, IS * 0.8, now);
@@ -1155,10 +1174,14 @@ PILC.push({ id: 'combat', tab: 'combat', order: 10, build: () => {
   const slowCheck = (loot, label) => h('label', { class: 'pil-check' }, h('input', { type: 'checkbox', checked: (pilGet('slow_ammo') || []).includes(loot),
     onchange: e => { const cur = pilGet('slow_ammo') || []; pilSet('slow_ammo', e.target.checked ? [...cur, loot] : cur.filter(x => x !== loot)); } }),
     gameIcon(loot, 20, null, 'ammo'), h('span', null, T('Use {0}', label)));
+  const style = pilStyle();
   return pilCard('play', T('Combat'),
-    T('The ship keeps firing and stays between these two distances from its target (share of your laser range): it backs off when the target comes closer and follows it when it moves away. Aliens attacking you come first, then the nearest.'),
+    T(PIL_FIGHT_DESC[style]),
     pilFields(
-      field(T('Closest (%)'), pilNum('kite_min', 30, 98, 1, 100)), field(T('Farthest (%)'), pilNum('kite_max', 35, 99, 1, 100)),
+      field(T('Fight style'), h('select', { class: 'input', style: { minWidth: '230px' }, onchange: e => pilSet('fight_style', e.target.value).then(pilCards) },
+        PIL_FIGHT.map(([k, l]) => h('option', { value: k, selected: k === style }, T(l))))),
+      style === 'circle' ? field(T('Circle distance'), pilNum('orbit_radius', 100, 2000, 10)) : null,
+      style === 'kite' ? [field(T('Closest (%)'), pilNum('kite_min', 30, 98, 1, 100)), field(T('Farthest (%)'), pilNum('kite_max', 35, 99, 1, 100))] : null,
       field(T('Safety margin'), pilNum('threat_margin', 0, 2000, 10)),
       field(T('Laser ammo'), pilSelect('laser_ammo', [['', T('Keep the selected ammo')], ...PIL.data.ammo.map(a => [a, itemName(a)])])),
       field(T('Rocket'), pilSelect('rocket_ammo', [['', T('Keep the selected rocket')], ...(PIL.data.rockets || []).map(a => [a, itemName(a)])])),

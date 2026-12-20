@@ -16,14 +16,10 @@ Output (ordered steps for each module):
 Usage: python read_spec.py <protocol.json> <output.json> [Class ...]
 """
 import sys, re, json, bisect
-try:
-    import capstone
-except ImportError:                          # installed with pip --user: python -I (the panel's protocol tool) leaves the user's site out
-    import site
-    sys.path.append(site.getusersitepackages())
-    import capstone
 import os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))     # also with python -I: the modules next to it
+from deps import capstone as _capstone
+capstone = _capstone()                       # own site-packages, tools/il2cpp/_deps or the user's (deps.py)
 from il2types import describe, type_name, S as S2
 
 S = S2
@@ -513,23 +509,30 @@ def to_steps(cls):
 
 def main():
     global FACTORY_USAGE
-    from il2types import type_name
-    # ModuleFactory usage id
-    for idx in range(60232):
+    from il2types import type_name, MR
+    # ModuleFactory usage id (every Il2CppType of this client; 1.1.117 had 60,232)
+    for idx in range(MR['typesCount']):
         try:
             if type_name(idx) == FACTORY_GLOBAL_USAGE:
                 FACTORY_USAGE = idx; break
         except Exception:
             continue
+    if FACTORY_USAGE is None:
+        print('warning: %s not found: nested modules are not recognised' % FACTORY_GLOBAL_USAGE, file=sys.stderr)
     proto = json.load(open(sys.argv[1], encoding='utf8'))
     only = set(sys.argv[3:])
     out = {}
     problems = 0
+    failed = []        # modules whose read() could not be followed (a new client's odd code must not stop the rest)
     for cls, info in proto.items():
         short = cls.split('.')[-1]
         if only and short not in only:
             continue
-        steps, ex = to_steps(cls)
+        try:
+            steps, ex = to_steps(cls)
+        except Exception as e:
+            failed.append((cls, '%s: %s' % (type(e).__name__, e)))
+            continue
         if steps is None:
             continue
         declared = [n for n, t, o in ex.fields if o is not None]
@@ -578,7 +581,9 @@ def main():
                 s['x'], s['f'] = ['or', ['shr', 'v', a], ['shl', 'v', b]], k[1]
     if not only:
         json.dump(out, open(sys.argv[2], 'w', encoding='utf8'), ensure_ascii=False, indent=0)
-        print('modules', len(out), 'problems', problems)
+        for cls, err in failed:
+            print('   not decoded: %s (%s)' % (cls, err))
+        print('modules', len(out), 'problems', problems, 'failed', len(failed))
 
 
 if __name__ == '__main__':

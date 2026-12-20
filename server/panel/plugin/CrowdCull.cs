@@ -42,6 +42,8 @@
 //   to another unit, seen by the Unit read straight from the UnitInfoBind), and the label is hidden and shown in the ship pass with the
 //   ship's own test (each every 4th frame; the client keeps moving inactive ship objects). Labels of units without a ship object under
 //   ShipRoot (stations, portals, the hero's pet ...) are never hidden; nor is any label while the offsets are unknown.
+// (2026-12-20, micro-freezes when bots fly in) The pass also keeps the main camera's view for LabelDefer.cs (ViewNow: every frame while
+//   the camera is orthographic, crowd or not) and runs its pump after the pass (labels held back far off the screen laid out as they near).
 using System;
 using System.Collections.Generic;
 using System.Reflection;
@@ -77,6 +79,20 @@ public class CrowdCull : MonoBehaviour
     float nextFind, nextReport;
     string viewFrom = "not measured yet";       // where the view's size came from (LiveCheck)
     static CrowdCull Instance;
+    // (2026-12-20) the main camera's view as last measured (map units: centre, half width / height) and the frame it was measured in
+    static float viewCx, viewCy, viewHw, viewHh;
+    static int viewFrame = int.MinValue;
+
+    // the view of this frame or the last one (orthographic camera, culling not paused); false: not known (LabelDefer holds nothing back)
+    internal static bool ViewNow(out float cx, out float cy, out float hw, out float hh)
+    {
+        cx = viewCx;
+        cy = viewCy;
+        hw = viewHw;
+        hh = viewHh;
+        var c = Instance;
+        return c is not null && !Paused && c.frame - viewFrame <= 2 && hw > 0f && hh > 0f;
+    }
 
     void Awake() => Instance = this;
 
@@ -209,6 +225,8 @@ public class CrowdCull : MonoBehaviour
             if (logged++ < 3)
                 Log?.LogWarning("crowd cull: " + e.Message);
         }
+        LabelDefer.Pump();                              // (2026-12-20) held labels whose ship came near (LabelDefer.cs; catches its own errors)
+        GlyphWarm.Pump();                               // (2026-12-20) new name letters into the font atlases, before the frame is drawn (GlyphWarm.cs)
     }
 
     void Find(float now)
@@ -273,6 +291,15 @@ public class CrowdCull : MonoBehaviour
                 RestoreAll("the camera is perspective (3D view)");
             return;
         }
+        if (Alive(cam) && Alive(camT))
+        {
+            // (2026-12-20) the view for LabelDefer, every frame (two il2cpp calls), also without a crowd
+            camT.get_position_Injected(out var cv);
+            View(out viewHw, out viewHh);
+            viewCx = cv.x;
+            viewCy = cv.y;
+            viewFrame = frame;
+        }
         if (!Alive(cam) || !Alive(shipRoot))
             return;
         int count = shipRoot.childCount;
@@ -300,11 +327,11 @@ public class CrowdCull : MonoBehaviour
             if (target != was && target != IntPtr.Zero && ships.TryGetValue(target, out var tgo) && Alive(tgo) && !tgo.activeSelf)
                 Restore(target, tgo);
         }
-        // the main camera's view in map units (orthographic, looking along z), from the projection matrix: it holds the zoom
-        camT.get_position_Injected(out var c0);
-        View(out float hw, out float hh);
+        // the main camera's view in map units (orthographic, looking along z), from the projection matrix: it holds the zoom (measured
+        // above in this frame)
+        float hw = viewHw, hh = viewHh;
         float mx = Math.Max(hw * MARGIN, MIN_UNITS), my = Math.Max(hh * MARGIN, MIN_UNITS);
-        float x0 = c0.x - hw - mx, x1 = c0.x + hw + mx, y0 = c0.y - hh - my, y1 = c0.y + hh + my;
+        float x0 = viewCx - hw - mx, x1 = viewCx + hw + mx, y0 = viewCy - hh - my, y1 = viewCy + hh + my;
         if (count > 0)
         {
             bool withLabels = Offsets();                // the labels go with their ships (see the header); unknown offsets: never hidden
@@ -583,7 +610,7 @@ public class CrowdCull : MonoBehaviour
         return $"view from {c.viewFrom} (zoom x{zf:0.##}), camera {(c.camOrtho ? "orthographic" : "perspective")}, {c.ships.Count} ship objects off, "
                + $"{c.labels.Count} labels hidden, known children {c.shipKids.byPtr.Count} ships / {under} labels under UnitInfoRoot; "
                + $"labels with their ship ({offsetsSaid}; -> UnitDataComponent.Obj): last round {c.withLabel} ship objects with their label / "
-               + $"{c.withoutLabel} without; {c.Sample()}";
+               + $"{c.withoutLabel} without; {c.Sample()}; label defer: {LabelDefer.Report()}";
     }
 
     // LiveCheck: a few ships in the view, their unit's place (read straight, UnitInfoBind -> Unit -> Unit.Position) against the ship

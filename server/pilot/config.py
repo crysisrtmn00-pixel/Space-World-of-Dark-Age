@@ -31,6 +31,9 @@ def _supply_rules(v):
 
 
 MOVE_MODES = ('hero_move', 'server')
+# how the ship moves while it fires at its target (brain.orbit_point / kite_point): circle round it (user request 2026-12-20: "для
+# автоматического режима тоже крутить мобов"), the kiting band of before, or stand still once in laser range
+FIGHT_STYLES = ('circle', 'kite', 'stand')
 SLOW_AMMO = ('ammunition_laser_rcb-140', 'ammunition_laser_rsb-75')    # in order of preference (x7, then x6)
 
 
@@ -99,6 +102,8 @@ def _zones(v):
 TOP = {
     'enabled': ('bool', False),
     'move_mode': ('choice', 'hero_move', MOVE_MODES),   # 'hero_move': HeroMoveCommand, the client flies and sends its own MoveRequest
+    'fight_style': ('choice', 'circle', FIGHT_STYLES),  # in laser range: circle the target / keep the kiting band (kite_*) / stand and fire
+    'orbit_radius': ('int', 350, 100, 2000),       # circle: the distance kept from the target (a fast ship circles wider, brain.orbit_radius)
     'kite_min': ('float', 0.80, 0.3, 0.98),        # kiting band, share of the real laser range: back off below, approach above
     'kite_max': ('float', 0.95, 0.35, 0.99),
     'threat_margin': ('int', 150, 0, 2000),        # added to an alien's notice distance / firing range when keeping away from it

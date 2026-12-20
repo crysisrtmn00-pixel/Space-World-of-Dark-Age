@@ -1,8 +1,9 @@
-"""Auto Mode: the server flies the player's own ship (fights aliens kiting at the edge of the laser range, collects boxes, flees to a safe
-zone and repairs at low HP, hunts on a list of maps, comes back after a death, stops on its own conditions). The panel's Auto Mode page
-(panel/pilot_panel.py, panel/ui/pilot.js) writes the settings to pilot.json next to the save slot's profile and reads the bot's status from
-<log folder>/pilot_status_<slot>.json; no other channel is needed. The status also carries the live map (act/radar.py: the ship, the aliens,
-other pilots, boxes, ore, portals; the ship's trail and where it destroyed aliens), written every second whether the bot runs or not.
+"""Auto Mode: the server flies the player's own ship (fights aliens circling them, or kiting at the edge of the laser range, or standing:
+pilot.json fight_style; collects boxes, flees to a safe zone and repairs at low HP, hunts on a list of maps, comes back after a death,
+stops on its own conditions). The panel's Auto Mode page (panel/pilot_panel.py, panel/ui/pilot.js) writes the settings to pilot.json
+next to the save slot's profile and reads the bot's status from <log folder>/pilot_status_<slot>.json; no other channel is needed. The
+status also carries the live map (act/radar.py: the ship, the aliens, other pilots, boxes, ore, portals; the ship's trail and where it
+destroyed aliens), written every second whether the bot runs or not.
 
 Kept apart from the rest of the server (a local feature): the session adds it as an extra-events system (game.py, one line: ExtraEvents.add),
 which gives attach(world) on every map load, tick(now) every second, event(kind, kw) and on_kill(world, npc, x, y). On attach the bot
@@ -104,6 +105,8 @@ class Pilot:
         self.track = None               # (target id, lowest HP + shield seen, since when): track_target
         self.lure = None                # drawing a target out of an immobile alien's zone (tasks/lure.py)
         self.box_track = None           # (box hash, since when, shortest distance seen): track_box
+        self.orbit = None               # fight_style circle: [target id, turning sense] (fight_move)
+        self.orbit_r = 0                # the circle's radius this step (0: not circling), for the panel
         self.set_mode(None)
 
     def set_mode(self, mode):
@@ -126,7 +129,7 @@ class Pilot:
         self.act = A.Actions(world, self.cfg['move_mode'], self.session)
         self.act.gate_ok = lambda key: GATES.can_build(self, key)          # Quests mode: a gate it may build and play
         self.target = None
-        self.track = self.box_track = None
+        self.track = self.box_track = self.orbit = None
         self.ignored.clear()                        # alien ids / box hashes restart with every World
         self.box_ignored.clear()
         self.empty_since = None                     # a new map: its own empty-map timer
@@ -493,10 +496,11 @@ class Pilot:
                 self.leave_sab()
             self.shot = fire['id']
             act.attack(fire['id'])
+            self.orbit_r = 0
             if not LURE.run(self, s, cfg, it, now):     # deep in an immobile alien's zone: drawn out of it first
-                p = B.kite_point(s, cfg, it, B.threats(s, cfg, it['id']))    # the ship flies to the main target
+                p = self.fight_move(s, cfg, it, d, now)     # the ship flies to the main target / round it
                 if p:
-                    act.move_to(p[0], p[1], now)
+                    act.move_to(p[0], p[1], now, every=A.base.ORBIT_EVERY if self.orbit_r else A.base.MOVE_EVERY)
             if leech is None and not self.sab_low:  # SAB-50 phase: no RSB-75 / RCB-140 until the shield is back up
                 self.slow_ammo(B.dist(hx, hy, fire['x'], fire['y']) <= s['R'], now)
             if cfg['rockets']:
@@ -504,7 +508,8 @@ class Pilot:
             if cfg['launcher'] and d <= s['R']:
                 act.fire_launcher(it['id'], now)
             self.view['target'] = dict(id=it['id'], tip=it['tip'], name=it['name'], hp=it['hp'], hp_max=it['hp_max'], shield=it.get('shield', 0),
-                                       shield_max=it.get('shield_max', 0), dist=int(d), range=int(s['R']))
+                                       shield_max=it.get('shield_max', 0), dist=int(d), range=int(s['R']), style=cfg['fight_style'],
+                                       orbit=int(self.orbit_r))
             return
         self.drop_target()
         self.leave_sab()
@@ -542,6 +547,24 @@ class Pilot:
             self.mode = 'roam'
         else:
             self.mode = 'idle'
+
+    def fight_move(self, s, cfg, it, d, now):
+        """Where the ship flies while it fires at its main target it (pilot.json fight_style) -> (x, y) or None (it stays / no order can
+        go out yet). Within laser range: circle -> round the target (brain.orbit_point; the turning sense is kept per target and turns
+        back at the map's edge, walls, zones and the drawn areas; with no point either way this step kites), stand -> still; kite (as
+        before) and out of laser range: brain.kite_point (the kiting band; on the way the threats are weighed)."""
+        style = cfg['fight_style']
+        if style != 'kite' and d <= s['R']:
+            if style == 'stand':
+                return None
+            o = self.orbit
+            if o is None or o[0] != it['id']:
+                o = self.orbit = [it['id'], B.orbit_sense(s, it)]
+            got = B.orbit_point(s, cfg, it, o[1])
+            if got is not None:
+                (x, y), o[1], self.orbit_r = got
+                return (x, y) if self.act.can_move(now, A.base.ORBIT_EVERY) else None
+        return B.kite_point(s, cfg, it, B.threats(s, cfg, it['id']))
 
     def slow_ammo(self, in_range, now):
         """RSB-75 / RCB-140 (pilot.json slow_ammo): selected as soon as their cooldown ends while the target is in range (the server

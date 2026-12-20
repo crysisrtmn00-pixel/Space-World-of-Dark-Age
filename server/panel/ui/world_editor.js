@@ -25,7 +25,7 @@ Object.assign(ICONS, {
   gift: '<polyline points="20 12 20 22 4 22 4 12"/><rect x="2" y="7" width="20" height="5"/><line x1="12" y1="22" x2="12" y2="7"/><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"/><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/>',
 });
 
-const DE = { entries: null, did: null, section: 'general', summary: null, timer: {}, state: 'ready', items: null, alien: null, sec: {} };
+const DE = { entries: null, did: null, section: 'general', summary: null, timer: {}, state: 'ready', items: null, alien: null, sec: {}, newItems: {}, newInfo: null };
 // section: id, name, icon, description, whether ready (those coming soon are dimmed in the menu)
 const WE_SECTIONS = [
   ['general', N('Overview'), 'globe', N("The world's card, a summary of changes and the pilots playing in this world."), true],
@@ -190,6 +190,40 @@ async function weEditor() {
   weWarning();
   weRenderSection();
   weMenuHeight();
+  weLoadNew();
+}
+
+// ---- items a newer game client has and this server's data did not know (server/client_catalog.py; user request 2026-12-20): they are
+// in the game's catalogs with values from the client's own data and the closest known item; here each is marked "New · <client version>",
+// the item pickers have a "New from client" tab, the shop shows them off sale until a price is given, and a notice lists them
+async function weLoadNew(tries = 0) {
+  const r = await api('/api/world/client_new').catch(() => null); if (!r) return;
+  DE.newInfo = r; DE.newItems = r.items || {};
+  if (r.pending && tries < 20) { setTimeout(() => weLoadNew(tries + 1), 1500); return; }      // the client is being read (about 2 s once per client build)
+  weWarning();
+  if (Object.keys(DE.newItems).length && ['shop', 'weapons', 'ships', 'designs'].includes(DE.section) && S.page === 'world') weRenderSection();
+}
+const weIsNew = l => !!(DE.newItems && DE.newItems[l]);
+const weNewBadge = l => weIsNew(l) ? h('span', { class: 'badge info we-new', title: T('New from client {0}', DE.newItems[l].version || '?') },
+  T('New · {0}', DE.newItems[l].version || '?')) : null;
+const WE_NEW_SECTION = { weapons: N('Weapons'), ships: N('Ships and Slots'), designs: N('Designs') };
+function weNewNotice() {
+  const n = DE.newInfo, items = Object.entries(DE.newItems || {});
+  if (n && n.error && !items.length) return h('div', { class: 'alert warning' }, icon('alert'),       // a client whose code could not be read
+    h('div', { class: 'small' }, T("The game client's item list could not be read, so its new items are not shown: {0}", n.error)));
+  if (!n || !items.length) return null;
+  const shown = items.slice(0, 40);
+  return h('div', { class: 'alert info we-new-notice' }, icon('info'), h('div', { style: { flex: '1' } },
+    h('b', null, T('{0} new items from client {1}', items.length, n.version || '?')),
+    h('div', { class: 'small' }, T("The game client has items this server's data did not know. They are already in the game and in the item pickers, with values from the client's data and from the most similar known item; in the shop they stay off sale until you give them a price.")),
+    h('div', { class: 'chips', style: { marginTop: '6px' } }, shown.map(([l, x]) => h('button', { type: 'button', class: 'chip link', title: l + (x.missing ? ' · ' + T('No appearance id in the client: not shown in space yet.') : ''),
+      onclick: () => { const to = WE_NEW_SECTION[x.editor] ? x.editor : x.deliverable ? 'shop' : null; if (!to) return;      // its editor section, else the shop
+        DE.section = to; DE.sec = {};
+        if (to === 'designs')                  // the item's own tab, found by its name (the drone list is longer than one page)
+          DE.sec.designs = { tab: l.startsWith('drone_designs') ? 'drones' : /pet/.test(l) ? 'pets' : 'ships', q: l, selected: {}, limit: 150, only: false };
+        weMenuCount(); weRenderSection(); } },
+      gameIcon(l, 20), itemName(l), x.editor && WE_NEW_SECTION[x.editor] ? h('span', { class: 'muted small' }, ' · ' + T(WE_NEW_SECTION[x.editor])) : null)),
+      items.length > shown.length ? h('span', { class: 'muted small' }, T('{0} more items', fmtN(items.length - shown.length))) : null)));
 }
 
 // the section list's own scrollbar: it ends at the bottom of the visible page (the scrolling #content), wherever its top is now
@@ -246,6 +280,7 @@ function weWarning() {
       if (await confirmBox(T('Restart the server?'), T("If you're in the game, your connection drops; the client reconnects. Your save is kept."), { ok: T('Restart') }))
         act(() => api('/api/world/server_restart', {}), T('The server was restarted.')).then(x => x && weEditor());
     }, 'sm', 'refresh')));
+  const nw = weNewNotice(); if (nw) out.push(nw);
   fill(el, ...out);
   el.style.display = out.length ? '' : 'none';
 }
@@ -357,13 +392,14 @@ async function pickItem(title = T('Select item'), items = null) {
     const grid = h('div', { class: 'we-picker-grid' });
     const render = () => {
       const s = q.trim().toLowerCase();
-      const list = source.filter(l => (multiplier === 'all' || itemCategory(l) === multiplier) && (!s || l.includes(s) || itemName(l).toLowerCase().includes(s)));
+      const list = source.filter(l => (multiplier === 'all' || (multiplier === 'new' ? weIsNew(l) : itemCategory(l) === multiplier)) && (!s || l.includes(s) || itemName(l).toLowerCase().includes(s)));
       fill(grid, ...list.slice(0, limit).map(l => h('button', { type: 'button', class: 'we-picker-item', title: l,
-        onclick: () => { done = true; m.close(); res(l); } }, gameIcon(l, 44, null, 'box'), h('span', null, itemName(l)))),
+        onclick: () => { done = true; m.close(); res(l); } }, gameIcon(l, 44, null, 'box'), h('span', null, itemName(l)), weNewBadge(l))),
         list.length > limit ? h('button', { type: 'button', class: 'btn sm we-more', onclick: () => { limit += 240; render(); } }, T('{0} more items', fmtN(list.length - limit))) : null,
         !list.length ? h('div', { class: 'empty small muted' }, T('No matching items.')) : null);
     };
-    const seg = h('div', { class: 'seg' }, ITEM_CATEGORY.map(([k, name]) => h('button', { class: k === multiplier ? 'on info' : '', onclick: e => {
+    const cats = source.some(weIsNew) ? ITEM_CATEGORY.concat([['new', N('New from client')]]) : ITEM_CATEGORY;      // the client's new items (weLoadNew)
+    const seg = h('div', { class: 'seg' }, cats.map(([k, name]) => h('button', { class: k === multiplier ? 'on info' : '', onclick: e => {
       multiplier = k; seg.querySelectorAll('button').forEach(b => b.classList.remove('on', 'info')); e.currentTarget.classList.add('on', 'info'); render(); } }, T(name))));
     const search = h('input', { class: 'input', placeholder: T('Search by name or ID…'), oninput: e => { q = e.target.value; limit = 120; render(); } });
     const m = modal({ title: title, wide: true, onclose: () => { if (!done) res(null); }, body: h('div', { class: 'stack', style: { gap: '10px' } },
@@ -1017,28 +1053,37 @@ async function weShop(area, b) {
   const priceText = (u, p) => fmtN(u) + (p === 'C' ? ' C.' : p === 'E' ? ' €' : ' U.');
   const render = () => {
     const s = f.q.trim().toLowerCase();
-    const l = r.categories[f.multiplier].filter(it => (f.filter_by === 'all' || (f.filter_by === 'changed' ? it.world : it.world?.on_sale === false)) && (!s || itemName(it.lootId).toLowerCase().includes(s) || it.lootId.includes(s)));
-    fill(grid, ...l.map(it => { const d = it.world || {}, closed = d.on_sale === false, changed = !it.setting && d.price != null;
+    const l = r.categories[f.multiplier].filter(it => (f.filter_by === 'all' || (f.filter_by === 'changed' ? it.world : f.filter_by === 'new' ? weIsNew(it.lootId) : it.world?.on_sale === false)) && (!s || itemName(it.lootId).toLowerCase().includes(s) || it.lootId.includes(s)));
+    // the client's new items no tab has: in the tab whose product is most like them, off sale until a price is given (worlds.new_shop_items)
+    const fresh = (r.new_products || []).filter(x => x.category === f.multiplier && (f.filter_by === 'all' || f.filter_by === 'new' || f.filter_by === 'off')
+      && (!s || itemName(x.lootId).toLowerCase().includes(s) || x.lootId.includes(s)));
+    fill(grid, ...fresh.map(x => h('button', { type: 'button', class: 'shop-card we-shop-card off we-new-card', title: x.lootId,
+        onclick: () => addProduct(r, f.multiplier, CAT, x) },
+        gameIcon(x.lootId, 64, null, 'cart'), h('div', { class: 'shop-name', title: x.lootId }, itemName(x.lootId)),
+        h('div', { class: 'shop-price' }, T('Not for sale')), h('div', { class: 'small', style: { color: 'var(--info, #5fb3ff)' } }, T('New · {0}', x.version || '?')))),
+      ...l.map(it => { const d = it.world || {}, closed = d.on_sale === false, changed = !it.setting && d.price != null;
       // a product priced by a Game Setting (the Monthly Deluxe Pack, euro: shop.DELUXE_PACKAGE): the active save's value, the world's price does not apply
       const price = it.setting ? (it.setting_price = (r.setting_prices || {})[it.setting] ?? 10) : changed ? d.price : it.price, cur = it.setting ? 'E' : changed ? d.currency : it.currency;
       return h('button', { type: 'button', class: 'shop-card we-shop-card' + (closed ? ' off' : '') + (it.world ? ' changed' : ''),
         onclick: () => editProduct(it, render, r.categories[f.multiplier], { prices: r.setting_prices || (r.setting_prices = {}), limits: r.setting_limits }) },
         gameIcon(it.lootId, 64, null, 'cart'), h('div', { class: 'shop-name', title: it.lootId }, itemName(it.lootId)),
         h('div', { class: 'shop-price ' + weCurClass(cur) }, closed ? T('Not for sale') : priceText(price, cur)),
+        weIsNew(it.lootId) ? h('div', { class: 'small', style: { color: 'var(--info, #5fb3ff)' } }, T('New · {0}', DE.newItems[it.lootId].version || '?')) : null,
         it.added ? h('div', { class: 'small', style: { color: 'var(--amber)' } }, T('Added in this world'))
           : it.setting ? h('div', { class: 'small dim' }, T('Game Settings'))
           : changed && !closed ? h('div', { class: 'small dim we-strikethrough' }, priceText(it.price, it.currency)) : null); }),
-      !l.length ? h('div', { class: 'empty small muted' }, T('No products.')) : null);
+      !l.length && !fresh.length ? h('div', { class: 'empty small muted' }, T('No products.')) : null);
   };
   const CAT = typeof SHP_CATEGORY !== 'undefined' ? SHP_CATEGORY : {};
+  const freshIn = c => (r.new_products || []).some(x => x.category === c);
   fill(area, h('div', { class: 'stack' }, h('div', { class: 'card' },
     weTitle(b, h('input', { class: 'input', style: { width: '180px' }, placeholder: T('Search…'), value: f.q, oninput: e => { f.q = e.target.value; render(); } }),
       btn(T('Add item'), () => addProduct(r, f.multiplier, CAT), 'sm primary', 'plus'),
       btn(T('Bulk price'), () => bulkPrice(r.categories[f.multiplier], render), 'sm', 'sliders')),
     h('div', { class: 'row wrap', style: { gap: '10px', marginTop: '12px' } },
       h('div', { class: 'seg' }, cats.map(c => h('button', { class: c === f.multiplier ? 'on info' : '', onclick: () => { f.multiplier = c; weRenderSection(); } }, CAT[c] ? T(CAT[c]) : c,
-        r.categories[c].some(it => it.world) ? h('span', { class: 'we-dot' }) : null))),
-      h('div', { class: 'seg' }, [['all', N('All')], ['changed', N('Modified')], ['off', N('Removed from sale')]].map(([k, name]) =>
+        r.categories[c].some(it => it.world) ? h('span', { class: 'we-dot' }) : null, freshIn(c) ? h('span', { class: 'badge info we-new', title: T('New from client {0}', (DE.newInfo || {}).version || '?') }, '+' + (r.new_products || []).filter(x => x.category === c).length) : null))),
+      h('div', { class: 'seg' }, [['all', N('All')], ['changed', N('Modified')], ['off', N('Removed from sale')]].concat((r.new_products || []).length || cats.some(c => r.categories[c].some(it => weIsNew(it.lootId))) ? [['new', N('New from client')]] : []).map(([k, name]) =>
         h('button', { class: f.filter_by === k ? 'on info' : '', onclick: () => { f.filter_by = k; weRenderSection(); } }, T(name))))),
     h('p', { class: 'small muted', style: { margin: '10px 0 0' } }, T('The shop price multiplier in Game Settings is applied on top of these prices. Drones and leveled P.E.T. products follow their own pricing rule.'))),
     grid));
@@ -1061,13 +1106,15 @@ function weTemplateSelect(products, loot, value, onchange) {
 
 // a product the client's shop does not have (LF-4 ...): the items the server can give, into a tab with a price; the game copies a similar row of that
 // tab (shop.Shop.add_world_products). The suggested tab: the one whose products share the longest start of the item id.
-function addProduct(r, current, CAT) {
+// preset (a client's new item from new_products): its suggested tab, price, currency and look (the most similar product of that tab)
+function addProduct(r, current, CAT, preset = null) {
   const cats = Object.keys(r.categories);
   const common = (a, b) => { let i = 0; while (i < a.length && a[i] === b[i]) i++; return i; };
   const suggest = loot => cats.reduce((best, c) => { const n = Math.max(0, ...r.categories[c].map(it => common(loot, it.lootId))); return n > best[1] ? [c, n] : best; }, [current, -1])[0];
-  pickItem(T('Add item to the shop'), r.sellable.filter(l => !cats.some(c => r.categories[c].some(it => it.lootId === l)))).then(loot => {
+  (preset ? Promise.resolve(preset.lootId) : pickItem(T('Add item to the shop'), r.sellable.filter(l => !cats.some(c => r.categories[c].some(it => it.lootId === l))))).then(loot => {
     if (!loot) return;
-    let cat = suggest(loot), price = 10000, currency = 'U', template = '';
+    let cat = preset && cats.includes(preset.category) ? preset.category : suggest(loot), price = preset ? preset.price : 10000,
+      currency = preset ? preset.currency : 'U', template = preset ? preset.template || '' : '';
     const tplBox = h('div');
     const fillTemplates = () => fill(tplBox, weTemplateSelect(r.categories[cat], loot, template, v => { template = v; }));
     const tabs = h('select', { class: 'input', onchange: e => { cat = e.target.value; template = ''; fillTemplates(); } },
@@ -1077,7 +1124,8 @@ function addProduct(r, current, CAT) {
       onclick: e => { currency = k; seg.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === e.currentTarget)); seg.querySelectorAll('button').forEach(x => x.classList.toggle('info', x === e.currentTarget)); } }, T(name))));
     const m = modal({ title: itemName(loot), sub: loot, body: h('div', { class: 'stack', style: { gap: '14px' } },
       h('div', { class: 'row', style: { gap: '14px' } }, gameIcon(loot, 72, null, 'cart'),
-        h('div', { class: 'small muted' }, T('The item is not in the game\'s shop. It is added to the chosen tab with this price.'))),
+        h('div', { class: 'small muted' }, T('The item is not in the game\'s shop. It is added to the chosen tab with this price.'),
+          preset ? h('div', null, weNewBadge(loot), ' ', T('Suggested from the most similar product: {0}', itemName(preset.template))) : null)),
       h('div', { class: 'we-field-row' }, h('label', null, T('Shop tab')), tabs),
       h('div', { class: 'we-field-row' }, h('label', null, T('Price')), weNumber(price, v => { price = v; }, { min: 0, max: WE_BIG, step: 1000, width: 150 }), seg),
       h('div', { class: 'we-field-row wrap' }, h('label', null, T('Template')), tplBox,
@@ -2248,7 +2296,7 @@ async function weWeapons(area, b) {
     WEAPON_PERCENT.concat([100]).map(p => h('button', { type: 'button', class: 'chip link', title: p === 100 ? T('Reset to standard') : null,
       onclick: () => scaleAll(group, rows, keys, p, round) }, p === 100 ? T('Standard') : '%' + p)));
   const item = loot => h('div', { class: 'row', style: { gap: '8px', width: '210px', flex: 'none' } }, gameIcon(loot, 28),
-    h('span', { class: 'ellipsis', title: itemName(loot) }, itemName(loot)));
+    h('span', { class: 'ellipsis', title: itemName(loot) }, itemName(loot)), weNewBadge(loot));
   const label = t => h('span', { class: 'muted small', style: { width: '74px', textAlign: 'right' } }, t);
 
   // laser ammunition: the main ones first; the Space Cup and event ammo behind "all"
@@ -2498,7 +2546,7 @@ async function weShips(area, b) {
     weNumber(obj[k], v => { obj[k] = v; wePatch('items.json', route, v); }, Object.assign({ width: 44 }, opt)),
     weStd(def, obj[k], () => { obj[k] = def; wePatch('items.json', route, def).then(() => weRenderSection()); }));
   const item = loot => h('div', { class: 'row', style: { gap: '8px', width: '170px', flex: 'none' } }, gameIcon(loot, 30),
-    h('span', { class: 'ellipsis', title: itemName(loot) }, itemName(loot)));
+    h('span', { class: 'ellipsis', title: itemName(loot) }, itemName(loot)), weNewBadge(loot));
 
   const shipRows = h('div', { class: 'stack', style: { gap: '2px' } });
   const drawShips = () => {
@@ -2745,7 +2793,7 @@ async function weDesigns(area, b) {
     const list = rowsOf().filter(matches);
     fill(entries, list.slice(0, f.limit).map(x => h('button', { type: 'button', class: 'de-npc' + (f.selected[f.tab] === x.loot ? ' on' : '') + (x.changed ? ' changed' : ''),
       title: x.loot, onclick: () => { f.selected[f.tab] = x.loot; renderList(); renderDetail(); } }, gameIcon(x.loot, 36, null, 'star'),
-      h('div', { class: 'we-npc-name' }, h('b', null, itemName(x.loot)), h('div', { class: 'small muted ellipsis' }, sub(x))))),
+      h('div', { class: 'we-npc-name' }, h('b', null, itemName(x.loot), weIsNew(x.loot) ? ' ' : null, weNewBadge(x.loot)), h('div', { class: 'small muted ellipsis' }, sub(x))))),
       list.length > f.limit ? h('button', { type: 'button', class: 'btn sm we-more', onclick: () => { f.limit += 300; renderList(); } }, T('{0} more items', fmtN(list.length - f.limit))) : null,
       !list.length ? h('div', { class: 'empty small muted' }, T('No matching designs.')) : null);
   };
@@ -2781,7 +2829,7 @@ async function weDesigns(area, b) {
     if (!x) return fill(detail, h('div', { class: 'empty muted' }, T('Select a design.')));
     f.selected[f.tab] = x.loot;
     const head = h('div', { class: 'we-detail-head' }, gameIcon(x.loot, 56, null, 'star'),
-      h('div', null, h('div', { class: 'de-h3' }, itemName(x.loot)), h('div', { class: 'small muted mono' }, x.loot),
+      h('div', null, h('div', { class: 'de-h3' }, itemName(x.loot), weIsNew(x.loot) ? ' ' : null, weNewBadge(x.loot)), h('div', { class: 'small muted mono' }, x.loot),
         f.tab === 'ships' ? h('div', { class: 'small muted' }, T('Ship: {0}', itemName(x.ship)), Object.keys(x.ship_bonus).length ? ' · ' + T('its own bonus: {0}', weBonusText(x.ship_bonus)) : null) : null,
         f.tab === 'drones' ? h('div', { class: 'small muted' }, x.slot === 'visual' ? T('Appearance slot') : T('Design slot'), x.event ? ' · ' + T('Event: {0}', x.event) : null) : null));
     const reset = x.changed ? btn(T('Reset to standard'), async () => { if (await weRevert('items.json', route(x))) weRenderSection(); }, 'sm ghost', 'undo') : null;

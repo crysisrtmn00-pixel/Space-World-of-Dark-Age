@@ -12,6 +12,7 @@ import base64, copy, datetime, hashlib, json, os, re, threading, time, zlib
 import paths as PTH
 import save_migration as SM
 import game_data as DATA
+import client_catalog as CC
 import reward_renewal as RR
 import clan_rewards as CR
 from lang import t as _
@@ -460,7 +461,14 @@ _RAW = {}
 
 
 def raw(file):
-    """Standard data (cached). The clan event rewards are a virtual file of their own (clan_rewards.standard(), no file in data/)."""
+    """Standard data (cached). The clan event rewards are a virtual file of their own (clan_rewards.standard(), no file in data/).
+    client_items.json, items.json and particle.json include the active client's new items: read again when they change (another client
+    folder chosen on the Client page, a client update)."""
+    if file in CC.FILES:
+        add = CC.additions()
+        if _RAW.get('#' + file) is not add:
+            _RAW.pop(file, None)
+            _RAW['#' + file] = add
     if file not in _RAW:
         _RAW[file] = CR.standard() if file == CR.FILE else DATA.raw(file)
     return _RAW[file]
@@ -1548,9 +1556,26 @@ def new_quest(did, name, level, targets, rewards):
 _CATALOG = {}
 
 
+_SHOP_ADD = {'add': None}
+
+
 def _shop_module():
     _server()                  # the server folder on the path
     import shop as SHP
+    add = CC.additions()
+    if _SHOP_ADD['add'] is None:
+        _SHOP_ADD['add'] = add
+    elif _SHOP_ADD['add'] is not add:
+        # another client (Client page) or an update with other new items: the item tables the shop's rules read when it was imported
+        # (boosters, P.E.T. designs, upgrades' item list, the shop's own) are read again, so what the server can give is known at once
+        _SHOP_ADD['add'] = add
+        import importlib
+        import booster, pet, upgrades
+        for m in (booster, pet, upgrades, SHP):
+            try:
+                importlib.reload(m)
+            except Exception:              # noqa: BLE001  (the panel keeps the old tables; the game server reads the new ones at start)
+                pass
     return SHP
 
 
@@ -1632,6 +1657,73 @@ def _chance_rows(rows, base_rows):
             free.remove(hit)
         out.append({'item': x['item'], 'count': x.get('count'), 'probability': x.get('probability', 0), 'package': x['item'] == 'ore_pack',
                     'std': hit[0] if hit else None})
+    return out
+
+
+def client_new():
+    """The active client's items the server's own data did not know (client_catalog.py; user request 2026-12-20): {version, folder, pending
+    (the client is being read now), error, items: {lootId: {version, category, class_name, type, tables, sibling, editor, missing,
+    deliverable (the server can give it: shop, rewards)}}}. pending: the scan runs in the background (warm_client_catalog) and the
+    World Editor asks again."""
+    a = CC.additions(wait=False)
+    if a.get('pending'):
+        warm_client_catalog()
+    items = {}
+    if a.get('new'):
+        SHP = _shop_module()
+        for loot, info in a['new'].items():
+            items[loot] = dict(info, deliverable=SHP.Shop.contents(loot, 1) is not None)
+    return {'version': a.get('version'), 'folder': a.get('folder'), 'pending': bool(a.get('pending')), 'error': a.get('error'),
+            'items': items}
+
+
+_WARM = {'thread': None}
+
+
+def warm_client_catalog():
+    """Reads the active client's item list in the background (about 2 s once per client build; the panel's start and a client switch)."""
+    t = _WARM['thread']
+    if t is not None and t.is_alive():
+        return
+    def run():
+        try:
+            CC.additions()
+        except Exception:                    # noqa: BLE001  (a client that can't be read: client_new() shows its error)
+            pass
+    _WARM['thread'] = threading.Thread(target=run, name='client-catalog', daemon=True)
+    _WARM['thread'].start()
+
+
+def _like(a, b):
+    """How alike two lootIds are: their common start + common end (client_catalog._sibling)."""
+    return len(os.path.commonprefix([a, b])) + len(os.path.commonprefix([a[::-1], b[::-1]]))
+
+
+def new_shop_items(did):
+    """The active client's new items the server can give that no shop tab has yet: not for sale until the World Editor gives them a
+    price. Each with the tab of the product most like it and that product's price, currency (the suggestion) and look (template):
+    a product of the same client class first (a new design: the same ship's designs), else the longest common lootId start, so
+    one family lands in one tab (MR-A01..06): [{lootId, category, price, currency, template, version}]."""
+    new = CC.new_items()
+    if not new:
+        return []
+    SHP, cat, ist = _shop_module(), catalog(), raw('client_items.json')['items']
+    cls = lambda l: (ist.get(l) or {}).get('class_name')
+    have = {it['lootId'] for its in cat.values() for it in its} | set(world_data(did, 'shop')['products'])
+    rows = [(c, it) for c, its in cat.items() for it in its if not it.get('fixed') and not it.get('setting')]
+    out = []
+    for loot, info in sorted(new.items()):
+        if loot in have or SHP.Shop.contents(loot, 1) is None:
+            continue
+        same = [(c, it) for c, it in rows if cls(it['lootId']) == info.get('class_name')]
+        best = None
+        for c, it in same or rows:
+            k = (_like(loot, it['lootId']) if same else len(os.path.commonprefix([loot, it['lootId']])), it['lootId'])
+            if best is None or k > best[0]:
+                best = (k, c, it)
+        if best:
+            out.append({'lootId': loot, 'category': best[1], 'price': best[2]['price'], 'currency': best[2]['currency'],
+                        'template': best[2]['lootId'], 'version': info.get('version')})
     return out
 
 
@@ -1840,6 +1932,66 @@ def write_map_looks(client, did):
     except Exception:
         pass
     _write_file(os.path.join(client, LOOK_FILE), out)
+    return len(out)
+
+
+# ---- the maps' aliens on the galaxy map window (user request 2026-12-19 «в звёздной системе на новые карты сделай, если нажать, то можно
+# увидеть состав NPC на картах»; plugin SpaceMap.cs). The client's map tooltip lists the NPCs of its own spacemap-config.xml: the 35 standard
+# maps only, without counts, and not the world's changes; the world's custom maps had no tooltip at all.
+NPC_FILE = os.path.join('BepInEx', 'openorbit', 'map_npcs.json')
+NO_ALIEN_MAPS = frozenset({'13', '14', '15', '16'})     # = world.NO_ALIEN_MAPS (4-1 .. 4-4: no map aliens; the panel does not load world.py)
+_NPC_TRIM = re.compile(r'^[\s\-=\[\]:.{}()\\/|<>*~]+|[\s\-=\[\]:.{}()\\/|<>*~]+$')
+
+
+def npc_count(n, mult):
+    """A map's alien count with the save's multiplier, as the game server spawns it (settings.count: rounded, a positive number stays at
+    least 1, none at a multiplier of 0)."""
+    if mult == 1.0 or not n or n < 0:
+        return n
+    return 0 if mult <= 0 else max(1, int(round(n * mult)))
+
+
+def map_npcs(did=STANDARD, mult=1.0):
+    """{map id: [{'id', 'name', 'count'}]} for every map of the world's npc.json (standard and custom maps): the aliens world.start spawns
+    there (its 'npc' list, count x the save's 'Alien count' x 'Map aliens' multiplier), in the list's order, one row per type; [] on the PvP
+    maps without aliens. 'name' is the type's name as the game shows it above the alien in space, without its -=[ ]=- marks (the client's
+    own NPC names are English in nearly every language too, and some of its npc ids name other aliens than this game's: 228 Synk /
+    Iceterion, 220 Plutus Turret / Plutus Beacon, 13 Cubikon / Chaos Cubikon); 'id' the type's client npc id (0: none), the plugin's
+    fallback for a type without a name."""
+    d = world_data(did, 'npc.json') if did and did != STANDARD and var(did) else raw('npc.json')
+    types = d.get('types') or {}
+    out = {}
+    for mid, m in (d.get('maps') or {}).items():
+        if not str(mid).isdigit() or not isinstance(m, dict):
+            continue
+        rows, at = [], {}
+        for g in ([] if str(mid) in NO_ALIEN_MAPS else m.get('npc') or []):
+            try:
+                tip, n = str(g['tip']), npc_count(int(g.get('count', 1)), mult)
+            except (KeyError, TypeError, ValueError):
+                continue
+            if n <= 0:
+                continue
+            if tip in at:
+                at[tip]['count'] += n
+                continue
+            t = types.get(tip) if isinstance(types.get(tip), dict) else {}
+            try:
+                nid = int(t.get('npc_id') or 0)
+            except (TypeError, ValueError):
+                nid = 0
+            at[tip] = {'id': nid, 'name': _NPC_TRIM.sub('', str(t.get('name') or '')) or tip, 'count': n}
+            rows.append(at[tip])
+        out[str(mid)] = rows
+    return out
+
+
+def write_map_npcs(client, did, mult=1.0):
+    """PLAY: map_npcs() -> <client>/BepInEx/openorbit/map_npcs.json (the plugin's galaxy map tooltip) -> the number of maps."""
+    if not client or not os.path.isdir(os.path.join(client, 'BepInEx')):
+        return 0
+    out = map_npcs(did, mult)
+    _write_file(os.path.join(client, NPC_FILE), out)
     return len(out)
 
 

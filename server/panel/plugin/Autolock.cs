@@ -1,11 +1,14 @@
-// Auto-lock (user request 2026-11-13): Q selects the nearest alien (NPC) to the ship, the way a click on it does (UnitHelper.SelectTarget:
-// the client sends its usual selection to the server). Q again while that alien is selected: the next nearest one. Players and bots are not
-// selected (Unit.IsNpc). Not while a text field such as the chat has the focus. Units come from the client's own list of the map
-// (Game.ZoneScene -> UnitComponent -> GetNPCDict); the hero's position from UnitHelper.GetMyUnitFromZoneScene.
+// Auto-lock (user request 2026-11-13): Q selects the nearest target to the ship. Not while a text field such as the chat has the focus.
+// Since 2026-12-20 («сделай автолок на клавише Q для ботов и для НПС самого близкого, чтобы брал, и если мочишь кого-то, то автоматом
+// берёт в лок следующую цель и бьёт непрерывно») the server picks it: Q sends the LegacyModule "ALQ" and the server (world.autolock)
+// selects the nearest target the pilot may attack there - an alien and, with the Game Setting "Q locks enemy ships too", an enemy bot
+// ship or player (never the own company, clan or group, nor a ship in its safe zone); Q again: the next nearest. The client selects it
+// from the server's ShipSelectionCommand as after a click (UnitHelper.SelectTarget only sends ShipSelectRequest; the selection itself
+// always comes from the server). Before, the plugin chose among the client's aliens only (UnitComponentSystem.GetNPCDict, Unit.IsNpc):
+// it knew nothing of companies, clans, safe zones or the attack rules. The chain after a kill (the next target locked and fired at
+// without Ctrl) is the server's alone (world.chain_go).
 using System;
-using System.Collections.Generic;
 using DarkOrbit;
-using Il2CppInterop.Runtime.InteropTypes;
 using UnityEngine;
 
 namespace OpenOrbit;
@@ -127,7 +130,7 @@ public class AutolockKeys : MonoBehaviour
         {
             if (!QOnly.Pressed() || Zoom.Typing())
                 return;
-            Lock();
+            Send();
         }
         catch (Exception e)
         {
@@ -135,39 +138,17 @@ public class AutolockKeys : MonoBehaviour
         }
     }
 
-    static void Lock()
+    internal static int sent;
+
+    // the server picks and selects (world.autolock); also LiveCheck's "qlock" part (the same call as the key)
+    internal static void Send()
     {
-        var zone = Game.ZoneScene;
-        if (zone == null)
+        if (Game.ZoneScene == null)
             return;
-        var hero = UnitHelper.GetMyUnitFromZoneScene(zone);
-        var uc = UnitHelper.GetUnitComponentFromZoneScene(zone);
-        if (hero == null || uc == null)
-            return;
-        var npcs = UnitComponentSystem.GetNPCDict(uc);
-        if (npcs == null || npcs.Count == 0)
-        {
-            Log?.LogInfo("autolock: no alien in sight");
-            return;
-        }
-        Vector3 hp = hero.GetPosition();
-        var list = new List<(float d, Unit u)>();
-        foreach (var kv in npcs)
-        {
-            var u = kv.Value;
-            if (u == null || !u.IsNpc() || u.GameObject == null)
-                continue;
-            var p = u.GetPosition();
-            list.Add(((p - hp).sqrMagnitude, u));
-        }
-        if (list.Count == 0)
-            return;
-        list.Sort((a, b) => a.d.CompareTo(b.d));
-        var cur = UnitHelper.Target as Il2CppObjectBase;
-        var pick = list[0].u;
-        if (cur != null && cur.Pointer == pick.Pointer && list.Count > 1)
-            pick = list[1].u;                              // the nearest is already locked: the next one
-        UnitHelper.SelectTarget(pick);
-        Log?.LogInfo($"autolock: {pick.TypeID} at {Mathf.Sqrt(list.Find(x => x.u.Pointer == pick.Pointer).d):0}");
+        var parts = new Il2CppSystem.Collections.Generic.List<string>();
+        parts.Add("ALQ");
+        NetConnectionHelper.SendLegacyModule(parts);
+        if (sent++ < 5)
+            Log?.LogInfo("autolock: Q -> the server picks the nearest target (ALQ)");
     }
 }

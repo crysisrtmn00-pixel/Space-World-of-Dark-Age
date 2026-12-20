@@ -6,14 +6,10 @@ The write() pattern (x86, virtual calls of the BigEndian EndianBinaryWriter):
 Field transforms: (x >>> a | x << b) bit rotation, for short ((x>>>a)&mask | x<<b).
 """
 import sys, re, json, struct
-try:
-    import capstone
-except ImportError:                          # installed with pip --user: python -I (the panel's protocol tool) leaves the user's site out
-    import site
-    sys.path.append(site.getusersitepackages())
-    import capstone
 import os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))     # also with python -I: the neighboring modules
+from deps import capstone as _capstone
+capstone = _capstone()                       # own site-packages, tools/il2cpp/_deps or the user's (deps.py)
 from symbols import Symbols
 from il2types import describe, S as S2, m as M, type_name
 
@@ -77,17 +73,28 @@ def analyze_write(cls, fields_by_off):
     return seq
 
 
+PROBLEMS = []      # classes that could not be read: (class, error) -- a new client's odd class must not stop the rest
+
+
 def build():
-    img = [i for i in M.images if i['name'] == 'darkorbit-protocol.dll'][0]
+    img = [i for i in M.images if i['name'] == 'darkorbit-protocol.dll']
+    if not img:
+        raise RuntimeError('darkorbit-protocol.dll is not in this client\'s metadata (renamed or merged?)')
+    img = img[0]
     out = {}
     for ti in range(img['typeStart'], img['typeStart'] + img['typeCount']):
         cls = S.type_name(ti)
-        mid = module_id(cls)
-        if mid is None:
-            continue
-        flds = describe(ti)
-        by_off = {off: name for name, tn, off in flds if off is not None}
-        out[cls] = {'id': mid, 'fields': [[n, t, o] for n, t, o in flds], 'write': analyze_write(cls, by_off)}
+        try:
+            mid = module_id(cls)
+            if mid is None:
+                continue
+            flds = describe(ti)
+            by_off = {off: name for name, tn, off in flds if off is not None}
+            out[cls] = {'id': mid, 'fields': [[n, t, o] for n, t, o in flds], 'write': analyze_write(cls, by_off)}
+        except Exception as e:
+            PROBLEMS.append((cls, '%s: %s' % (type(e).__name__, e)))
+    if not out:
+        raise RuntimeError('no protocol commands found in darkorbit-protocol.dll (getLibcomModuleId pattern changed?)')
     return out
 
 
@@ -95,7 +102,9 @@ if __name__ == '__main__':
     sys.stdout.reconfigure(encoding='utf-8')
     table = build()
     json.dump(table, open(sys.argv[1], 'w', encoding='utf8'), ensure_ascii=False, indent=0)
-    print('commands', len(table))
+    for cls, err in PROBLEMS:                # all of them: protocol_update.py keeps the active entries of these classes
+        print('   not read: %s (%s)' % (cls, err))
+    print('commands', len(table), 'problems', len(PROBLEMS))
     for q in sys.argv[2:]:
         for k, v in table.items():
             if k.endswith('.' + q):

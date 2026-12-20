@@ -771,6 +771,7 @@ def kill_npc(w, m, n, now):
         w.visible.discard(m.id)
         msgs += [('ShipDestroyedCommand', dict(destroyedUserId=m.id, explosionTypeId=0)), ('ShipRemoveCommand', {'userId': m.id})]
     if w.target == m.id:
+        w.chain_note(m, now)                              # the alien the pilot fired at died: the auto-lock chain (world.chain_go)
         w.target, w.attacking = None, False
         msgs.append(('ShipDeselectionCommand', {}))
     if not m.gate and not m.summoned and not m.d.get('uncounted'):

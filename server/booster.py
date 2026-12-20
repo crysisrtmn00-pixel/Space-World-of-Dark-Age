@@ -12,9 +12,10 @@ several of the same booster are obtained, their durations add up.
 """
 import json, os, random, time
 import settings as SET
+import game_data as DATA
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-B = json.load(open(os.path.join(HERE, 'data', 'items.json'), encoding='utf8'))['boosters']
+B = DATA.raw('items.json')['boosters']          # + the active client's new boosters (client_catalog.py)
 O6 = json.load(open(os.path.join(HERE, 'data', 'items_o6.json'), encoding='utf8'))['boosters']     # Ö6 (tools/items_o6.py)
 for _loot, _effect in O6['kinds'].items():           # bb-01 bonus box, qr-01 quest reward, prm-b01 amount of Hybrid Alloy/Indoctrine Oil …
     B['kinds'].setdefault(_loot, _effect)

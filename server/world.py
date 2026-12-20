@@ -94,6 +94,20 @@ DRONE_POINTS = ITEMS['drone_points']
 INVINCIBILITY = 33                             # VisualModifierCommand.modifier (the client's VisualModifier enum)
 THREAT_RADIUS = 2000           # minimap threat indicator (0|n|w|<n>, the client caps it at 5): hostile ships within the view distance (adaptation; no rule in the client)
 SHOW_PER_STEP = 30             # most NPCs / bot ships announced to the client in one step (view_tick; a crowd of 500 bot ships, 2026-12-09)
+# (2026-12-20, user: "микрофризы, когда подлетают боты и дерутся между собой") The client builds every ship it is told about in the frame
+# the message arrives in: ship object, its name label (whose layout alone is ~7 ms on the user's laptop), a bot's drones and P.E.T. (a
+# second unit with its own label). A bot ship cost ~20-35 ms of the client's main thread, so a group of 12 flying into view in one step was
+# one 185-500 ms frame (live f_fps: every client frame over 100 ms followed such a step, up to 37 ships in one). view_tick now announces
+# the nearest ones first within SHOW_COST_STEP a step (units of ~5 ms of the client's work): at most about one bot ship with its P.E.T. or
+# three aliens a step (10 bot ships / 30 aliens a second); the first one always goes. The map's first view (login, jump) is unchanged.
+SHOW_COST_STEP = 6
+SHOW_COST_BOT = 3                 # a bot ship: ship, label, title, drones
+SHOW_COST_PET = 1                 # ... and its P.E.T. (appearance.pet_show: another unit with a label)
+SHOW_COST_NPC = 2                 # an alien: ship and label
+# A ship shown to the client is taken off it only beyond VIEW_KEEP x the sight range (or view_drop if larger): with both at 1800 a ship near
+# the edge of the view went out and came back again and again, and each return was a whole new ship for the client (live f_fps: 153 of
+# 579 ShipCreateCommands re-created a ship removed a few seconds before)
+VIEW_KEEP = 1.15
 # PvP maps without aliens (user request 2026-12-09 "Убери полностью нпс с пвп карт это 4-1, 4-2, 4-3 и 4-4"): no map population, respawn
 # or timetabled alien here, no calendar map-event aliens (event_maps), no Plutus High risk (plutus_experiments), no CBS raid (cbs), no
 # summoning CPU (combat_items). The Spaceball ball, reactors, bot ships and the GM's own spawns stay
@@ -326,6 +340,11 @@ def rand_hash():
 # if the same map is returned to within this time it continues where it left off (so that boxes and gate energy cannot be
 # gathered by going back and forth through a portal). Galaxy Gate maps are not saved (galaxy_gates.py keeps its own state).
 ROCKET_ALLOWANCE = 0.25               # the allowance given to the client in the rocket cooldown (s)
+# auto-lock chain after a kill (chain_go): the client answers the dead target's ShipDestroyedCommand with its own AttackAbortLaserRequest
+# (~1 ms later in the live check of 2026-12-19); the chain starts on it, or CHAIN_WAIT s after the kill if none came. A late one within
+# CHAIN_EAT s of the kill (after the step started the chain) is that end, not the pilot's Ctrl.
+CHAIN_WAIT = 0.5
+CHAIN_EAT = 1.5
 WORLD_CACHE = {}
 CACHE_LOCK = threading.Lock()     # friend server: two worlds store/take at once (the eviction's min() over a changing dict, a double del)
 WORLD_CACHE_SEC = 600             # adaptation: 10 minutes
@@ -421,6 +440,8 @@ class World:
         self.target = None
         self.last_target = None        # the target that just died: the killing hit's number still shows (hit_shown)
         self.autofire_kill = None      # when the alien the lasers fired at died (autofire: a click on the next one fires at once)
+        self.chain_kill = None         # (time, id): the target the lasers fired at died, the auto-lock chain locks the next one (chain_go)
+        self.chain_eat = 0.0           # until then a late AttackAbortLaserRequest is the dead target's end, not Ctrl (abort_request)
         self.attacking = False
         self.lit = None                # laser ammo whose attack highlight the client shows (ammo_highlight)
         self.next_laser = 0.0
@@ -1000,9 +1021,21 @@ class World:
         if hx is None:
             hx, hy = self.hero_pos(now)
         nx, ny = n.mover.pos(now)
-        lim = (COMBAT['view_drop' if n.id in self.visible else 'sight_range'] * self.abilities.view_factor(now)   # Recon
+        base = (max(COMBAT['view_drop'], COMBAT['sight_range'] * VIEW_KEEP) if n.id in self.visible else COMBAT['sight_range'])
+        lim = (base * self.abilities.view_factor(now)                                                           # Recon
                * SET.multiplier('view_range', 'ships'))                                                         # panel: view range (zoom out)
         return math.hypot(nx - hx, ny - hy) <= lim
+
+    @staticmethod
+    def show_cost(n):
+        """The client's work for announcing this NPC (view_tick's budget, SHOW_COST_STEP): a bot ship with its drones (and P.E.T.) or an alien."""
+        if n.bot is None:
+            return SHOW_COST_NPC
+        try:
+            pet = bool(n.bot.k['gear'].get('pet'))
+        except (AttributeError, KeyError, TypeError):
+            pet = False
+        return SHOW_COST_BOT + (SHOW_COST_PET if pet else 0)
 
     def show(self, n, now):
         """Announce the NPC to the client: ShipCreateCommand, and if it is moving, the remaining movement (MoveCommand)."""
@@ -1083,7 +1116,8 @@ class World:
     def view_tick(self, now):
         """An NPC entering view is shown, one leaving is removed (ShipRemoveCommand as in the recording; if it is the target, the selection is dropped).
         At most SHOW_PER_STEP new ones a step, the nearest first, the others at the next steps: with 500 bot ships a crowd coming into view
-        (entering the map, a turn of the ship) was one world step of ~300 ms and one long frame of the client (2026-12-09)."""
+        (entering the map, a turn of the ship) was one world step of ~300 ms and one long frame of the client (2026-12-09). Since 2026-12-20
+        also within the client's budget SHOW_COST_STEP (show_cost): a group of bots flying in is built one or two ships a step."""
         hx, hy = self.hero_pos(now)
         msgs = []
         fresh = []
@@ -1098,9 +1132,14 @@ class World:
                     self.target, self.attacking = None, False
                     msgs.append(('ShipDeselectionCommand', {}))
                 msgs.append(('ShipRemoveCommand', {'userId': n.id}))
-        if len(fresh) > SHOW_PER_STEP:
+        if len(fresh) > 1:
             fresh = sorted(fresh, key=lambda n: math.hypot(n.mover.pos(now)[0] - hx, n.mover.pos(now)[1] - hy))[:SHOW_PER_STEP]
-        for n in fresh:
+        budget = SHOW_COST_STEP
+        for k, n in enumerate(fresh):
+            cost = self.show_cost(n)
+            if k and cost > budget:
+                break                          # the rest at the next steps (nearest first)
+            budget -= cost
             msgs += self.show(n, now)
         for h in list(self.boxes) + list(self.ores):          # boxes and ores (~1,000 units)
             seen = h in self.seen_items
@@ -2087,6 +2126,137 @@ class World:
         sec = SET.get('autofire_after_kill') or 0
         return self.autofire_kill is not None and sec > 0 and 0 <= now - self.autofire_kill <= sec
 
+    # ---- auto-lock: the plugin's Q and the chain after a kill. User request 2026-12-20 («сделай автолок на клавише Q для ботов и для НПС
+    # самого близкого, чтобы брал, и если мочишь кого-то, то автоматом берёт в лок следующую цель и бьёт непрерывно»).
+    def autolock_targets(self, now, reach=None):
+        """What Q and the chain may lock -> [(distance, id)], nearest first. Only what the client shows (aliens and bot ships in view,
+        the players of a shared map) and what the hero may attack there: aliens (not a friendly or mode-run ship such as an Echoes
+        escort or the Spaceball, not a reactor of the hero's company); with the Game Setting autolock_bots also enemy bot ships and
+        players: another company that is not an allied / non-aggression clan, or a clan at war. Never the hero's own company, clan or
+        group, nor one the attack rules refuse here (its safe zone, X-1 / X-2, a team mode), nor one cloaked, under Insta-Shield or
+        the repair-on-the-spot protection, nor a bot whose EMP blinds the targeting. reach: the largest distance (None: the whole view)."""
+        hx, hy = self.hero_pos(now)
+        mine = int(self.p.d['pilot'].get('factionId') or 0)
+        ships = bool(SET.get('autolock_bots'))
+        out = []
+        for n in list(self.npcs.values()):
+            if not n.alive or n.id not in self.visible or n.d.get('friendly') or n.d.get('managed') or getattr(n, 'hidden', False):
+                continue
+            x, y = n.mover.pos(now)
+            d = math.hypot(x - hx, y - hy)
+            if reach is not None and d > reach:
+                continue
+            if n.bot is not None:
+                b = n.bot
+                if (not ships or self.is_group_member(b.uid) or now < n.__dict__.get('emp_lock', 0)
+                        or now < n.__dict__.get('immune_until', 0) or BG.spot_protected(n, now)):
+                    continue
+                rel = BG.relation(self, b)
+                if rel != 3 and (b.company == mine or rel in (1, 2)):
+                    continue                                 # not an enemy: own company, allied / non-aggression clan
+                if BG.attack_error(self, n, now):
+                    continue                                 # own clan, its safe zone, X-1 / X-2, a team mode
+            elif getattr(n, 'reactor', None) is not None and n.reactor.get('faction') == mine:
+                continue
+            out.append((d, n.id))
+        if ships and self.shared is not None:
+            import clan as KL
+            for o in list(self.shared.members):
+                if o is self or not o.running or o.hid not in self.players:
+                    continue
+                rels = (KL.relation(self.p, o.p), KL.relation(o.p, self.p))
+                if 3 not in rels and (int(o.p.d['pilot'].get('factionId') or 0) == mine or any(r in (1, 2) for r in rels)):
+                    continue
+                if PVP.attack_error(self, o, now):
+                    continue
+                x, y = o.hero_pos(now)
+                d = math.hypot(x - hx, y - hy)
+                if reach is None or d <= reach:
+                    out.append((d, o.hid))
+        out.sort()
+        return out
+
+    def lock_name(self, uid):
+        """The name of a unit autolock_targets gave (for the log)."""
+        n = self.npcs.get(uid)
+        if n is not None:
+            return n.bot.name if n.bot is not None else str(n.d.get('name', ''))
+        o = self.player(uid)
+        return o.p.d['pilot'].get('userName', '') if o is not None else ''
+
+    def autolock(self, now=None):
+        """The plugin's Q (Autolock.cs sends the LegacyModule 'ALQ'): the nearest target autolock_targets allows is selected as a click on
+        it would select it (select: the autofire rules apply); Q again while it is selected: the next nearest one, and so on round."""
+        now = time.time() if now is None else now
+        with self.lock:
+            if self.hero_dead or self.jumping or self.stopped:
+                return
+            ids = [uid for _, uid in self.autolock_targets(now)]
+            if not ids:
+                self.log('   autolock: Q, nothing to lock in view')
+                return
+            pick = ids[(ids.index(self.target) + 1) % len(ids)] if self.target in ids else ids[0]
+            if pick == self.target:
+                return
+            self.chain_kill = None
+            self.select({'targetId': pick})
+            self.log('   autolock: Q -> %s %s' % (self.lock_name(pick), pick))
+
+    def chain_note(self, n, now=None):
+        """The target the hero's lasers fired at died (kill, a bot ship destroyed by anyone): with the Game Setting autolock_chain the next
+        target is locked when the client's own AttackAbortLaserRequest for the dead one arrives (abort_request), at the latest CHAIN_WAIT s
+        later (step). Called under the lock before the target is dropped."""
+        if self.attacking and self.target == n.id and SET.get('autolock_chain'):
+            self.chain_kill = (time.time() if now is None else now, n.id)
+
+    def abort_request(self, now=None):
+        """AttackAbortLaserRequest: Ctrl while firing, or the client's own end of the attack after its target died. A chain waiting for
+        it starts now; a late one after the step started the chain (chain_eat) is that old end and leaves the chained attack alone."""
+        now = time.time() if now is None else now
+        with self.lock:
+            if now < self.chain_eat and self.attacking:
+                self.chain_eat = 0.0
+                self.log('   autolock: the client\'s late end of the old attack left alone (the chain goes on)')
+                return
+            self.chain_eat = 0.0
+            self.laser_stop()
+            if self.chain_kill is not None:
+                self.chain_go(now, 'abort')
+
+    def auto_mode(self):
+        """Auto Mode (pilot/) flies this hero now: it picks and attacks its own targets (omega_gates.auto_mode's test, by world)."""
+        import sys
+        ps = sys.modules.get('pilot.system')
+        return bool(ps and any(p.running and p.world is self for p in list(getattr(ps, 'RUNNING', ()))))
+
+    def chain_go(self, now, why):
+        """The auto-lock chain after a kill: the nearest target autolock_targets allows within autolock_range (0: the laser range) is
+        selected and the lasers go on at it by themselves (laser_start auto: no Ctrl), unless the pilot chose something meanwhile (a
+        selection or an attack), Omega AutoTactic or Auto Mode runs (each attacks by itself: Auto Mode's kill chained onto an enemy bot
+        ship or an alien it does not hunt, rv9 review) or the hero is dead, jumping or cloaked. Nothing in range: the fire ends with
+        the kill as before."""
+        with self.lock:
+            c, self.chain_kill = self.chain_kill, None
+            if (c is None or self.stopped or self.hero_dead or self.jumping or self.attacking or self.target is not None
+                    or self.hidden(now) or not SET.get('autolock_chain') or (self.p.d.get('autopilot') or {}).get('state') == 0
+                    or self.auto_mode()):
+                return
+            reach = SET.get('autolock_range') or self.laser_range()
+            found = self.autolock_targets(now, reach)
+            if not found:
+                self.log('   autolock: chain after %s: nothing within %d' % (c[1], reach))
+                return
+            dist, uid = found[0]
+            if self.lit:
+                self.laser_stop()            # the client's own end did not come: the old attack line and the ammo highlight end here
+            self.select({'targetId': uid})
+            if self.target == uid and not self.attacking:
+                self.laser_start({'targetId': uid}, auto=uid in self.npcs)
+            if self.target == uid and self.attacking:
+                if why == 'step':
+                    self.chain_eat = c[0] + CHAIN_EAT
+                self.log('   autolock: chain after %s -> %s %s (%d units, %s)' % (c[1], self.lock_name(uid), uid, dist, why))
+
     def reward_line(self, uid):
         """What destroying the selected unit pays this pilot, for the plugin's Target window (target_rewards.py; user request 2026-12-19):
         one line per selection -> [message] or [] (a P.E.T., a station module)."""
@@ -2944,6 +3114,9 @@ class World:
         self.npcs.pop(n.id, None)
         msgs = self.pet.npc_gone(n.id) if self.pet else []
         if self.target == n.id:
+            if n.hp <= 0 and (n.bot is not None or getattr(n, 'reactor', None) is not None):
+                self.chain_note(n)               # a bot ship or a reactor (reactor_world.killed; Q locks both) under the hero's fire was
+                                                 # destroyed (by the hero or anyone): the auto-lock chain
             self.target, self.attacking = None, False
             msgs.append(('ShipDeselectionCommand', {}))
         if n.id in self.visible:
@@ -2966,6 +3139,7 @@ class World:
         pet_stop = self.pet.npc_gone(n.id) if self.pet else []     # if the P.E.T. is firing at it, its laser stops
         if self.attacking and self.target == n.id:
             self.autofire_kill = time.time()     # the lasers' alien died: a click on another one within autofire_after_kill s fires at once
+            self.chain_note(n)                   # the auto-lock chain locks the next target (autolock_chain)
         if n.d.get('uncounted'):                 # fake Emperor Lordakium: no reward, no box, does not respawn; explodes
             if n.id in self.visible:
                 self.visible.discard(n.id)
@@ -5011,6 +5185,8 @@ class World:
         self.music_tick(now)
         self.form_shield_tick(now)
         self.lab_time(now)
+        if self.chain_kill is not None and now >= self.chain_kill[0] + CHAIN_WAIT:
+            self.chain_go(now, 'step')         # the auto-lock chain after a kill: the client's own end of the attack did not come
         if self.attacking and not self.hero_dead and not self.jumping and now >= self.next_laser:
             self.hero_laser(now)
         if self.fire and not self.attacking and self.shared:

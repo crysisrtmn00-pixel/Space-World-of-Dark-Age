@@ -43,3 +43,5 @@ __pycache__/
 *.pkl
 .vs/
 .vscode/
+# the protocol tool's own copy of its disassembler module (tools/il2cpp/deps.py)
+tools/il2cpp/_deps/

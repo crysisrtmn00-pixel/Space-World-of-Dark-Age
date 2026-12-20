@@ -4,12 +4,19 @@ Snapshot: {'hero': (x, y), 'R': laser range, 'hp', 'hp_max', 'shield', 'shield_m
            'npcs': [{'id', 'tip', 'name', 'x', 'y', 'px', 'py' (predicted position), 'engaged' (chasing/firing at the hero), 'aggressive',
                      'notice' (aggression distance), 'fire_range', 'hp', 'hp_max', 'ok' (attackable), 'allowed' (a target of the hunt),
                      'forbidden' (an active quest fails if it is destroyed: never fired at), 'priority' (taken first)}],
-           'boxes': [{'hash', 'x', 'y', 'kind'}], 'safe': [(x, y, radius)], 'ores': [{'hash', 'tip', 'x', 'y'}]}
+           'boxes': [{'hash', 'x', 'y', 'kind'}], 'safe': [(x, y, radius)], 'ores': [{'hash', 'tip', 'x', 'y'}],
+           'speed': the ship's speed, 'vel': (vx, vy) its movement now (units/s), 'mines': [(x, y, radius)] to keep out of}
 Order of priorities in decide(): a hunted alien attacking the hero, the main target (the current one; attacked, the best of the hunt) that
 the ship flies to while firing at the aliens attacking it on the way (defend_shot), (defend, no target of the hunt) an alien attacking the
 hero, a nearby box, a new target, patrol.
-Movement in a fight: kiting at the edge of the laser range (kite_min..kite_max of R): stay still inside the band, otherwise the best point of a
-ring around the target, scored by the threats (aliens attacking the hero, aggressive aliens nearby), the map edges and the distance to fly.
+Movement in a fight (cfg 'fight_style'; out of laser range every style flies to the target the kiting way):
+  circle (default, user request 2026-12-20): within laser range the ship flies round its target (orbit_point): a point ahead on a circle
+         of orbit_radius (at least a lap of ORBIT_LAP s at the ship's speed, at most ORBIT_RANGE of R), turning back at the map's edge,
+         walls, immobile aliens' zones, mines and the drawn areas; so the aliens are not dragged across the map;
+  kite   (as before): kiting at the edge of the laser range (kite_min..kite_max of R): stay still inside the band, otherwise the best point
+         of a ring around the target, scored by the threats (aliens attacking the hero, aggressive aliens nearby), the map edges and the
+         distance to fly;
+  stand: still while the target is within laser range.
 Areas drawn on the panel's map (cfg 'work': one rectangle, 'avoid': rectangles; Pilot.hunt_cfg puts this map's in): new targets, boxes and
 ore are taken only inside the work area and never inside an area to avoid; movement keeps out of the areas to avoid and inside the work area
 (the same weight as a threat zone). cfg 'ignore': alien ids left alone for now (no damage for a while, Pilot.track_target); 'ignore_boxes':
@@ -30,6 +37,16 @@ WAY_CHECK = 6               # on a map with walls: the distance flown around the
 LURE_HP = 70                # % HP: below it the ship does not go into an immobile alien's zone to draw a target out
 LURE_HITS = 4               # a lure only if HP + shield take this many shots of the immobile alien (Mindfire Behemoth: 145k)
 LURE_W = 6000               # a target only a lure can reach counts as this much farther
+# fight_style 'circle' (orbit_point): the circle's radius and the point ahead on it
+ORBIT_LAP = 5.0             # a lap takes at least this long: a fast ship circles wider (radius >= speed x ORBIT_LAP / 2 pi)
+ORBIT_RANGE = 0.85          # the radius is at most this share of the laser range (and at least ORBIT_MIN)
+ORBIT_MIN = 100
+ORBIT_LEAD = 0.7            # the point is this many seconds of flight away (an order goes every step, ~0.3 s: the ship never stops on it)
+ORBIT_STEP = (0.2, 1.0)     # the angle ahead (rad), its limits
+ORBIT_PERIOD = 0.3          # s between two orders while circling (Pilot STEP on the world's 0.1 s step): each straight leg of that
+                            # length carries the ship outward by about leg x tan(angle) / 2, aimed that much inside
+ORBIT_AIM = 0.95            # the point lies at radius / cos(angle) (re-aimed every step the ship then flies at the radius), at most
+                            # this share of the laser range
 
 
 def dist(ax, ay, bx, by):
@@ -304,6 +321,55 @@ def kite_point(s, cfg, t, thr):
         f = max(0.0, d - ideal) / d if d else 0.0
         best = (hx + (t['x'] - hx) * f, hy + (t['y'] - hy) * f)
     return best
+
+
+def orbit_radius(setting, R, speed):
+    """fight_style 'circle': the circle's radius -> the setting, wider for a fast ship (a lap of at least ORBIT_LAP s), at most
+    ORBIT_RANGE of the laser range R."""
+    r = max(float(setting), speed * ORBIT_LAP / (2 * math.pi))
+    return max(ORBIT_MIN, min(r, ORBIT_RANGE * R))
+
+
+def orbit_sense(s, t):
+    """The turning sense round t for a new target (+1 counter-clockwise in map units, -1 clockwise): the one the ship is already flying
+    in (no turn back when the next target is taken), else by the target's id (even +1, odd -1: the client's Omega does the same)."""
+    hx, hy = s['hero']
+    vx, vy = s.get('vel') or (0.0, 0.0)
+    cross = (hx - t['x']) * vy - (hy - t['y']) * vx
+    if math.hypot(vx, vy) > 1 and abs(cross) > 1:
+        return 1 if cross > 0 else -1
+    return 1 if int(t['id']) % 2 == 0 else -1
+
+
+def orbit_ok(s, cfg, ax, ay, x, y):
+    """A circle point the ship may fly to from (ax, ay): inside the map off the radiation edge, in no wall, immobile alien's zone or mine,
+    inside the work area and out of the areas to avoid, the straight line there clear of walls and zones."""
+    return (in_bounds(x, y, s['bounds']) and not walled(s, x, y) and not in_statics(s, x, y)
+            and not any(dist(x, y, mx, my) < r for mx, my, r in s.get('mines') or ()) and area_cost(x, y, cfg) == 0
+            and not wall_cost(s, ax, ay, x, y))
+
+
+def orbit_point(s, cfg, t, sense):
+    """fight_style 'circle': where to fly next round t -> ((x, y), sense, radius), or None when neither sense has a point the ship may fly
+    to (the caller kites). The point lies `angle` ahead of the ship's bearing from the target (where the target will be, px/py), at
+    radius / cos(angle): aimed at it anew every step the ship flies round at the radius (aimed at the circle itself it would spiral in to
+    radius x cos(angle)), and from the circle it is ORBIT_LEAD s of flight away (radius x tan(angle)). It turns back (the other sense,
+    returned) at the map's edge, a wall, an immobile alien's zone, a mine or the drawn areas."""
+    hx, hy = s['hero']
+    R = s['R']
+    speed = max(1.0, float(s.get('speed') or 300))
+    r = orbit_radius(cfg['orbit_radius'], R, speed)
+    step = max(ORBIT_STEP[0], min(ORBIT_STEP[1], math.atan(speed * ORBIT_LEAD / r)))
+    inner = max(r * 0.6, r - speed * ORBIT_PERIOD * math.tan(step) / 2)
+    aim = min(inner / math.cos(step), max(r, ORBIT_AIM * R))
+    tx, ty = t['px'], t['py']
+    base = math.atan2(hy - ty, hx - tx)
+    for sg in (sense, -sense):
+        a = base + sg * step
+        x, y = tx + math.cos(a) * aim, ty + math.sin(a) * aim
+        if orbit_ok(s, cfg, hx, hy, x, y):
+            return (x, y), sg, r
+    return None
 
 
 def safe_point(s):

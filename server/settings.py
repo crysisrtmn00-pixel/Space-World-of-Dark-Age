@@ -147,6 +147,20 @@ SCHEMA = [
                                                                                'another alien within this many seconds starts the fire on it '
                                                                                'by itself (no Ctrl). 0: off.', lo=0, hi=10, default=4, unit='s',
        limit=30),
+    # 2026-12-20 «сделай автолок на клавише Q для ботов и для НПС самого близкого, чтобы брал, и если мочишь кого-то, то автоматом берёт в
+    # лок следующую цель и бьёт непрерывно»: world.autolock (the plugin's Q sends 'ALQ') and world.chain_go (after a kill)
+    _b('autolock_bots', 'Q locks enemy ships too', 'combat', 'Q locks the nearest target you can attack; Q again: the next nearest. On: aliens and '
+                                                            'enemy ships (bots and players of another company not allied with your clan, or of a '
+                                                            'clan at war with yours). Off: aliens only. Never your own company, clan or group, '
+                                                            'nor a ship in its safe zone or under protection.', default=True),
+    _b('autolock_chain', 'Lock the next target after a kill', 'combat', 'When the target your lasers fire at is destroyed, the nearest target '
+                                                                        'Q could lock within the auto-lock range is locked and your lasers '
+                                                                        'go on firing at it by themselves (no Ctrl), kill after kill, until '
+                                                                        'nothing is in range. Ctrl or another selection stops it. Off: the '
+                                                                        'fire ends with the kill.', default=True),
+    _n('autolock_range', 'Auto-lock range after a kill', 'combat', 'How far from your ship the next target after a kill may be. A target beyond '
+                                                                   'your laser range is locked and fired at as soon as you are close enough. 0: '
+                                                                   'your laser range.', lo=0, hi=2000, default=1000, unit='units', limit=5000),
     _b('company_pvp', 'Attacking your own company', 'combat', 'You can attack players and bots of your own company and of allied clans (alliance or '
                                                              'non-aggression pact): forbidden on the X-1 and X-2 maps; destroying your own company\'s '
                                                              'pilots brings a penalty. Your own clan and group are never attacked. When off, you cannot '

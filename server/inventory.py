@@ -14,13 +14,14 @@ spend them without caring which store they sit in.
 import json, os
 
 import technology as TECH
+import game_data as DATA
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ORES = {loot: int(t) for t, loot in json.load(open(os.path.join(HERE, 'data', 'items.json'), encoding='utf8'))
         ['ores']['kinds'].items()}
 CURRENCY = {'currency_credits': ('credits', 'credits'), 'currency_uridium': ('uridium', 'uridium')}
 ITEM_PREFIXES = ('equipment_', 'drone_', 'pet_')
-_CLIENT = json.load(open(os.path.join(HERE, 'data', 'client_items.json'), encoding='utf8'))['items']
+_CLIENT = DATA.raw('client_items.json')['items']        # + the active client's new items (client_catalog.py)
 
 
 def client_item_ok(loot):

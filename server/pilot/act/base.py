@@ -21,6 +21,7 @@ import world as W
 from .. import brain as BR, walls as WALLS
 
 MOVE_EVERY = 0.6              # at most one move order per 0.6 s (the client's own autopilot uses the same throttle)
+ORBIT_EVERY = 0.25            # circling a target (fight_style circle): an order every step (~0.3 s), so the ship flies round, not a hexagon
 SAME_POINT = 50               # a new order closer than this to the last one while still flying there is not sent
 OWN_MOVE_SEC = 6.0            # a MoveRequest to one of our destinations within this time is ours (hero_move), not the player's click
 OWN_MOVE_DIST = 90
@@ -113,7 +114,20 @@ class Base:
         return dict(hero=(hx, hy), R=w.laser_range(), hp=g.get('hitPoints', 0), hp_max=g.get('hitMax', 0), shield=g.get('shield', 0),
                     shield_max=g.get('shieldMax', 0), bounds=(w.map_w, w.map_h), map=int(w.map_id),
                     in_peace=w.in_peace(hx, hy), npcs=npcs, boxes=boxes, safe=safe, ores=ores,
+                    speed=g.get('speed', 300), vel=self.hero_velocity(now), mines=tuple(mines),
                     **self.wall_view(hx, hy, now, npcs, cfg, mines))
+
+    def hero_velocity(self, now):
+        """The ship's movement now (units/s; (0, 0) when it stands): brain.orbit_sense keeps its turning sense."""
+        m = self.w.hero
+        if m.t1 <= now or m.t1 <= m.t0:
+            return 0.0, 0.0
+        dt = m.t1 - m.t0
+        return (m.x1 - m.x0) / dt, (m.y1 - m.y0) / dt
+
+    def can_move(self, now, every=MOVE_EVERY):
+        """A move order would go out now (`every` s since the last one)."""
+        return now - self.last_move >= every
 
     def mine_zones(self, now):
         """The mines that would go off under the hero (CombatItems.mine_tick's rule): the map's minefields, aliens' and player bots' mines,
@@ -208,9 +222,10 @@ class Base:
         return w.target if w.attacking and w.target in w.npcs else None
 
     # ------------------------------------------------------------ moving
-    def move_to(self, x, y, now=None, outside=False):
+    def move_to(self, x, y, now=None, outside=False, every=MOVE_EVERY):
         """outside: the point may be beyond the map's edge (the radiation zone, for a quest that asks for it). On a map with walls the ship
-        flies around them (pilot/walls.py): the order goes to the next corner of the way, follow() takes the ship on to the next ones."""
+        flies around them (pilot/walls.py): the order goes to the next corner of the way, follow() takes the ship on to the next ones.
+        every: at most one order per this many seconds (ORBIT_EVERY while circling a target)."""
         now = time.time() if now is None else now
         w = self.w
         lo = -RADIATION_REACH if outside else 0
@@ -218,7 +233,7 @@ class Base:
         y = max(lo, min(w.map_h - lo, int(y)))
         if outside or not WALLS.has(w.map_id, self.zones):
             self.path = None
-            return self._go(x, y, now)
+            return self._go(x, y, now, every)
         hx, hy = w.hero_pos(now)
         p = self.path
         zones = WALLS.own(self.zones, x, y)
@@ -227,7 +242,7 @@ class Base:
             pts = WALLS.route(w.map_id, w.map_w, w.map_h, hx, hy, x, y, zones)
             self.path = p = dict(map=w.map_id, goal=(x, y), points=pts, all=list(pts), zones=zones)
         nx, ny = p['points'][0]
-        return self._go(int(nx), int(ny), now)
+        return self._go(int(nx), int(ny), now, every)
 
     def _on_path(self, hx, hy):
         """The kept way still holds from where the ship is: the corners already in reach (or passed) dropped, the next one in sight."""
@@ -258,20 +273,20 @@ class Base:
             return None
         return [[int(a), int(b)] for a, b in p['points']]
 
-    def _go(self, x, y, now):
+    def _go(self, x, y, now, every=MOVE_EVERY):
         w = self.w
         if self.sent:
             lx, ly, _ = self.sent[-1]
             hx, hy = w.hero_pos(now)
             if math.hypot(lx - x, ly - y) < SAME_POINT and (w.hero.t1 > now or math.hypot(hx - x, hy - y) < SAME_POINT):
                 return False                          # already flying there (or there)
-        if now - self.last_move < MOVE_EVERY:
+        if now - self.last_move < every:
             return False
         speed = w.p.d['ship'].get('speed', 300)
         if self.mode == 'server' and speed <= 0:
             return False
         self.last_move = now
-        self.sent = [s for s in self.sent if now - s[2] < OWN_MOVE_SEC][-4:] + [(x, y, now)]
+        self.sent = [s for s in self.sent if now - s[2] < OWN_MOVE_SEC][-7:] + [(x, y, now)]     # 8: ~2.4 s of orders while circling
         if self.mode == 'server':
             ms = w.hero.go(x, y, speed, now)
             w.p.d['position'].update(x=x, y=y)

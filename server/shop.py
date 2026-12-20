@@ -41,6 +41,7 @@ Catalog and prices from the ShopItemListCommands in the save (data/responses.jso
 """
 import json, math, os, time
 import game_data as DATA
+import client_catalog as CC
 import booster as BOOSTER   # noqa: E402
 import pet as PETM
 import extras as EX
@@ -61,7 +62,7 @@ import skill_tree as SKL
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ITEMS = DATA.load('items.json')          # the world's (World Editor: ship / drone slots, max drones)
-_STANDARD_SHIPS = json.load(open(os.path.join(HERE, 'data', 'items.json'), encoding='utf8'))['ships']   # capacity: slots the world changed
+_STANDARD_SHIPS = DATA.raw('items.json')['ships']   # capacity: slots the world changed
 _F = json.load(open(os.path.join(HERE, 'data', 'prices.json'), encoding='utf8'))
 PRICE, EXCHANGE_RATE = _F['prices'], _F['exchange_rate']        # market balance (tools/market_balance.py); KUR: how many credits 1 U is
 # World Editor: lootId -> {price, currency ('C' | 'U'), on_sale, category, template}; refreshed with refresh() while the game is open. 'category': a product
@@ -155,6 +156,10 @@ DELUXE_PRICE_SETTING = 'monthly_deluxe_price'
 NO_TRAITS = {l for l, v in UPG.ITEMS.items() if set(v) <= {'type', 'class_name'}}
 EVENT_ITEMS = ('resource_collectable_voyagers-oath-token', 'resource_voyagers-vip-badge',      # Voyagers (pve_modes.py)
                'resource_ftl-key', 'resource_collectable_galaxy-coupon', 'resource_lottery-capsule')   # Ö3 event currencies (market balance)
+# resources the active game client has and the server's data did not (client_catalog.py: a newer client's ores, materials, keys ...):
+# given like the other resources when they are stackable in the client (the World Editor sells them once it gives them a price, and
+# its reward pickers list them)
+CLIENT_NEW = {l for l in CC.new_items() if l.startswith('resource_') and (UPG.ITEMS.get(l) or {}).get('stack')}
 
 
 def mod(name, **f):
@@ -327,7 +332,7 @@ CLASS_PATHS = {c.split('.')[-1]: 'net.bigpoint.darkorbit.asset.' + c for c in (
     'shipupgrade.ShipUpgradeType', 'extra.ExtraType', 'extra.ModuleType', 'extra.UpgradeType', 'module.StationModuleType',
     'drone.DroneType', 'drone.formation.DroneFormationType', 'drone.design.DroneCustomizationType', 'drone.design.DroneDesignType',
     'pet.PetType', 'pet.design.PetCustomizationType', 'item.HardwareType', 'item.SynthesisResourceType', 'captain.CaptainType')}
-_ist = json.load(open(os.path.join(HERE, 'data', 'client_items.json'), encoding='utf8'))['items']
+_ist = DATA.raw('client_items.json')['items']      # + the active client's new items (client_catalog.py)
 CLIENT_CLASS = {k: v['class_name'] for k, v in _ist.items() if v.get('class_name') in CLASS_PATHS}
 # Extras fitted to drones: those with DRONE in the client's 'equipable' trait (AGS-X, RG-SL and PA-X only to the ship). Slot CPUs
 # (SLE-*) are left out for now: the extras whose slots they open are in the ship's config, removing them while on a drone would cause overflow.
@@ -1240,6 +1245,8 @@ class Shop:
                 or loot in RS.XENO_RESOURCES:          # + Ö6 resonator resources, the 1.1.119 chips and Xeno-Tech Fragments
             return [(loot, amount)]
         if RS.is_item(loot):                          # Xeno Resonator (an instance per piece, resonator.py)
+            return [(loot, amount)]
+        if loot in CLIENT_NEW:                        # a new client's resource (client_catalog.py)
             return [(loot, amount)]
         if loot.startswith('ammunition_') or slot_of(loot) or loot in DESIGNS or PETM.slot_for(loot) in ('gears', 'protocols'):
             return [(loot, amount)]
