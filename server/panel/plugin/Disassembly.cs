@@ -19,6 +19,17 @@
 //     the same rows): the row of the item's level becomes the class row plus the item's own part (half of its Assembly recipe's
 //     resources), summed by loot as the server does (upgrades.dis_cost); only loots the recipe model has counters for.
 // Without the file (an older panel) nothing changes: the client's own rows and list.
+// 2026-12-20 (user, shot 50: «мульти разборка нужна и добавления всех уриковых предметов в разборке»):
+//   - every item the shop sells for uridium is in the file's "targets" of a class (upgrades.uri_prices / dis_table): CPUs, robots, ship
+//     upgrades, drone / P.E.T. designs, P.E.T. gears ... Most have no UpgradableTrait, so Visible lists a never-upgraded one of the file's
+//     targets without it (the client's IsMaxLevel / IsMinLevel / FilterEmptyEquippedAndUnupgraded read the trait null-safely: checked in
+//     the 1.1.121 disassembly). "plain_only" items (cannons / MR shields / Erebus: their upgrade class has no Disassembly class) are not
+//     listed once upgraded, as the server refuses them then.
+//   - «Разобрать все (N)»: a copy of the tab's Disassemble button (View.DisassembleButton, the client's HandleBuildClicked listener at
+//     +0x10c) above it, shown while N >= 2 items of the selected kind at the selected item's level are listed (the type model's targets
+//     that IsVisibleTarget passes). First click arms it («Подтвердить: N шт.» for 4 s), the second sends LegacyModule
+//     DISA|<recipe>|<itemId>|<N> (server: upgrades.Upgrade.disassemble_many, one request, the returns x the items taken). The client's
+//     own one-item button and its confirmation stay as they were.
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -39,11 +50,14 @@ static class DisassemblyTab
         public readonly SortedDictionary<int, List<(string loot, long n)>> Rows = new();
         public readonly Dictionary<string, List<(string loot, long n)>> Items = new(StringComparer.Ordinal);
         public readonly List<string> Targets = new();
+        public readonly HashSet<string> PlainOnly = new(StringComparer.Ordinal);
     }
 
     static readonly Dictionary<string, Cls> classes = new(StringComparer.Ordinal);
     static readonly Dictionary<string, RecipeAttributes> known = new(StringComparer.Ordinal);    // Disassemble.Initialize's recipes
     static readonly HashSet<string> allowed = new(StringComparer.Ordinal);     // the items of the file's classes (not the Xeno Resonator's recipe)
+    static readonly HashSet<string> added = new(StringComparer.Ordinal);       // the file's targets (extra items, uridium items: 2026-12-20)
+    static readonly HashSet<string> plainOnly = new(StringComparer.Ordinal);   // listed only while never upgraded
     static bool plain, loaded;
     static string path;
     static DateTime stamp = DateTime.MinValue;
@@ -61,7 +75,8 @@ static class DisassemblyTab
         Plugin.Find(init, visible, show);
         h.Patch(init, postfix: new HarmonyMethod(typeof(DisassemblyTab), nameof(Installed)));
         h.Patch(visible, postfix: new HarmonyMethod(typeof(DisassemblyTab), nameof(Visible)));
-        h.Patch(show, prefix: new HarmonyMethod(typeof(DisassemblyTab), nameof(Select)));
+        h.Patch(show, prefix: new HarmonyMethod(typeof(DisassemblyTab), nameof(Select)),
+            postfix: new HarmonyMethod(typeof(DisassemblyTab), nameof(Shown)));
     }
 
     static void Warn(string key, string text)
@@ -123,6 +138,10 @@ static class DisassemblyTab
                             foreach (var s in tg.EnumerateArray())
                                 if (s.ValueKind == JsonValueKind.String)
                                     x.Targets.Add(s.GetString());
+                        if (c.Value.TryGetProperty("plain_only", out var po) && po.ValueKind == JsonValueKind.Array)
+                            foreach (var s in po.EnumerateArray())
+                                if (s.ValueKind == JsonValueKind.String)
+                                    x.PlainOnly.Add(s.GetString());
                         classes[c.Name] = x;
                     }
                 loaded = true;
@@ -135,6 +154,15 @@ static class DisassemblyTab
             }
         built = 0;
         allowed.Clear();
+        added.Clear();
+        plainOnly.Clear();
+        foreach (var c in classes.Values)
+        {
+            foreach (string l in c.Targets)
+                added.Add(l);
+            foreach (string l in c.PlainOnly)
+                plainOnly.Add(l);
+        }
         foreach (var kv in known)
             if (Build(kv.Key, kv.Value))
                 built++;
@@ -258,17 +286,23 @@ static class DisassemblyTab
     // a never-upgraded item is listed too (still an upgradable, unequipped one)
     static void Visible(UpgradeRecipeItemPair __0, ref bool __result)
     {
-        if (__result)
-            return;
         try
         {
             Read();
+            if (__result)
+            {
+                // an upgraded cannon / MR shield / Erebus: the server takes it apart only while never upgraded (upgrades.dis_home)
+                if (__0?.Item != null && __0.Item.UpgradeLevel > 0 && plainOnly.Contains(__0.Item.LootID ?? ""))
+                    __result = false;
+                return;
+            }
             if (!plain || __0 == null)
                 return;
             var item = __0.Item;
             if (item == null || item.UpgradeLevel > 0 || !allowed.Contains(item.LootID ?? "") || item.IsEquipped())
                 return;
-            if (item.Item?.Traits?.GetTraitByType("upgradable")?.TryCast<UpgradableTrait>() == null)
+            // the uridium items (CPUs, designs, P.E.T. gears ...) have no UpgradableTrait: the file's targets are listed without it
+            if (!added.Contains(item.LootID ?? "") && item.Item?.Traits?.GetTraitByType("upgradable")?.TryCast<UpgradableTrait>() == null)
                 return;
             __result = true;
         }
@@ -325,6 +359,166 @@ static class DisassemblyTab
         }
     }
 
+    // ------------------------------------------------------------ «Разобрать все (N)» (2026-12-20)
+    const string ALL_BUTTON = "OpenOrbitDisassembleAll";
+    const float ARM_SECONDS = 4f;
+    static DisassemblyView view;
+    static string allRecipe, allLoot;
+    static long allItem;
+    static int allLevel, allCount, allSent;
+    static float armedUntil = -1f;
+    static bool allMade;
+
+    // after the client drew the selected item: remember it and count its kind at its level in the list
+    static void Shown(DisassemblyView __0, UpgradeRecipeItemPair __1, DisassemblyRecipeModel __2)
+    {
+        try
+        {
+            view = __0;
+            var item = __1?.Item;
+            string recipe = __2?.LootId;
+            int n = 0;
+            if (item != null && recipe != null && classes.ContainsKey(recipe))
+            {
+                var model = __0?._selectedUpgradeTypeVo?.TryCast<DisassemblyTypeModel>();
+                var targets = model?.Targets;
+                if (targets != null)
+                    foreach (var pair in targets)
+                    {
+                        var it = pair?.Item;
+                        if (it != null && it.LootID == item.LootID && it.UpgradeLevel == item.UpgradeLevel && model.IsVisibleTarget(pair))
+                            n++;
+                    }
+            }
+            if (recipe != allRecipe || item == null || item.ID != allItem || n != allCount)
+                armedUntil = -1f;
+            allRecipe = recipe;
+            allLoot = item?.LootID;
+            allItem = item?.ID ?? 0;
+            allLevel = item?.UpgradeLevel ?? 0;
+            allCount = n;
+            Refresh();
+        }
+        catch (Exception e)
+        {
+            Warn("all shown", "Disassemble all: " + e.Message);
+        }
+    }
+
+    // the button (made once per window, a copy of the client's Disassemble button one button height above it), its label and visibility
+    internal static void Refresh()
+    {
+        var v = view;
+        if (v == null || v.WasCollected)
+            return;
+        var src = v.View?.DisassembleButton;
+        if (src == null || src.WasCollected)
+            return;
+        var parent = src.transform.parent;
+        var found = parent.Find(ALL_BUTTON);
+        UnityEngine.UI.Button btn = found != null ? found.GetComponent<UnityEngine.UI.Button>() : null;
+        if (btn == null)
+        {
+            var go = UnityEngine.Object.Instantiate(src.gameObject, parent, false);
+            go.name = ALL_BUTTON;
+            foreach (var l in go.GetComponentsInChildren<EventTriggerListener>(true))   // not the client's HandleBuildClicked (UIHelper.AddListener)
+                UnityEngine.Object.Destroy(l);
+            var le = go.GetComponent<UnityEngine.UI.LayoutElement>() ?? go.AddComponent<UnityEngine.UI.LayoutElement>();
+            le.ignoreLayout = true;
+            btn = go.GetComponent<UnityEngine.UI.Button>();
+            btn.onClick = new UnityEngine.UI.Button.ButtonClickedEvent();
+            btn.onClick.AddListener((UnityEngine.Events.UnityAction)(Action)Clicked);
+            var label = go.GetComponentInChildren<TMPro.TextMeshProUGUI>(true);
+            if (label != null)
+            {
+                float size = label.fontSize > 1f ? label.fontSize : 18f;
+                label.enableWordWrapping = false;
+                label.fontSizeMax = size;
+                label.fontSizeMin = size * 0.55f;
+                label.enableAutoSizing = true;
+            }
+            if (!allMade)
+            {
+                allMade = true;
+                Log?.LogInfo("disassembly: «Disassemble all» button made above the Disassemble button");
+            }
+        }
+        var rt = btn.GetComponent<UnityEngine.RectTransform>();
+        var sr = src.GetComponent<UnityEngine.RectTransform>();
+        rt.anchorMin = sr.anchorMin;
+        rt.anchorMax = sr.anchorMax;
+        rt.pivot = sr.pivot;
+        rt.sizeDelta = sr.sizeDelta;
+        rt.localScale = sr.localScale;
+        rt.anchoredPosition = new UnityEngine.Vector2(sr.anchoredPosition.x, sr.anchoredPosition.y + sr.rect.height + 8f);
+        bool show = allCount >= 2 && src.gameObject.activeSelf && src.interactable && v.IsShow;
+        if (btn.gameObject.activeSelf != show)
+            btn.gameObject.SetActive(show);
+        btn.interactable = true;
+        var text = btn.GetComponentInChildren<TMPro.TextMeshProUGUI>(true);
+        bool armed = armedUntil > UnityEngine.Time.unscaledTime;
+        string want = armed ? Lang.F("Confirm: {0} items", "Подтвердить: {0} шт.", allCount)
+                            : Lang.F("Disassemble all ({0})", "Разобрать все ({0})", allCount);
+        if (text != null && text.text != want)
+            text.text = want;
+    }
+
+    static void Clicked()
+    {
+        try
+        {
+            if (allCount < 2 || string.IsNullOrEmpty(allRecipe) || allItem == 0)
+                return;
+            float now = UnityEngine.Time.unscaledTime;
+            if (armedUntil <= now)
+            {
+                armedUntil = now + ARM_SECONDS;          // first click: asks to confirm
+                Refresh();
+                return;
+            }
+            armedUntil = -1f;
+            var parts = new Il2CppSystem.Collections.Generic.List<string>();
+            parts.Add("DISA");
+            parts.Add(allRecipe);
+            parts.Add(allItem.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            parts.Add(allCount.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            NetConnectionHelper.SendLegacyModule(parts);
+            allSent++;
+            Log?.LogInfo($"disassembly: all {allCount} x {allLoot} level {allLevel} sent (DISA, item {allItem})");
+            allCount = 0;                                  // hidden until the list is drawn again (the removed items redraw it)
+            Refresh();
+        }
+        catch (Exception e)
+        {
+            Warn("all click", "Disassemble all: " + e.Message);
+        }
+    }
+
+    // every frame (DisassemblyAllWatcher): the confirmation runs out, the button follows the client's Disassemble button
+    internal static float lastRefresh;
+    internal static void Tick()
+    {
+        if (view == null)
+            return;
+        float now = UnityEngine.Time.unscaledTime;
+        if (now - lastRefresh < 0.25f)
+            return;
+        lastRefresh = now;
+        try
+        {
+            if (view.WasCollected)
+            {
+                view = null;
+                return;
+            }
+            Refresh();
+        }
+        catch (Exception e)
+        {
+            Warn("all tick", "Disassemble all: " + e.Message);
+        }
+    }
+
     // LiveCheck
     internal static string Report()
     {
@@ -341,7 +535,16 @@ static class DisassemblyTab
                     }
             sb.Add($"{kv.Key.Replace("disassemble_disassemble-", "")}: {rows} rows {(rows > 0 ? lo + ".." + hi : "-")}, {kv.Value?.Targets?.Count ?? 0} targets");
         }
-        return $"file {(loaded ? "read" : "missing")}, plain {plain}, {built}/{known.Count} recipes built, selections {selected}, missing counters {missing}, " +
+        return $"file {(loaded ? "read" : "missing")}, plain {plain}, {built}/{known.Count} recipes built, {added.Count} added targets, " +
+               $"all: {allCount} x {allLoot} level {allLevel} (sent {allSent}), selections {selected}, missing counters {missing}, " +
                $"last: {last}; {string.Join("; ", sb)}";
     }
+}
+
+// the «Разобрать все» button's clock (Disassembly.cs, 2026-12-20): 4 times a second while the Disassembly tab was drawn
+public class DisassemblyAllWatcher : UnityEngine.MonoBehaviour
+{
+    public DisassemblyAllWatcher(IntPtr p) : base(p) { }
+
+    void Update() => DisassemblyTab.Tick();
 }

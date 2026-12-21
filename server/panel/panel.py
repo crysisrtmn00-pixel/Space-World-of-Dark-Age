@@ -2424,6 +2424,10 @@ def world_post(path, b):
         did = world_arg(b)
         mid = WLD.create_map(did, b.get('name'), b.get('slot'), b.get('level'), b.get('copy_from'), b.get('host'))
         return dict(world_get('/api/world', {'world': did}), new_map=mid)
+    if path == '/api/world/new_recipe':              # the editor's "New recipe" (2026-12-20): any item as the result, on a free client recipe id
+        did = world_arg(b)
+        key = WLD.new_recipe(did, b.get('value'))
+        return dict(world_get('/api/world', {'world': did}), new_recipe=key)
     if path == '/api/world/delete_map':              # a map made in this world
         did = world_arg(b)
         WLD.delete_map(did, b.get('id'))

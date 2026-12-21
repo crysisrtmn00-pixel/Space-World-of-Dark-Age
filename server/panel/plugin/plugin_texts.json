@@ -71,6 +71,15 @@
   "ru": "«%NAME%»: нужно %URI% U. уридия клана и %POINTS% очков улучшения клана.",
   "tr": "%NAME%: %URI% U. klan uridyumu ve %POINTS% klan geliştirme puanı gerekir."
  },
+ "%VALUE% energy": {
+  "de": "%VALUE% Energie",
+  "es": "%VALUE% de energía",
+  "fr": "%VALUE% énergie",
+  "pl": "%VALUE% energii",
+  "pt": "%VALUE% de energia",
+  "ru": "%VALUE% энергозарядов",
+  "tr": "%VALUE% enerji"
+ },
  "(1 GG token)": {
   "de": "(1 GG-Token)",
   "es": "(1 ficha GG)",
@@ -314,6 +323,15 @@
   "ru": "Альянс с {0}",
   "tr": "{0} ile ittifak"
  },
+ "Alpha": {
+  "de": "Alpha",
+  "es": "Alfa",
+  "fr": "Alpha",
+  "pl": "Alfa",
+  "pt": "Alfa",
+  "ru": "Альфа",
+  "tr": "Alfa"
+ },
  "Already yours": {
   "de": "Gehört dir schon",
   "es": "Ya es tuyo",
@@ -439,6 +457,15 @@
   "pt": "Estatísticas da estação de batalha",
   "ru": "Статистики боевой станции",
   "tr": "Savaş istasyonu istatistikleri"
+ },
+ "Beta": {
+  "de": "Beta",
+  "es": "Beta",
+  "fr": "Bêta",
+  "pl": "Beta",
+  "pt": "Beta",
+  "ru": "Бета",
+  "tr": "Beta"
  },
  "Bonus": {
   "de": "Bonus",
@@ -800,6 +827,15 @@
   "ru": "Выполнено.",
   "tr": "Tamamlandı."
  },
+ "Confirm: {0} items": {
+  "de": "Bestätigen: {0} Stück",
+  "es": "Confirmar: {0} objetos",
+  "fr": "Confirmer : {0} objets",
+  "pl": "Potwierdź: {0} szt.",
+  "pt": "Confirmar: {0} itens",
+  "ru": "Подтвердить: {0} шт.",
+  "tr": "Onayla: {0} adet"
+ },
  "Construction started": {
   "de": "Bau begonnen",
   "es": "Construcción iniciada",
@@ -962,6 +998,15 @@
   "ru": "Удалить ранг «{0}»? Его участники станут обычными участниками.",
   "tr": "{0} rütbesi silinsin mi? Üyeleri sıradan üye olur."
  },
+ "Delta": {
+  "de": "Delta",
+  "es": "Delta",
+  "fr": "Delta",
+  "pl": "Delta",
+  "pt": "Delta",
+  "ru": "Дельта",
+  "tr": "Delta"
+ },
  "Demaner Escort": {
   "de": "Demaner-Eskorte",
   "es": "Escolta Demaner",
@@ -1042,6 +1087,15 @@
   "pt": "Direção",
   "ru": "Направление",
   "tr": "Yön"
+ },
+ "Disassemble all ({0})": {
+  "de": "Alle zerlegen ({0})",
+  "es": "Desmontar todo ({0})",
+  "fr": "Tout démonter ({0})",
+  "pl": "Rozmontuj wszystkie ({0})",
+  "pt": "Desmontar tudo ({0})",
+  "ru": "Разобрать все ({0})",
+  "tr": "Hepsini sök ({0})"
  },
  "Dismiss members": {
   "de": "Mitglieder entlassen",
@@ -1223,6 +1277,15 @@
   "ru": "Введите сумму.",
   "tr": "Bir miktar girin."
  },
+ "Epsilon": {
+  "de": "Epsilon",
+  "es": "Épsilon",
+  "fr": "Epsilon",
+  "pl": "Epsilon",
+  "pt": "Épsilon",
+  "ru": "Эпсилон",
+  "tr": "Epsilon"
+ },
  "Event": {
   "de": "Ereignis",
   "es": "Evento",
@@ -1295,6 +1358,15 @@
   "ru": "От",
   "tr": "Kimden"
  },
+ "Gamma": {
+  "de": "Gamma",
+  "es": "Gamma",
+  "fr": "Gamma",
+  "pl": "Gamma",
+  "pt": "Gama",
+  "ru": "Гамма",
+  "tr": "Gama"
+ },
  "Generator gate": {
   "de": "Generator-Tor",
   "es": "Portal de generadores",
@@ -1321,6 +1393,15 @@
   "pt": "Portal de vida",
   "ru": "Врата прочности",
   "tr": "Can kapısı"
+ },
+ "Hades": {
+  "de": "Hades",
+  "es": "Hades",
+  "fr": "Hadès",
+  "pl": "Hades",
+  "pt": "Hades",
+  "ru": "Хейдс",
+  "tr": "Hades"
  },
  "Hand the clan leadership over to {0}? You stay in the clan as a member.": {
   "de": "Die Clanleitung an {0} übergeben? Du bleibst als Mitglied im Clan.",
@@ -1411,6 +1492,42 @@
   "pt": "Entrou",
   "ru": "Вступил",
   "tr": "Katıldı"
+ },
+ "Kappa": {
+  "de": "Kappa",
+  "es": "Kappa",
+  "fr": "Kappa",
+  "pl": "Kappa",
+  "pt": "Capa",
+  "ru": "Каппа",
+  "tr": "Kappa"
+ },
+ "Kronos": {
+  "de": "Kronos",
+  "es": "Cronos",
+  "fr": "Kronos",
+  "pl": "Kronos",
+  "pt": "Cronos",
+  "ru": "Кронос",
+  "tr": "Kronos"
+ },
+ "Kuiper": {
+  "de": "Kuiper",
+  "es": "Kuiper",
+  "fr": "Kuiper",
+  "pl": "Kuiper",
+  "pt": "Kuiper",
+  "ru": "Койпер",
+  "tr": "Kuiper"
+ },
+ "Lambda": {
+  "de": "Lambda",
+  "es": "Lambda",
+  "fr": "Lambda",
+  "pl": "Lambda",
+  "pt": "Lambda",
+  "ru": "Лямбда",
+  "tr": "Lambda"
  },
  "Large pictures are scaled down automatically": {
   "de": "Große Bilder werden automatisch verkleinert",
@@ -3598,6 +3715,15 @@
   "pt": "Seu urídio vai para o urídio do clã; cada {0} U dá ao clã 1 ponto de melhoria. Não pode ser devolvido.",
   "ru": "Ваш уридий уйдёт в уридий клана; каждые {0} U дают клану 1 очко улучшения. Вернуть его нельзя.",
   "tr": "Uridyumun klanın uridyumuna gider; her {0} U klana 1 geliştirme puanı kazandırır. Geri alınamaz."
+ },
+ "Zeta": {
+  "de": "Zeta",
+  "es": "Zeta",
+  "fr": "Zêta",
+  "pl": "Zeta",
+  "pt": "Zeta",
+  "ru": "Зета",
+  "tr": "Zeta"
  },
  "all companies": {
   "de": "allen Firmen",

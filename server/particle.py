@@ -187,12 +187,33 @@ def base_damage(p, iid, ship_loot=None):
     return dmg
 
 
+def tooltip_bonus_pct(p, iid):
+    """extAttributes 'baseDamage' for the hangar tooltip: a whole PERCENT on top of the client's own base damage, not the damage itself.
+    The client (TooltipPreparerFactory.GetCannonBaseDamage, 1.1.120 and 1.1.121) shows round(B + B * SafeInt(value) / 100) with B = its
+    item data's CannonAttributes base (+0x34, = our row 'base' for all 88 cannons); sending the damage (32406) showed 32406 * 325.06
+    = 10533894 (2026-12-20). The percent is star x upgrade level as in a shot (no slug, attributes or UL ship bonus); whole
+    percents only (SafeInt), so a 0.5 %/level step is rounded to the nearest percent."""
+    return int(round((tooltip_factor(p, iid) - 1) * 100))
+
+
+def tooltip_factor(p, iid):
+    st = state(p, iid) or {}
+    return C['star'][st.get('star', 0)] * (1 + C['upgrade_per_level'] * (level(p, iid) - 1))
+
+
+def tooltip_exact(p, iid, loot):
+    """extAttributes 'baseDamageExact': the hangar tooltip's base damage as a whole number (row base x star x upgrade level, 2026-12-20).
+    The plugin (CannonExactDamage.cs) shows it in place of the client's whole-percent figure; without the plugin it is ignored."""
+    return int(round(CANNONS[loot]['base'] * tooltip_factor(p, iid)))
+
+
 def hangar_fields(p, iid, loot):
     """Fields to add to HangarShipEquipmentInventoryItem."""
     st = ensure(p, iid) or {}
     f = {'modifiers': modifiers_str(p, iid), 'star': st.get('star', 0)}
     if loot in CANNONS:
-        f['extAttributes'] = [mod('TupleTwoModule', param0='baseDamage', param1=str(int(base_damage(p, iid))))]
+        f['extAttributes'] = [mod('TupleTwoModule', param0='baseDamage', param1=str(tooltip_bonus_pct(p, iid))),
+                              mod('TupleTwoModule', param0='baseDamageExact', param1=str(tooltip_exact(p, iid, loot)))]
         if CANNONS[loot]['ship']:
             import ship_module as GM                           # the tooltip's ship by numeric id (ReturnShips)
             f['ships'] = GM.ship_ids([CANNONS[loot]['ship']])

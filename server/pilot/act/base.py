@@ -76,6 +76,7 @@ class Base:
         mines = self.mine_zones(now)
         boxes = []
         steal = cfg.get('steal')
+        skip = set(cfg.get('booty_skip') or ())
         for h, b in w.boxes.items():
             tag = b.get('owner_tag')
             stolen = steal and tag is not None and not w.own_tag(tag) and b.get('tip') in self.cargo_box_types()    # a steal quest
@@ -83,7 +84,8 @@ class Base:
             if b.get('keyed'):
                 # booty box (pirate, Black Light, Astral ...): only with its key (a green one also when its automatic purchase is on), else the ship
                 # would circle a box it cannot open; the opening time is waited out on the box (Pilot.fight_or_collect)
-                if not w.own(b) or not self.can_open(tip) or WALLS.in_zone(b['x'], b['y'], mines):
+                # the types unticked in the panel are left alone (cfg booty_skip, 2026-12-20; empty: all)
+                if tip in skip or not w.own(b) or not self.can_open(tip) or WALLS.in_zone(b['x'], b['y'], mines):
                     continue
                 boxes.append(dict(hash=h, x=b['x'], y=b['y'], kind='booty'))
                 continue

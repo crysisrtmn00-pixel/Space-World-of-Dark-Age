@@ -63,6 +63,19 @@ def event_ranges(code, now=None):
             for l, rngs in items.items() if code in rngs}
 
 
+def chance_class(p):
+    """A chance 0..1 -> the client's class 1..5 (dispatch_tooltip_description_dropChance-N: very low ... very high); web.chance_class."""
+    return 5 if p >= 1 else 4 if p >= 0.5 else 3 if p >= 0.2 else 2 if p >= 0.05 else 1
+
+
+def range_amount(lo, hi):
+    """The chance popup's amount of an item with a range (the plugin's DispatchChances.cs writes "lo - hi"): -(lo << 16 | hi); one number
+    when lo == hi or a bound does not fit 15 bits (then the minimum)."""
+    if lo == hi or not (0 < lo < 32768 and 0 < hi < 32768):
+        return lo
+    return -((lo << 16) | hi)
+
+
 def event_loot(code, now=None):
     return {l: random.randint(*lohi) for l, lohi in event_ranges(code, now).items()}
 
@@ -220,18 +233,69 @@ class Dispatch:
         self.log('   Dispatch: slot %d opened' % nxt)
         return INV.update_msgs(self.m, self.p, list(cost)) + [('DispatchMessageCommand', {'messageType': SUCCESS_ADD_SLOT}), self.slot_info()]
 
-    def reward_package(self, f):
+    # The "Chance" popup of a retriever (2026-12-20, player screenshot 52: the title was the raw key "dispatch_retriever_r06", the Amount
+    # column white squares and gold coins, the Chance column empty but for one "Большая"). How the 1.1.121 client fills a row
+    # (UIChanceItemSystem.Initialization, disassembled): the AMOUNT is a picture number, sprite "dispatch_amount_{amount}_30x30" of the
+    # Dispatch atlas (only a few exist: 1 = the gold coin, anything else = a white square), the CHANCE is a class 1..5, its word the client's
+    # text "dispatch_tooltip_description_dropChance-{chance}" (Very low / Low / Moderate / High / Very high; ru "Очень небольшая" ...
+    # "Очень большая"); we sent percents, so only a row that happened to get 1..5 had a word. The title is the command's name as it is
+    # (UIDispatchChanceSystem.CreateChanceItem sets the text, no lookup; the client has no name text for retrievers at all).
+    # Now: chance = the class of the real chance that the item comes with one run (the same thresholds as the Gate window's guide,
+    # web.chance_class), the amount = the real amount one run gives (tier table, Dispatch Day x1.5, the panel's reward multiplier) which the
+    # plugin (DispatchChances.cs) writes as a number over the picture; an event item's range min..max is sent as -(min << 16 | max)
+    # (the plugin writes "min - max"); the name in the player's language ("Добытчик R-06").
+    def reward_package(self, f, now=None):
         r = R.get(str(f.get('dispatchId')))
         if not r:
             return []
+        import texts as TX
+        mult = D['dispatch_day_multiplier'] if dispatch_day(now) else 1
         fixed = Dispatch.fixed(r)
-        pool = [x for x in D['rewards'][r['code']] if x not in fixed]
-        total = sum(D['sparse'].get(x, 1.0) for x in pool)
-        lst = [mod('DispatchRewardModule', lootId=l, amount=n, chance=100) for l, n in fixed.items()]
-        lst += [mod('DispatchRewardModule', lootId=x, amount=Dispatch.amount(x, r),
-                    chance=max(1, int(round(100 * D['reward_count'] * D['sparse'].get(x, 1.0) / total)))) for x in pool]
-        lst += [mod('DispatchRewardModule', lootId=l, amount=lohi[0], chance=100) for l, lohi in event_ranges(r['code']).items()]
-        return [('DispatchGetRewardPackageCommand', dict(name=r['name'], rewards=lst))]
+        chance = Dispatch.chances(str(f.get('dispatchId')))
+        lst = [mod('DispatchRewardModule', lootId=l, amount=self.shown(l, n * mult), chance=5) for l, n in fixed.items()]
+        lst += [mod('DispatchRewardModule', lootId=x, amount=self.shown(x, Dispatch.amount(x, r) * mult), chance=chance_class(p))
+                for x, p in sorted(chance.items(), key=lambda kv: -kv[1])]
+        lst += [mod('DispatchRewardModule', lootId=l, amount=range_amount(self.shown(l, lohi[0]), self.shown(l, lohi[1])), chance=5)
+                for l, lohi in event_ranges(r['code'], now).items()]
+        name = TX.say(TX.DISPATCH_RETRIEVER, getattr(self.m, 'lang', None), code=r['code'])
+        return [('DispatchGetRewardPackageCommand', dict(name=name, rewards=lst))]
+
+    def shown(self, loot, n):
+        """The amount the player gets of n (shop.prize's panel multipliers, without its random rounding of the fraction)."""
+        import shop as SHOP
+        n = max(1, int(round(n)))
+        key = SHOP.PRIZE_CURRENCY.get(loot)
+        if not key and loot.startswith(('ammunition_', 'resource_', 'tech_')) and loot not in SHOP.PASS_ITEMS:
+            key = 'mode_reward'
+        return max(1, int(round(n * SET.multiplier(key, 'mod')))) if key else n
+
+    _chances = {}
+
+    @staticmethod
+    def chances(rid):
+        """{lootId: the chance that one run brings it} for the retriever's random items: rewards() draws (reward_count - its extra fixed
+        items) different items by weight (sparse) without putting them back; worked out exactly over every draw order (cached)."""
+        got = Dispatch._chances.get(rid)
+        if got is not None:
+            return got
+        r = R[rid]
+        out = Dispatch.fixed(r)
+        pool = [x for x in D['rewards'][r['code']] if x not in out]
+        extra = sum(1 for l in out if l not in ('currency_experience', 'resource_collectable_solidus'))
+        picks = min(D['reward_count'] - extra, len(pool))
+        w = [D['sparse'].get(x, 1.0) for x in pool]
+        p = [0.0] * len(pool)
+
+        def walk(left, rest, total, prob):
+            if not left:
+                return
+            for i in rest:
+                q = prob * w[i] / total
+                p[i] += q
+                walk(left - 1, [j for j in rest if j != i], total - w[i], q)
+        walk(picks, list(range(len(pool))), sum(w), 1.0)
+        got = Dispatch._chances[rid] = {x: p[i] for i, x in enumerate(pool)}
+        return got
 
     # ------------------------------------------------------------ gates
     def gate_keys(self):

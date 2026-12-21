@@ -11276,8 +11276,10 @@
   1,
   5,
   10,
-  100
+  100,
+  1000
  ],
+ "_spin_amounts": "1000: user request 2026-12-20 (one more amount in the Galaxy Gates window's energy list, 1 000); the client's list has 1/5/10/100 built in (UIGalaxyGatesSystem.InitGateBtn), the plugin GateParts.cs adds the fifth row; the amount sent is this list's fifth (GalaxyGateComponentSystem.SendDropDownChange: SpinAmounts[index]).",
  "probability": [
   [
    1,

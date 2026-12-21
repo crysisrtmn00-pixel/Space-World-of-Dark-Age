@@ -85,6 +85,11 @@ DREADFYRE = {
     'box': {'en': 'Dreadfyre Box: {text}', 'ru': 'Ящик Dreadfyre: {text}', 'tr': 'Dreadfyre Kutusu: {text}', 'de': 'Dreadfyre-Box: {text}',
             'es': 'Caja de Dreadfyre: {text}', 'fr': 'Boîte de Dreadfyre : {text}', 'pl': 'Skrzynia Dreadfyre: {text}', 'pt': 'Caixa de Dreadfyre: {text}'},
 }
+DISPATCH_RETRIEVER = {      # the Expedition "Chance" popup's title (dispatch.reward_package; was the raw key "dispatch_retriever_r06",
+    # 2026-12-20). The word is the client's own for a retriever in each language (its dispatch_label_description_retriever_* texts).
+    'en': 'Retriever {code}', 'ru': 'Добытчик {code}', 'tr': 'Toplayıcı {code}', 'de': 'Sucher {code}', 'es': 'Perdiguero {code}',
+    'fr': 'Rapporteur {code}', 'pl': 'Odzyskiwacz {code}', 'pt': 'Explorador {code}',
+}
 
 # Galaxy Gate and event-gate messages (in-game check 2026-12-19: data/gates.json's English lines in a Russian client). Each table's 'en' is
 # a built-in English text exactly as data/gates.json "messages", data/event_gates.json (a gate's own "messages") or galaxy_gates.py /

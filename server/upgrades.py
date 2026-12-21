@@ -225,6 +225,7 @@ def bonus_hour(now=None):
 # to the Disassembly class of the same number.
 DIS_NO_SOURCE = {'resource_collectable_flower-token'}     # as assembly.NO_SOURCE: recipes with a material that has no source are hidden
 DIS_TEST = 'recipe_recipe-test'
+DIS_MAX = 5000            # items one «Разобрать все» request takes at most (Upgrade.disassemble count)
 
 
 def dis_up_class(key):
@@ -245,14 +246,82 @@ def recipe_part(loot, recipes):
     return {l: a for l, a in sorted(out.items()) if a > 0}
 
 
-def dis_table(up_rows, recipes, legacy=False, legacy_price=1.0, free=False, refund=40, plain=True, extra=None):
+# Uridium items (user request 2026-12-20, shot 50: «добавления всех уриковых предметов в разборке»): every item the shop sells for uridium
+# that the player holds as an item instance (ship slot items: CPUs, robots, ship upgrades, speed generator, OS-L ...; drone and P.E.T.
+# designs, P.E.T. gears and protocols; shop.slot_of / loose_item) can be disassembled, not only the client's own 8 classes' items.
+#   class        the Disassembly class of its upgrade class's number when there is one (OS-L: upgrade class5 -> disassemble class5),
+#                otherwise DIS_URI_HOME (class2, the uridium class: its never-upgraded row gives back 1 ABR, like LF-4 / SG3N-B02). The
+#                client draws one item type per target loot, whatever the class (DisassemblyComponentSystem.AddTypes), so the class only
+#                picks the row; the plugin adds the loot to that recipe's Targets (Disassembly.cs, as for the world's extra items).
+#   uridium      disassembly_uri_share % (default 10) of its uridium price in the shop (the world's price, x the uridium shop price
+#                multiplier), on top of the class row and its recipe part, for every uridium item (the 8 classes' own uridium items too:
+#                LF-3, SG3N-B02, GL-Omega ...). P.E.T. gears / protocols by their level-1 price. Under 70 %: the shop sells for uridium
+#                with at most 30 % off (Premium 5 % + Shop Discount 25 %), so buying and disassembling never earns uridium.
+DIS_URI_HOME = 'disassemble_disassemble-class2'
+
+
+def uri_prices(catalog, products=None):
+    """{loot: uridium price} of the items sold for uridium that are item instances: catalog = shop.catalog() ({category: [{lootId, price,
+    currency ('C' | 'U')} ...]}), products = the world's shop.json products (price / currency / category: a product the world added; one
+    taken off sale keeps its price: the pilot may still hold it). Drones (not items: drone records) and ships are not in it."""
+    import shop as SHP
+    rows = {}
+    for its in (catalog or {}).values():
+        for it in its:
+            rows.setdefault(it['lootId'], (it.get('currency'), it.get('price')))
+    for loot, w in (products or {}).items():
+        if w.get('price') is not None and (loot in rows or w.get('category')):
+            rows[loot] = (w.get('currency') or (rows[loot][0] if loot in rows else 'U'), w['price'])
+    out = {}
+    for loot, (cur, price) in rows.items():
+        try:
+            price = float(price or 0)
+        except (TypeError, ValueError):
+            continue
+        if cur == 'U' and price > 0 and loot in ITEMS and loot not in SHP.DRONES and (SHP.slot_of(loot) or SHP.loose_item(loot)) \
+                and not SHP.RS.is_item(loot):            # Xeno Resonators: their own recycling recipe (resonator.py)
+            out[loot] = int(price)
+    return {l: v for l, v in sorted(out.items()) if v > 0}
+
+
+def dis_home(loot):
+    """The Disassembly class an item that is not in one of the client's 8 classes joins (see above) -> (class, plain_only). plain_only: the
+    item has an upgrade class without a Disassembly class of its own (Helios / Nidhogg / Indra cannons and MR shields: class9, Erebus /
+    Ouroboros: class2-*): class2's rows would refund class2's upgrade costs, not its own, so it is taken apart only while never upgraded
+    (dis_cost refuses it above level 0; the plugin does not list it then)."""
+    up = next((k for k, c in UP.items() if loot in c.get('items', [])), None)
+    if up and up.startswith('upgrade_upgrade-'):
+        k = 'disassemble_disassemble-' + up[len('upgrade_upgrade-'):]
+        if k in DIS:
+            return k, False
+    return DIS_URI_HOME, bool(up)
+
+
+def dis_table(up_rows, recipes, legacy=False, legacy_price=1.0, free=False, refund=40, plain=True, extra=None, uri=None, uri_share=10,
+              uri_mult=1.0):
     """The Disassembly tab's numbers -> {'plain': bool, 'classes': {class: {'rows': [[level, [[loot, n] ...]] ...], 'items': {loot: [[loot,
     n] ...]}, 'targets': [loot ...]}}}: n < 0 is given back, n > 0 is the fee; an item at a level gets the row plus its own part (summed by
     loot). up_rows: the upgrade classes' rows ({class: UP levels}); recipes: the world's Assembly recipes; extra: upgrade_levels.json
-    extra_items. The server (dis_cost) and the panel (worlds.write_disassembly -> the plugin) use the same table."""
+    extra_items; uri: uri_prices() (the uridium items: they join a class's targets, uri_share % of price x uri_mult comes back). The server
+    (dis_cost) and the panel (worlds.write_disassembly -> the plugin) use the same table."""
     # Free Assembly: the upgrades cost nothing (Upgrade.cost), so no share of them comes back: a free LF-3 upgrade to level 10 taken apart
     # paid 47,322,000 credits (23,450 uridium in the old system) out of nothing (review 2026-12-19)
     share = 0.0 if free else max(0.0, float(refund or 0)) / 100.0
+    uri = {str(l): int(v) for l, v in (uri or {}).items()}
+    ushare = max(0.0, float(uri_share or 0)) / 100.0 * max(0.0, float(uri_mult or 0))
+    taken = {l for c in DIS.values() for l in c['items']}
+    extras = {}
+    for key, c in DIS.items():
+        extras[key] = [str(l) for l in (extra or {}).get(dis_up_class(key), []) if str(l) not in taken and str(l) in ITEMS]
+        taken |= set(extras[key])
+    joins, plain_only = {}, {}
+    for loot in sorted(uri):
+        if loot not in taken and loot in ITEMS:
+            k, only = dis_home(loot)
+            joins.setdefault(k, []).append(loot)
+            if only:
+                plain_only.setdefault(k, []).append(loot)
+            taken.add(loot)
     out = {}
     for key, c in DIS.items():
         up = dis_up_class(key)
@@ -275,34 +344,64 @@ def dis_table(up_rows, recipes, legacy=False, legacy_price=1.0, free=False, refu
                 if int(a * share) > 0 and (l.startswith('currency_') or l in ITEMS):     # a loot the client can draw
                     total[l] = total.get(l, 0) - int(a * share)
             rows.append([lv, [[l, a] for l, a in total.items() if a]])
-        more = [str(l) for l in (extra or {}).get(up, []) if str(l) not in c['items'] and str(l) in ITEMS]
+        more = extras[key] + joins.get(key, [])
         items = {}
         for loot in list(c['items']) + more:
             part = recipe_part(loot, recipes)
+            u = int(uri.get(loot, 0) * ushare)
+            if u > 0:
+                part['currency_uridium'] = part.get('currency_uridium', 0) + u
             if part:
                 items[loot] = [[l, -a] for l, a in part.items()]
-        out[key] = {'rows': rows, 'items': items, 'targets': more}
+        out[key] = {'rows': rows, 'items': items, 'targets': more, 'plain_only': plain_only.get(key, [])}
     return {'plain': bool(plain), 'classes': out}
 
 
 def dis_options(get):
     """dis_table's settings from a getter (the server's settings.get; the panel reads the save's settings file)."""
+    sub = SET.SUB.get(('shop_price', 'uridium'))
     return dict(legacy=bool(get('legacy_upgrade')), legacy_price=float(get('legacy_upgrade_price')), free=bool(get('assembly_free')),
-                refund=float(get('disassembly_refund')), plain=bool(get('disassembly_plain')))
+                refund=float(get('disassembly_refund')), plain=bool(get('disassembly_plain')),
+                uri_share=float(get('disassembly_uri_share')),
+                uri_mult=float(get('shop_price')) * (float(get(sub)) if sub else 1.0))       # the uridium price the shop asks (SET.multiplier)
 
 
 _DIS_TABLES = {}
+_URI = {}
+
+
+def std_catalog():
+    """The shop's standard catalog (shop.catalog over the save's or the shareable responses.json; as bot/catalog.py), read once."""
+    if 'c' not in _URI:
+        import paths as PTH
+        import shop as SHP
+        p = PTH.template('responses.json') if 'responses.json' in PTH.TEMPLATES else os.path.join(HERE, 'data', 'responses.json')
+        y = {}
+        if p and os.path.exists(p):
+            with open(p, encoding='utf8') as f:
+                y = json.load(f)
+        _URI['c'] = SHP.catalog(y)
+    return _URI['c']
+
+
+def server_uri_prices():
+    """uri_prices with this server's world shop (fixed while it runs)."""
+    if 'u' not in _URI:
+        import shop as SHP
+        _URI['u'] = uri_prices(std_catalog(), SHP.WORLD_SHOP)
+    return _URI['u']
 
 
 def server_dis_table():
-    """dis_table with this server's world (UP levels, assembly recipes: both fixed while it runs) and the save's current settings (a table
-    per settings, ~30 ms to build)."""
+    """dis_table with this server's world (UP levels, assembly recipes, shop prices: fixed while it runs) and the save's current settings (a
+    table per settings, ~30 ms to build)."""
     import assembly as ASM
     o = dis_options(SET.get)
     key = tuple(sorted(o.items()))
     if key not in _DIS_TABLES:
         _DIS_TABLES.clear()
-        _DIS_TABLES[key] = dis_table({k: c['levels'] for k, c in UP.items()}, ASM.T, extra=TABLE.get('extra_items'), **o)
+        _DIS_TABLES[key] = dis_table({k: c['levels'] for k, c in UP.items()}, ASM.T, extra=TABLE.get('extra_items'), uri=server_uri_prices(),
+                                     **o)
     return _DIS_TABLES[key]
 
 
@@ -318,7 +417,7 @@ def dis_cost(key, loot, level, table=None):
     the top row."""
     c = (table or server_dis_table())['classes'].get(key)
     rows = {lv: parts for lv, parts in (c or {}).get('rows', [])}
-    if not rows or (level not in rows and level <= 0):
+    if not rows or (level not in rows and level <= 0) or (level > 0 and loot in (c.get('plain_only') or [])):
         return None
     if level not in rows:
         level = max(rows)
@@ -537,16 +636,21 @@ class Upgrade:
         return INV.update_msgs(self.m, self.p, list(need), removed) + [self.update(key, tid, now)]
 
     # ------------------------------------------------------------ Disassembly
-    def disassemble(self, f, now=None):
+    def disassemble(self, f, now=None, count=1):
         """DisassemblyRequest {recipeLootId, itemId} from the Disassembly tab (the client sends it after its own confirmation and waits for
         no answer: it shows its button again after 1.5 s; the item's InventoryItemRemovedCommand redraws the list). Returns and fee: dis_cost.
         No AssemblyRecipeStatusUpdateCommand: one with the item as target made the client keep a recipe model per disassembled item
-        (DisassemblyComponentSystem.HandleRecipeAdded -> UpgradeTypeModel.AddState)."""
+        (DisassemblyComponentSystem.HandleRecipeAdded -> UpgradeTypeModel.AddState).
+        count > 1: the plugin's «Разобрать все (N)» (user request 2026-12-20, shot 50: «мульти разборка нужна»; LegacyModule DISA, see
+        disassemble_many): the chosen item and up to count - 1 more of the same kind at the same upgrade level that may be disassembled
+        (unequipped, no upgrade running, not rented: inventory.free_items), all in this one request: the fee x n is paid at once (n cut to
+        what the fee allows), the items are taken out under the profile lock (an id that is gone is not paid for: its fee comes back), the
+        returns x the items taken come in one reward line per loot."""
         key, iid = f.get('recipeLootId', ''), int(f.get('itemId') or 0)
         loot = self.p.d['items'].get(str(iid))
         import resonator as RS
         if key == RS.RECYCLE_RECIPE and self.m:            # 1.1.119 Xeno Resonator window: recycled into Xeno-Tech Fragments
-            return RS.recycle(self.m, iid)
+            return RS.recycle(self.m, iid) if count <= 1 else []
         table = server_dis_table()
         if key not in DIS or not loot or loot not in dis_items(key, table):
             self.log('   no Disassembly: %s item %s' % (key, iid))
@@ -563,23 +667,54 @@ class Upgrade:
         lv = item_level(self.p, iid)
         cost = dis_cost(key, loot, lv, table)
         if cost is None:
-            self.log('   Disassembly: %s level %d cannot be disassembled (never-upgraded items are off: disassembly_plain)' % (loot, lv))
+            self.log('   Disassembly: %s level %d cannot be disassembled (never-upgraded items off: disassembly_plain; or an upgraded plain-only item)' % (loot, lv))
             return []
         fee, back = cost
-        removed = INV.spend(self.p, fee, reason='buy_SPECIAL', detail=key)
-        if removed is None:
+        ids = [iid]
+        if count > 1:
+            ids += [i for i in INV.free_items(self.p, loot) if i != iid and item_level(self.p, i) == lv][:min(int(count), DIS_MAX) - 1]
+        n = len(ids)
+        for l, a in fee.items():                           # as many as the fee allows (the chosen one first)
+            if a > 0:
+                n = min(n, INV.count(self.p, l) // a)
+        if n < 1:
             self.log('   Disassembly: not enough for the fee %s' % fee)
             return []
+        ids = ids[:n]
+        paid = {l: a * n for l, a in fee.items()}
+        removed = INV.spend(self.p, paid, reason='buy_SPECIAL', detail=key)
+        if removed is None:
+            self.log('   Disassembly: not enough for the fee %s' % paid)
+            return []
+        gone = []
         with self.p.lock:
-            del self.p.d['items'][str(iid)]
-            INV.forget(self.p, iid)                        # upgrade, payment, module/particle records go with it (as on a sale)
+            for i in ids:
+                if self.p.d['items'].get(str(i)) == loot:
+                    del self.p.d['items'][str(i)]
+                    INV.forget(self.p, i)                  # upgrade, payment, module/particle records go with it (as on a sale)
+                    gone.append(i)
             self.p.dirty = True
-        msgs = INV.update_msgs(self.m, self.p, list(fee), [iid])
-        for l, n in back.items():
-            msgs += self.give(l, n)
-        self.log('   Disassembly: %s (level %d) disassembled, fee %s, back %s' % (loot, lv, fee, back))
-        RT.note(self.p, 'disassembled_item', loot, lv)          # logbook: log_message_disassembly_finished (%item% from info)
+        msgs = INV.update_msgs(self.m, self.p, list(fee), gone)
+        k = len(gone)
+        for l, a in fee.items():                           # an id that vanished meanwhile: its fee back
+            if a * (n - k) > 0:
+                msgs += self.give(l, a * (n - k))
+        for l, a in back.items():
+            if a * k > 0:
+                msgs += self.give(l, a * k)
+        self.log('   Disassembly: %d x %s (level %d) disassembled, fee %s each, back %s each' % (k, loot, lv, fee, back))
+        if k:
+            RT.note(self.p, 'disassembled_item', loot, lv)      # logbook: log_message_disassembly_finished (%item% from info), once
         return msgs
+
+    def disassemble_many(self, parts):
+        """The plugin's «Разобрать все (N)» button (Disassembly.cs, 2026-12-20): LegacyModule DISA|<recipeLootId>|<itemId>|<N>, N = how many
+        of that kind and level the tab showed (at most that many are taken, never more than DIS_MAX)."""
+        try:
+            key, iid, n = parts[1], int(parts[2]), int(parts[3])
+        except (IndexError, ValueError):
+            return []
+        return self.disassemble({'recipeLootId': key, 'itemId': iid}, count=max(1, n))
 
     def give(self, loot, n):
         """A return: through the shop's reward path (money, resource counters and the client's log line); without a shop into the profile."""

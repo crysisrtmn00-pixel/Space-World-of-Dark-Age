@@ -557,6 +557,21 @@
 | `autolock_bots` | Game settings > Combat and aliens | **Q locks enemy ships too**: Q and the chain also pick enemy bots and pilots, not only aliens (on by default) |
 | `autolock_chain` | Game settings > Combat and aliens | **Lock the next target after a kill**: the nearest next target is locked and fired at when yours is destroyed (on by default) |
 | `autolock_range` | Game settings > Combat and aliens | **Auto-lock range after a kill**: how far the chain looks for the next target (1,000 units by default, 0 = the laser range) |
+| `disassembly_uri_share` | Game settings > Economy | **Uridium back from Disassembly**: the share of a uridium item's shop price it gives back when taken apart (10% by default, at most 69%). |
+| `autolock_on` | Game settings > Combat and aliens | **Auto-lock**: on, the ship locks and fires at the next enemy after a kill; off, it waits for your click. Also switched in game with a key. |
+| `autolock_key` | Game settings > Combat and aliens | **Auto-lock key**: the in-game key that switches auto-lock on and off (' by default, "Э" on the Russian layout). |
+
+- **Multi-disassembly and every uridium item in Disassembly** (20 December): the Assembly window's Disassembly tab lists every item the shop sells for uridium (295 more kinds in the Dark Age world) and has a "Disassemble all (N)" button with a two-click confirm; a uridium item gives back its class's base return, half of its recipe and a share of its uridium price (Game Settings, Economy: 10% by default, at most 69%).
+- **1 000 energy charges in the Galaxy Gates window** (20 December): the energy list has a fifth choice, 1 000 charges.
+- **Gate parts from the World Editor go live** (20 December): every gate's parts total comes from the world (Hermes showed 264 while the editor said 999); a change in the World Editor shows the next time the window opens, without a restart.
+- **Kronos: runs over the need are counted** (20 December): a gate passed twice shows 2 / 1, 3 / 1 and so on.
+- **Every ammunition in the Assembly window** (20 December): 68 ammunition items that had no recipe (slugs, spools, lasers, mines, rockets, launcher rockets, special ammo, fireworks) can now be built from Assembly ores; each takes 5 seconds and has no limit.
+- **New recipe for any item in the World Editor** (20 December): Assembly has a "New recipe" button: pick any item of the game, then set its materials, amount, build time and limits; it appears in the game's Assembly window after a restart (a recipe needs a free recipe slot; deleting a game recipe frees one).
+- **Single spawn maps for boxes** (20 December): in Boxes and loot, any single map of the world (custom maps too) can be added to a box's spawn maps and removed again, next to the map groups.
+- **Auto-lock off key** (21 December): a key (Ё / ` by default) turns auto-lock off in game and Q turns it on again (and locks the nearest target), with an on-screen message; with auto-lock off the ship no longer picks a new target by itself after a kill.
+- **Boxes in the Auto Mode's Mining tab** (21 December): the Mining tab has its own "Boxes and patrol" card, and both tabs can choose which keyed box types (pirate, Black Light, Astral ...) are taken.
+- **Galaxy Gates: every reward in the World Editor** (21 December): a gate's item rewards (Hermes' red trophy keys and credits), its box resources and its extra energy are listed and editable.
+- **Ammunition built up to 999 at once** (21 December): every ammunition recipe without its own limit can be built up to 999 times in one go.
 
 ## Bug fixes
 
@@ -760,3 +775,21 @@
 - **Long freezes when bots fly in, round 2** (20 December): the game added each new letter of a bot's name to its font one by one while the name label was being drawn, which stopped a frame for up to 0.4 s; new letters are now added in batches and a label with many new letters is shown once they are in. Measured with bot waves: no frames over 0.25 s left (1-5 a minute without this fix), longest frame 0.17-0.2 s instead of 0.28-0.42 s.
 - **Freezes when bots fly in, round 3** (20 December): all letters of the bots' names and clan tags are now put into the name fonts a few at a time right after login, so a ship flying in no longer brings new letters. Measured with bot waves: no frames over 0.1 s left (6-9 a minute before), longest frame 0.06 s, 88 fps.
 - **World Editor: Aliens and Maps open at once** (20 December): the Aliens section took 20-45 seconds to open (the page stayed empty meanwhile) and Maps about 2 seconds, because the world was read again for every map name; both now open in a fraction of a second.
+- **Particle cannon base damage in the hangar** (20 December): the hangar tooltip showed a cannon's base damage about 325 times too high (UL-Nidhogg: 10,533,894 instead of 32,406), because the game reads that value as a percent bonus on its own base; it now shows the real base damage, with the cannon's stars and upgrade level, exact to the unit at every star and level.
+- **Galaxy Gates window freeze** (20 December): opening and closing the window froze the game because the client drew an invisible copy for each of Hermes' hundreds of parts; it no longer does.
+- **Kronos info text** (20 December): the description no longer runs over the parts list, and the gate names are translated.
+- **Expedition drop chances** (20 December): the popup showed the retriever's code as its title, white squares and coins instead of amounts and mostly no chance; it now shows the retriever's name, the amounts one run gives and a chance on every row; the button's tooltip is translated.
+- **Assembly build time and limit** (20 December): in Russian the values sat outside the window; they now follow their labels in every language, and every recipe sends its build time.
+- **Hangar P.E.T. picture** (20 December): a P.E.T. above level 20 showed a white rectangle; it now shows the level-20 picture.
+- **Hangar stuck on Loading** (20 December): if the client's own item move gets stuck, the hangar's loading picture is cleared after 20 seconds so the next move goes through.
+- **Bots that could not be clicked** (20 December): a bot given a ship object the game had used for a P.E.T. ignored every click; the stale marker is now removed.
+- **Galaxy Gates: the gate after Hermes** (20 December): after Hermes had been shown, the gate selected next kept Hermes' door and space picture; they are now given back.
+- **Drone design cells** (20 December): clicking a design in a drone's S2-S4 cell did not take it off (the request named the drone as the destination); it now goes back to the inventory.
+- **Galaxy Gates window empty after the 1 000 energy choice** (20 December): the server could not send the gates' data once 1 000 was in the energy list, so every gate showed Hermes' ring, 0 / 999 and 0 uridium; the data is sent again, and the list shows all 5 rows.
+- **Clicks on overlapping ships** (20 December): a click on a bot next to the current target could go to the target (which does nothing) or to a P.E.T.; the ship whose hull was clicked is now chosen.
+- **Hangar P.E.T. tab without equipment** (21 December): a P.E.T. above level 20 showed no slots or equipment because the game knows P.E.T. data only up to level 20; level 20's data is now used.
+- **Skill tree stopped at 50 points** (21 December): the game had 50 built in; the World Editor's number of pilot points (99) is now the limit in the window and in the exchange.
+- **Hermes counter and 1 000-energy spins** (21 December): after a 1 000-energy spin the gate's counter did not grow and the game stalled for seconds while the log list was rebuilt line by line; the counter now follows every spin and the list is rebuilt once.
+- **Long 1 000-energy spins on the server** (21 December): a spin of a gate with many parts took up to 2 seconds; it now takes a few milliseconds.
+- **Bots that could not be clicked** (21 December): a ship whose pooled game object had once served a P.E.T. kept the P.E.T.'s mark, so a click on it was swallowed (about one bot in three in a crowd); the mark is now removed before every click.
+- **Auto Mode left keyed boxes alone** (21 December): with no ore or target and patrol off, the ship stood still while the ticked boxes (red pirate chests ...) lay beyond the box radius; it now goes for them anywhere on the map, the radius only limits detours from other work.

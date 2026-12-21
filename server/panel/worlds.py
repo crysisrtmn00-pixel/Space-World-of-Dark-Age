@@ -117,7 +117,13 @@ SLOT_LIMITS = {'laser': (0, 30), 'generators': (0, 30), 'extra': (0, 10), 'pet':
 # weapons section: the limits of the edited values (laser ammo multiplier and own cooldown, rocket damage, rocket cooldown)
 WEAPON_LIMITS = {'multiplier': (0, 100), 'pvp_multiplier': (0, 100), 'shield_multiplier': (0, 100), 'interval_sec': (0.1, 600), 'npc_hp_leech': (0, 1),
                  'damage': (0, 10_000_000), 'pvp_damage': (0, 10_000_000), 'cooldown_sec': (0, 3600)}
-GATE_REWARD = ('ep', 'honor', 'uridium', 'xenomit', 'log_disk', 'voucher')           # the edited numbers of a gate reward
+GATE_REWARD = ('ep', 'honor', 'uridium', 'xenomit', 'log_disk', 'voucher', 'energy')           # the edited numbers of a gate reward
+# a Galaxy Gate's booty rewards (reward.booty {key: count}: ABR, Schism, green key; galaxy_gates.LOOT_IDS, the same table) by their item.
+# 2026-12-20, user: "в панели отсуствует награда в виде 100 красных ключей" / "почему я не вижу в списке наград красные ключи а по факту они
+# есть после прохождения?": the gate's reward.items (Hermes: 300,000,000 credits + 50 red keys, x2 on a double day = the +100 seen in the log;
+# Delta: 450 Promerium), reward.booty (every gate: ABR / Schism / green keys) and reward.energy (Kronos 250) were given on completion but the
+# World Editor showed none of them: now they are rows of the "Ammo and item reward" list (editable, removable) and energy a number field
+GATE_BOOTY_LOOT = {'abr': 'resource_collectable_axion-beam-regulator', 'schism': 'resource_collectable_schism', 'green_key': 'resource_booty-key'}
 GATE_ALIEN = ('count', 'hp', 'shield', 'damage', 'speed')                       # the edited values of a wave alien
 PACKAGE = 'package'                                                             # loot.PACKAGE: a row with several items in a box reward
 NPC_NUMBERS = ('hp', 'shield', 'damage', 'speed')
@@ -911,7 +917,10 @@ def _clean_box(kind, v):
     if 'renew_sec' in v and isinstance(v['renew_sec'], list) and len(v['renew_sec']) == 2:
         out['renew_sec'] = sorted(_int(x, 10, 86400) for x in v['renew_sec'])
     if 'maps' in v:
-        out['maps'] = [m for m in v['maps'] if m in classes]
+        # a class of boxes.json 'maps' or a single map '#<id>' (any map of the world; loot.on_map), each once (2026-12-20, user:
+        # "возможность добавить карты для спавна")
+        ms = v['maps'] if isinstance(v['maps'], list) else []
+        out['maps'] = list(dict.fromkeys(m for m in ms if isinstance(m, str) and (m in classes or re.fullmatch(r'#\d{1,6}', m))))
     if 'reward' in v and base.get('reward'):
         rows = []
         for r in v['reward'] if isinstance(v['reward'], list) else []:
@@ -984,6 +993,19 @@ def _clean_gate(key, v, types=None):
             o[k] = _int(value_reward[k], 0, BIG)
     if isinstance(value_reward.get('ammunition'), dict):
         o['ammunition'] = {str(l): _int(n, 1, BIG) for l, n in value_reward['ammunition'].items() if str(l)}
+    # the fixed extra rewards the gate gives on completion (2026-12-20, see GATE_BOOTY_LOOT): items [[lootId, count]] (a row left out is
+    # removed; a new item only one the server can give) and booty {key: count} (only the booty kinds galaxy_gates knows)
+    base_reward = base.get('reward') or {}
+    if isinstance(value_reward.get('items'), list):
+        rows = [x for x in value_reward['items'] if isinstance(x, (list, tuple)) and len(x) >= 2 and str(x[0])]
+        known = {str(x[0]) for x in base_reward.get('items') or [] if isinstance(x, list) and x}
+        if any(str(x[0]) not in known and str(x[0]) != JACKPOT_LOOT and (str(x[0]) not in raw('client_items.json')['items']
+                                                                       or _shop_module().Shop.contents(str(x[0]), 1) is None) for x in rows):
+            raise WorldError(_("The server can't give this item yet, so it can't be a reward."))
+        if rows or 'items' in o:
+            o['items'] = [[str(x[0]), _int(x[1], 1, BIG)] for x in rows]
+    if isinstance(value_reward.get('booty'), dict):
+        o['booty'] = {str(k): _int(n, 1, BIG) for k, n in value_reward['booty'].items() if str(k) in GATE_BOOTY_LOOT}
     chance_in = value_reward.get('chance') or []
     if any(isinstance(x, dict) and ('std' in x or 'item' in x) for x in chance_in):
         # the full list of lucky rewards (World Editor: add / remove): {std: i} a standard row (its special fields stay: ore bundle, design
@@ -1665,6 +1687,8 @@ def boxes(did):
                     'event': kb.get(kind, {}).get('calendar'), 'always': kb.get(kind, {}).get('calendar') is not None and b.get('calendar') is None})
     return {'bonus': npc['bonus_boxes'], 'bonus_4x': npc['bonus_box_4x'], 'bonus_changed': npc['bonus_boxes'] != base['bonus_boxes'],
             'bonus_4x_changed': npc['bonus_box_4x'] != base['bonus_box_4x'], 'boxes': out, 'classes': list(raw('boxes.json')['maps']),
+            # the single spawn maps ('#<id>' in a box's maps) by their names in this world (custom maps' own names; 2026-12-20)
+            'map_names': {str(m): map_name(m, did) for m in sorted({int(x[1:]) for o in out for x in o['maps'] if x.startswith('#') and x[1:].isdigit()})},
             'open_sec': world_data(did, 'boxes.json').get('open_sec', 3), 'open_sec_default': raw('boxes.json').get('open_sec', 3)}
 
 
@@ -1793,6 +1817,12 @@ def gates(did):
         out.append({'key': key, 'kind': 'gg', 'uid': g.get('uid'), 'name': g['name'], 'part': g['part'], 'hp': g['hp'], 'changed': g != kb.get(key),
                     'pic': _gate_picture(g.get('portal')), 'sprites': ['gate_%s' % g.get('uid'), 'ggBuilder_normal'],
                     'reward': {x: o.get(x) for x in GATE_REWARD if x in o}, 'ammunition': o.get('ammunition') or {},
+                    # 2026-12-20 (GATE_BOOTY_LOOT): the other fixed rewards; a world without them shows (and the game gives) the standard's
+                    'items': [[str(x[0]), x[1]] for x in (o['items'] if 'items' in o else kb.get(key, {}).get('reward', {}).get('items')) or []
+                              if isinstance(x, list) and len(x) >= 2],
+                    'booty': [{'key': b, 'loot': GATE_BOOTY_LOOT[b], 'count': n} for b, n in
+                              ((o['booty'] if isinstance(o.get('booty'), dict) else kb.get(key, {}).get('reward', {}).get('booty')) or {}).items()
+                              if b in GATE_BOOTY_LOOT],
                     'chance': _chance_rows(o.get('chance', []), kb.get(key, {}).get('reward', {}).get('chance', [])),
                     'standard': {'part': kb[key]['part'], 'hp': kb[key]['hp'], 'reward': {x: kb[key]['reward'].get(x) for x in GATE_REWARD}} if key in kb else None,
                     'waves': _waves_out(key, g['waves'], kb[key]['waves'] if key in kb else None)})
@@ -2120,7 +2150,11 @@ def write_disassembly(client, did, settings):
     t = raw('upgrade_levels.json') if std else world_data(did, 'upgrade_levels.json')
     recipes = (raw('recipes.json') if std else world_data(did, 'recipes.json'))['recipes']
     get = lambda k: (settings or {}).get(k, SET.DEFAULTS[k])
-    out = UPG.dis_table(UPG.table_rows(t), recipes, extra=t.get('extra_items'), **UPG.dis_options(get))
+    # the uridium items (2026-12-20 «добавления всех уриковых предметов в разборке»): the standard catalog with the world's shop changes
+    _shop_module()
+    products = (raw('shop') if std else world_data(did, 'shop')).get('products') or {}
+    uri = UPG.uri_prices(catalog(), products)
+    out = UPG.dis_table(UPG.table_rows(t), recipes, extra=t.get('extra_items'), uri=uri, **UPG.dis_options(get))
     _write_file(os.path.join(client, DISASSEMBLY_FILE), out)
     return len(out['classes'])
 
@@ -2837,7 +2871,11 @@ def clean_recipe(key, v):
         raise WorldError(_('A number was expected.'))
     out['scale'] = round(max(1.0, min(10.0, sc if sc == sc else 1.0)), 2)
     out['stackable'] = bool(v.get('stackable', base['stackable']))
-    if v.get('shown') and 'recorded' not in base:
+    # 'added' (user request 2026-12-20 "возможность добавить все что захочу в список"): a recipe of our own on a spare client recipe id
+    # (the standard ammunition ones of data/recipes_added.json, or one the World Editor's "New recipe" made): always in the window
+    if v.get('added') or base.get('added'):
+        out['added'] = True
+    if (v.get('shown') or out.get('added')) and 'recorded' not in base:
         out['shown'] = True
     else:
         out.pop('shown', None)
@@ -2874,25 +2912,69 @@ def assembly(did):
         r = cur.get(k)
         row = {'key': k, 'deleted': r is None, 'changed': build('recipes', k) in patches, 'recorded': b.get('recorded'),
                'where': _recipe_where(k, r or b, currency), 'where_default': _recipe_where(k, b, currency),
-               'shown': bool((r or {}).get('shown')), 'default': {x: b[x] for x in keys}}
+               'shown': bool((r or {}).get('shown')), 'default': {x: b[x] for x in keys},
+               # our own recipe on a spare client id (2026-12-20): 'added' in this world, 'added_std' one of the standard ammunition ones
+               'added': bool((r or b).get('added')), 'added_std': bool(b.get('added'))}
         row.update({x: (r or b)[x] for x in keys})
         out.append(row)
     out.sort(key=lambda x: (x['recorded'] is None, x['recorded'] or 0, x['key']))
-    return {'recipes': out, 'usage': list(RECIPE_USAGE), 'max_parts': RECIPE_MAX_ROWS, 'max_results': RECIPE_MAX_RESULTS}
+    return {'recipes': out, 'usage': list(RECIPE_USAGE), 'max_parts': RECIPE_MAX_ROWS, 'max_results': RECIPE_MAX_RESULTS,
+            'free_slots': len(recipe_slots(did))}
+
+
+def recipe_slots(did):
+    """The client recipe ids a new recipe of the World Editor can take (user request 2026-12-20 "возможность добавить все что захочу в
+    список"): the client knows only its own recipe ids and the window draws a recipe from the client's item data, so a new recipe is
+    written over a recipe the game does not show: first the never-shown ones (test recipes, Flower Token ones whose material has no
+    source) the standard ammunition recipes left free (tools/recipes_added.py), then the recipes this world deleted. Never one the client
+    shows only while owned (its Visibility stays the client's), a timed one (recorded 'temporary') or one unlocked by a condition."""
+    std = raw('recipes.json')['recipes']
+    patches = read(did)['patches'].get('recipes.json') or {}
+    cur = world_data(did, 'recipes.json')['recipes']
+    unused, deleted = [], []
+    for k, b in std.items():
+        if b.get('visibility') == 'ONLY_WHEN_OWNED' or 'temporary' in b or k in RECIPE_UNLOCK:
+            continue
+        if k not in cur:
+            deleted.append(k)
+        elif build('recipes', k) not in patches and _recipe_where(k, b, set()) == 'hidden':
+            unused.append(k)
+    return sorted(unused) + sorted(deleted)
+
+
+def new_recipe(did, value):
+    """A new recipe of the World Editor (2026-12-20): any item of the game as its result, the materials, time and limits of `value`
+    (clean_recipe), always in the window; written over the first free client recipe id (recipe_slots) -> that id. Deleting it frees the
+    id again (the editor reverts it, or deletes it when the id was a recipe of the game)."""
+    if not isinstance(value, dict) or not isinstance(value.get('result'), dict) or not value['result']:
+        raise WorldError(_('The recipe needs a result.'))
+    slots = recipe_slots(did)
+    if not slots:
+        raise WorldError(_('No free recipe id is left: delete a recipe of the game you do not need, its id becomes free.'))
+    key = slots[0]
+    v = {'parts': value.get('parts') or {}, 'result': value['result'], 'duration_sec': value.get('duration_sec', 5),
+         'usage': value.get('usage') or 'ALWAYS_USABLE', 'max_count': value.get('max_count'), 'scale': value.get('scale', 1.0),
+         'stackable': bool(value.get('stackable', True)), 'shown': True, 'added': True}
+    patch(did, 'recipes.json', build('recipes', key), v)
+    return key
 
 
 def recipe_overrides(did, wait=1.0):
     """The recipes the client must show differently from its own data (plugin AssemblyRecipes.cs): {recipe: {parts, result, time, usage,
-    max, scale, stackable}} for the recipes the world changed; time with the save's waiting multiplier."""
-    patches = read(did)['patches'].get('recipes.json') or {} if did and did != STANDARD and var(did) else {}
-    cur = world_data(did, 'recipes.json')['recipes'] if patches else {}
+    max, scale, stackable}} for the recipes the world changed and the standard ones of our own (data/recipes_added.json, 2026-12-20);
+    time with the save's waiting multiplier. max -1 (an 'added' recipe without a limit): the plugin clears the slot's own MaxUses (a test
+    recipe has 1); 0 leaves the client's value."""
+    world = bool(did and did != STANDARD and var(did))
+    patches = read(did)['patches'].get('recipes.json') or {} if world else {}
+    cur = world_data(did, 'recipes.json')['recipes'] if world else raw('recipes.json')['recipes']
+    keys = [DATA.path_parts(route)[1] for route in patches]
+    keys += sorted(k for k, r in raw('recipes.json')['recipes'].items() if (r.get('added') or r.get('ammo_max')) and k not in keys)
     out = {}
-    for route in patches:
-        k = DATA.path_parts(route)[1]
+    for k in keys:
         r = cur.get(k)
         if r:
             out[k] = {'parts': r['parts'], 'result': r['result'], 'time': waited(r['duration_sec'], wait), 'usage': r['usage'],
-                      'max': r['max_count'] or 0, 'scale': r['scale'], 'stackable': r['stackable']}
+                      'max': r['max_count'] or (-1 if r.get('added') else 0), 'scale': r['scale'], 'stackable': r['stackable']}
     return out
 
 
@@ -2901,10 +2983,9 @@ RECIPE_TIME_FILE = os.path.join('BepInEx', 'openorbit', 'assembly_times.json')
 
 def recipe_times(did, wait=1.0):
     """Every Assembly recipe's build time with the save's waiting multiplier {recipe: s} (user request 2026-11-27: "уреж время для сборки в
-    1с"; the server already waited multiplier x time, at least 1 s, while the window showed the recipe's own time). {} at multiplier 1: the
-    client's own times stay."""
-    if wait == 1.0:
-        return {}
+    1с"; the server already waited multiplier x time, at least 1 s, while the window showed the recipe's own time).
+    Also at multiplier 1 (player report 2026-12-20, screenshot 54: DMG-XSP01 showed "0:00" as its build time while recipes.json and the
+    server wait 5 s): the window shows exactly the time the server waits, whatever the client's own item data holds."""
     return {k: waited(r['duration_sec'], wait) for k, r in world_data(did, 'recipes.json')['recipes'].items()}
 
 

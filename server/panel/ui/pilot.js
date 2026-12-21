@@ -1095,13 +1095,44 @@ PILC.push({ id: 'areas', tab: ['mode:hunt', 'mode:quest', 'mode:mining'], order:
   T('Draw them on the map above. In the work area the ship hunts, collects and patrols; it never enters an area to avoid. One set per map.'),
   h('div', { class: 'pil-areas-box' })) });
 
-PILC.push({ id: 'boxes', tab: 'mode:hunt', order: 30, build: () => pilCard('box', T('Boxes and patrol'), null,
+// The booty box types to take (2026-12-20, user: "и выбора пиратских сундуков"): one checkbox per keyed box type, with its key's
+// picture; the unticked ones are saved in booty_skip (shared by the Hunt and Mining cards; empty: every type, so a type added later
+// is taken). The list comes from the running game (catalog.booty).
+// the names of data/boxes.json (shown with T(); a world's own box keeps its English name)
+const PIL_BOOTY_NAMES = [N('Green Box'), N('Gold Box'), N('Red Box'), N('Blue Box'), N('Obsidian Box'), N('Silver Box'), N('Black Light Cache'),
+  N('Black Light Crypt'), N('Astral Box'), N('Prime Astral Box'), N('Apocalypse Box'), N('Prometheus Box'), N('Perseus Blessing'), N('Laurel Box'),
+  N('Battle Pass Box'), N('Empyrian Box'), N('Prosperous Box'), N('Lucent Egg'), N('Common Echo Chest'), N('Rare Echo Chest'), N('Epic Echo Chest'),
+  N('Legendary Echo Chest'), N('Apotheosis Booty Box')];
+function pilBootyTypes() {
+  const list = PIL.cat.booty || [];
+  if (!list.length) return pilNoGame();
+  const box = h('div', { class: 'pil-checks' });
+  const draw = () => {
+    const skip = pilGet('booty_skip') || [];
+    box.replaceChildren(...list.map(b => h('label', { class: 'pil-check', title: b.key ? itemName(b.key) : null },
+      h('input', { type: 'checkbox', checked: !skip.includes(b.type), onchange: e => {
+        const cur = pilGet('booty_skip') || [];
+        pilSet('booty_skip', e.target.checked ? cur.filter(x => x !== b.type) : [...new Set([...cur, b.type])]).then(draw);
+      } }), b.key && itemSprite(b.key) ? sprite(itemSprite(b.key), 20) : null, h('span', null, T(b.name)))));
+  };
+  draw();
+  return box;
+}
+
+// The Boxes and patrol card: Hunt keeps its settings in 'boxes' / 'box_radius', Mining in its own block ('mining.*_boxes',
+// 'mining.box_radius'; 2026-12-20, user: "во вкладке добыча тоже должна быть"); the patrol and the booty types are shared.
+const pilBoxCard = (kinds, radius) => pilCard('box', T('Boxes and patrol'), null,
   h('div', { class: 'row wrap', style: { gap: '14px' } },
-    pilCheck('boxes.bonus', T('Bonus boxes')), pilCheck('boxes.cargo', T('Cargo boxes')), pilCheck('boxes.event', T('Event boxes')),
-    pilCheck('boxes.booty', T('Booty boxes'))),
+    pilCheck(kinds.bonus, T('Bonus boxes')), pilCheck(kinds.cargo, T('Cargo boxes')), pilCheck(kinds.event, T('Event boxes')),
+    pilCheck(kinds.booty, T('Booty boxes'))),
   h('p', { class: 'small muted', style: { margin: '4px 0 0' } }, T('Booty boxes (pirate, Black Light, Astral ...) are taken only when you have their key (green: also when its automatic purchase is on in the game settings); the ship waits on the box while it opens.')),
-  pilFields(field(T('Box distance'), pilNum('box_radius', 0, 20000, 100))),
-  pilCheck('roam', T('Patrol the map when there is nothing to do'))) });
+  h('p', { class: 'desc', style: { marginTop: '10px' } }, T('Booty boxes to take (the same choice in Hunt and Mining):')),
+  pilBootyTypes(),
+  pilFields(field(T('Box distance'), pilNum(radius, 0, 20000, 100))),
+  pilCheck('roam', T('Patrol the map when there is nothing to do')));
+
+PILC.push({ id: 'boxes', tab: 'mode:hunt', order: 30, build: () => pilBoxCard(
+  { bonus: 'boxes.bonus', cargo: 'boxes.cargo', event: 'boxes.event', booty: 'boxes.booty' }, 'box_radius') });
 
 const pilOres = () => (PIL.cat.ores || []).map(o => [o.id, itemName(o.loot), itemSprite(o.loot) ? sprite(itemSprite(o.loot), 20) : null]);
 
@@ -1164,10 +1195,11 @@ PILC.push({ id: 'mining', tab: 'mode:mining', order: 10, build: () => pilCard('c
   pilMapList('mining.maps', T('Empty: the bot stays on the map where it started.')),
   pilOres().length ? pilPickSet('mining.types', pilOres()) : pilNoGame(),
   pilFields(field(T('Ore distance'), pilNum('mining.radius', 0, 30000, 100)), field(T('Sell when free cargo at or below'), pilNum('mining.sell_free', 0, 100000, 10)),
-    field(T('Next map after (s) without ore'), pilNum('mining.leave_empty_sec', 0, 3600, 10))),
-  h('div', { class: 'row wrap', style: { gap: '14px', marginTop: '10px' } },
-    pilCheck('mining.bonus_boxes', T('Also collect bonus boxes')), pilCheck('mining.cargo_boxes', T('Also collect cargo boxes'))),
-  pilFields(field(T('Box distance'), pilNum('mining.box_radius', 0, 20000, 100)))) });
+    field(T('Next map after (s) without ore'), pilNum('mining.leave_empty_sec', 0, 3600, 10)))) });
+
+// the boxes of Mining: their own switches and distance (the bonus / cargo switches moved here from the Mining card, 2026-12-20)
+PILC.push({ id: 'mining_boxes', tab: 'mode:mining', order: 20, build: () => pilBoxCard(
+  { bonus: 'mining.bonus_boxes', cargo: 'mining.cargo_boxes', event: 'mining.event_boxes', booty: 'mining.booty_boxes' }, 'mining.box_radius') });
 
 // ------------------------------------------------------------ Combat
 PILC.push({ id: 'combat', tab: 'combat', order: 10, build: () => {

@@ -68,6 +68,8 @@ public class Plugin : BasePlugin
             AddComponent<DroneDesignSlots>();
             DroneItemSlots.Log = Log;                         // item cells 3..4 of Apis / Zeus (player report 2026-12-08)
             DroneItemSlots.Apply(h);
+            HangarMoveGuard.Log = Log;                        // the hangar's loading picture never stays on forever (2026-12-20)
+            AddComponent<HangarMoveGuard>();
         });
         Apply("yıldız haritasında özel haritalar", () =>
         {
@@ -111,6 +113,8 @@ public class Plugin : BasePlugin
             AutolockKeys.Log = Log;
             QOnly.Apply(h);                                 // nothing but the auto-lock on Q
             AddComponent<AutolockKeys>();
+            AutolockSwitch.Log = Log;                       // 2026-12-20: the auto-lock on / off key (' by default, Autolock.cs)
+            AddComponent<AutolockSwitch>();
         });
         Apply("kullanıcı penceresinde euro jackpot", () =>
         {
@@ -243,6 +247,16 @@ public class Plugin : BasePlugin
             DispatchNoGate.Apply(h);
             AddComponent<DispatchNoGate>();
         });
+        Apply("dispatch chance popup: amounts as numbers, tooltip in the client's language", () =>     // 2026-12-20 (DispatchChances.cs)
+        {
+            DispatchChances.Log = Log;
+            DispatchChances.Apply(h);
+        });
+        Apply("hangar tooltip: cannons' exact base damage (baseDamageExact)", () =>      // 2026-12-20 (CannonExactDamage.cs)
+        {
+            CannonExactDamage.Log = Log;
+            CannonExactDamage.Apply(h);
+        });
         Apply("lab upgrade without the 1,000,000 cap", () =>
         {
             LabNoCap.Log = Log;
@@ -253,10 +267,16 @@ public class Plugin : BasePlugin
             AssemblyKeepAmount.Log = Log;
             AssemblyKeepAmount.Apply(h);
         });
+        Apply("Assembly's build time and limit inside their cells", () =>      // 2026-12-20 (AssemblyValueCells.cs)
+        {
+            AssemblyValueCells.Log = Log;
+            AssemblyValueCells.Apply(h);
+        });
         Apply("Assembly's Disassembly tab: never-upgraded items and the server's returns (disassembly.json)", () =>      // 2026-12-18 (Disassembly.cs)
         {
             DisassemblyTab.Log = Log;
             DisassemblyTab.Apply(h);
+            AddComponent<DisassemblyAllWatcher>();          // «Разобрать все (N)» (2026-12-20)
         });
         Apply("Event Center window (H.I.T.A.C. Generator, Spaceball Fanshop)", () =>
         {
@@ -274,6 +294,16 @@ public class Plugin : BasePlugin
         {
             ClickableShips.Log = Log;
             ClickableShips.Apply(h);
+        });
+        Apply("bot ships in a crowd clickable (a pooled ship root keeps only the marker of its current kind; its top object too, again at each click)", () =>      // 2026-12-20, user: «НЕ КЛИКАБЕЛЬНЫЙ БОТ»; 2026-12-21 the top object (ShipClickObject.cs)
+        {
+            ShipClickObject.Log = Log;
+            ShipClickObject.Apply(h);
+        });
+        Apply("ship clicks in a crowd: a ship before a P.E.T. over it, the nearest circle centre among overlaps", () =>      // 2026-12-20, user: «НЕ КЛИКАБЕЛЬНЫЙ БОТ» next to the target (ShipClickOrder.cs)
+        {
+            ShipClickOrder.Log = Log;
+            ShipClickOrder.Apply(h);
         });
         Apply("battle station modules: Ctrl attack and HP bars", () =>
         {
@@ -297,6 +327,16 @@ public class Plugin : BasePlugin
             GateTwelve.Log = Log;
             GateTwelve.Apply(h);
             AddComponent<GateTwelve>();
+        });
+        Apply("Galaxy Gates window: the server's parts needed (0|OO|GGPARTS|), 1,000 energy, Kronos's list in the client's language", () =>
+        {                                                   // user reports 2026-12-20 (GateParts.cs; server galaxy_gates.parts_line)
+            GateParts.Log = Log;
+            GateParts.Apply(h);
+        });
+        Apply("Pilot dossier skill tree: the world's most pilot points (0|OO|SKILLS|) instead of the client's 50", () =>
+        {                                                   // user report 2026-12-20 (SkillPoints.cs; server skill_tree.max_line)
+            SkillPoints.Log = Log;
+            SkillPoints.Apply(h);
         });
         Apply("have / need cells: whole numbers fit, 999.999.999 grouping, real amounts above 2,147,483,647", () =>
         {

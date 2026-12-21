@@ -541,6 +541,8 @@ class World:
         self.next_target_info = 0.0    # the selected target's HP / shield message (target_info_tick)
         self.target_shown = None       # (id, hp, shield) last shown
         self.target_info_on = None     # the panel setting target_info as last seen (None: not yet on this map)
+        self.next_autolock_seen = 0.0  # the auto-lock switch (Game Setting autolock_on, the plugin's ' key) checked once a second (autolock_tick)
+        self.autolock_seen = None      # autolock_on as last seen (None: not yet on this map)
         self.settings_version, self.next_setting = None, 0.0     # when the panel's settings file changes, the ship's values are recalculated (settings_tick)
         self.ore_pack = None           # when ore counts change, the hangar inventory (shop.py)
         self.quest_event = None        # quest progress: (event, ...) -> messages (quest.py)
@@ -2202,11 +2204,44 @@ class World:
             self.select({'targetId': pick})
             self.log('   autolock: Q -> %s %s' % (self.lock_name(pick), pick))
 
+    # The auto-lock switch (user request 2026-12-20: «сделай отключение автолока на клавишу „ и если включен автолок на клавише Q то берется
+    # в лок все враги после слива сразу начинает стрелять в других НО если автолок отключен то корабль не должен прыгать на другие цели как
+    # сейчас происходит, после слива моба например я должен нажать мышкой на цель что бы сразу начался огонь»): the Game Setting autolock_on,
+    # switched in the game by the plugin's key (Autolock.cs AutolockSwitch: ' by default, "Э" on the Russian layout; Game Setting
+    # autolock_key) through the save's settings file like I for target_info. Off: no chain after a kill (chain_note / chain_go), the ship
+    # never locks or fires at another target by itself; a click on the next alien within autofire_after_kill s still fires at once
+    # (autofire), and Q still locks the nearest one on a press (the pilot's own choice, nothing jumps by itself).
+    AUTOLOCK_SWITCH_TEXT = {'ru': ('Автолок: вкл', 'Автолок: выкл'), 'en': ('Auto-lock: on', 'Auto-lock: off'),
+                            'tr': ('Otomatik kilit: açık', 'Otomatik kilit: kapalı'), 'de': ('Auto-Lock: an', 'Auto-Lock: aus'),
+                            'es': ('Fijado automático: activado', 'Fijado automático: desactivado'),
+                            'fr': ('Verrouillage auto : activé', 'Verrouillage auto : désactivé'),
+                            'pl': ('Autonamierzanie: wł.', 'Autonamierzanie: wył.'),
+                            'pt': ('Travamento automático: ligado', 'Travamento automático: desligado')}
+
+    def autolock_tick(self, now):
+        """The Game Setting autolock_on switched (the plugin's key or the panel): said on screen (not on entering the map); switched off, a
+        chain waiting for the client's end of the attack is dropped."""
+        if now < self.next_autolock_seen:
+            return
+        self.next_autolock_seen = now + 1.0
+        on = bool(SET.get('autolock_on'))
+        if not on:
+            self.chain_kill = None     # a chain noted before the switch went off (chain_go checks it too)
+        if on == self.autolock_seen:
+            return
+        if self.autolock_seen is not None:
+            import galaxy_gates as GALAXY
+            lang = (self.client_lang() or '')[:2]
+            t = self.AUTOLOCK_SWITCH_TEXT.get(lang, self.AUTOLOCK_SWITCH_TEXT['en'])
+            self.send([GALAXY.screen(t[0] if on else t[1])])
+            self.log('   autolock: switched %s' % ('on' if on else 'off'))
+        self.autolock_seen = on
+
     def chain_note(self, n, now=None):
-        """The target the hero's lasers fired at died (kill, a bot ship destroyed by anyone): with the Game Setting autolock_chain the next
-        target is locked when the client's own AttackAbortLaserRequest for the dead one arrives (abort_request), at the latest CHAIN_WAIT s
-        later (step). Called under the lock before the target is dropped."""
-        if self.attacking and self.target == n.id and SET.get('autolock_chain'):
+        """The target the hero's lasers fired at died (kill, a bot ship destroyed by anyone): with the Game Settings autolock_on (the switch,
+        2026-12-20) and autolock_chain the next target is locked when the client's own AttackAbortLaserRequest for the dead one arrives
+        (abort_request), at the latest CHAIN_WAIT s later (step). Called under the lock before the target is dropped."""
+        if self.attacking and self.target == n.id and SET.get('autolock_on') and SET.get('autolock_chain'):
             self.chain_kill = (time.time() if now is None else now, n.id)
 
     def abort_request(self, now=None):
@@ -2238,7 +2273,8 @@ class World:
         with self.lock:
             c, self.chain_kill = self.chain_kill, None
             if (c is None or self.stopped or self.hero_dead or self.jumping or self.attacking or self.target is not None
-                    or self.hidden(now) or not SET.get('autolock_chain') or (self.p.d.get('autopilot') or {}).get('state') == 0
+                    or self.hidden(now) or not SET.get('autolock_on') or not SET.get('autolock_chain')
+                    or (self.p.d.get('autopilot') or {}).get('state') == 0
                     or self.auto_mode()):
                 return
             reach = SET.get('autolock_range') or self.laser_range()
@@ -5149,6 +5185,7 @@ class World:
             self.collect_tick(now)
         self.vacuum_tick(now)
         self.target_info_tick(now)
+        self.autolock_tick(now)
         if self.opening:
             self.booty_tick(now)
         if not self.jumping:

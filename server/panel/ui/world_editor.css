@@ -367,6 +367,11 @@ body[data-page=world] .content > * { max-width: 1400px; }
 .we-weight { width: 74px; padding: 5px 6px; }
 .we-bundle { display: inline-flex; gap: 1px; }
 .we-class.on { border-color: var(--line-hi); color: var(--accent); background: var(--accent-soft); }
+/* a single spawn map of a box (2026-12-20): a chip with its own remove cross */
+.we-single-map { display: inline-flex; align-items: center; gap: 5px; cursor: default; white-space: nowrap; flex: none; }
+.we-single-map svg { width: 13px; height: 13px; flex: none; }
+.we-single-x { display: inline-flex; padding: 0 0 0 2px; border: 0; background: none; color: inherit; opacity: .7; cursor: pointer; }
+.we-single-x:hover { opacity: 1; color: var(--danger, #ff7a7a); }
 .we-ore { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; align-items: center; gap: 8px; }
 .we-gate-icon { width: 36px; height: 36px; object-fit: contain; flex: none; }
 .we-gate-icon.large { width: 56px; height: 56px; }

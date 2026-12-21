@@ -1,4 +1,5 @@
 """Auto Mode: ore (World.harvest / sell_ore, the cargo), ammo purchases (Shop.buy, silent like the auto-buy CPUs)."""
+import loot as LOOT
 import world as W
 from bot import catalog as K
 
@@ -104,4 +105,6 @@ class Economy:
         s = self.shop()
         ammo = [a for a in list(W.ITEMS['laser_ammo']) + list(W.ITEMS.get('rockets', {})) if s is not None and s.price(a)]
         return dict(ores=[dict(id=int(t), loot=l) for t, l in W.ITEMS['ores']['kinds'].items()], buy_ammo=ammo,
-                    cargo_free=self.cargo_free())
+                    cargo_free=self.cargo_free(),
+                    # the keyed box types for the panel's choice of booty boxes (2026-12-20): type, English name, key lootId
+                    booty=[dict(type=k, name=b.get('name') or k, key=b.get('key')) for k, b in LOOT.BOXES.items()])

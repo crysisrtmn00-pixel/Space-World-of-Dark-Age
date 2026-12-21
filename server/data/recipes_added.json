@@ -1,0 +1,1025 @@
+{
+ "_description": "Recipes this server adds on spare client recipe ids (tools/recipes_added.py; user request 2026-12-20: every ammunition craftable in the Assembly window). game_data.raw puts each over its slot in recipes.json; the plugin writes it into the client (AssemblyRecipes.cs). 68 ammunition, 11 spare ids left for the World Editor.",
+ "recipes": {
+  "recipe_blueprint-flower-token-abr": {
+   "usage": "ALWAYS_USABLE",
+   "max_count": null,
+   "scale": 1.0,
+   "stackable": true,
+   "duration_sec": 5,
+   "parts": {
+    "resource_collectable_prismatium": 1,
+    "resource_collectable_mucosum": 1,
+    "resource_collectable_boltrum": 1
+   },
+   "result": {
+    "ammunition_firework_fwx-com": 10
+   }
+  },
+  "recipe_blueprint-flower-token-acm-1": {
+   "usage": "ALWAYS_USABLE",
+   "max_count": null,
+   "scale": 1.0,
+   "stackable": true,
+   "duration_sec": 5,
+   "parts": {
+    "resource_collectable_prismatium": 4,
+    "resource_collectable_mucosum": 10,
+    "resource_collectable_boltrum": 3
+   },
+   "result": {
+    "ammunition_mine_acm-01": 10
+   }
+  },
+  "recipe_blueprint-flower-token-backup-shield": {
+   "usage": "ALWAYS_USABLE",
+   "max_count": null,
+   "scale": 1.0,
+   "stackable": true,
+   "duration_sec": 5,
+   "parts": {
+    "resource_collectable_prismatium": 1,
+    "resource_collectable_mucosum": 1,
+    "resource_collectable_boltrum": 1
+   },
+   "result": {
+    "ammunition_firework_fwx-rz": 10
+   }
+  },
+  "recipe_blueprint-flower-token-battle-pass-key": {
+   "usage": "ALWAYS_USABLE",
+   "max_count": null,
+   "scale": 1.0,
+   "stackable": true,
+   "duration_sec": 5,
+   "parts": {
+    "resource_collectable_scrapium": 120,
+    "resource_collectable_mucosum": 48,
+    "resource_collectable_boltrum": 11
+   },
+   "result": {
+    "ammunition_laser_cbo-100": 1000
+   }
+  },
+  "recipe_blueprint-flower-token-battle-repair-bot": {
+   "usage": "ALWAYS_USABLE",
+   "max_count": null,
+   "scale": 1.0,
+   "stackable": true,
+   "duration_sec": 5,
+   "parts": {
+    "resource_collectable_scrapium": 120,
+    "resource_collectable_mucosum": 48,
+    "resource_collectable_boltrum": 11
+   },
+   "result": {
+    "ammunition_laser_idb-125": 1000
+   }
+  },
+  "recipe_blueprint-flower-token-black-light-shard": {
+   "usage": "ALWAYS_USABLE",
+   "max_count": null,
+   "scale": 1.0,
+   "stackable": true,
+   "duration_sec": 5,
+   "parts": {
+    "resource_collectable_scrapium": 12,
+    "resource_collectable_mucosum": 5,
+    "resource_collectable_boltrum": 1
+   },
+   "result": {
+    "ammunition_laser_job-100": 1000
+   }
+  },
+  "recipe_blueprint-flower-token-boltrum": {
+   "usage": "ALWAYS_USABLE",
+   "max_count": null,
+   "scale": 1.0,
+   "stackable": true,
+   "duration_sec": 5,
+   "parts": {
+    "resource_collectable_scrapium": 50,
+    "resource_collectable_mucosum": 20,
+    "resource_collectable_boltrum": 4
+   },
+   "result": {
+    "ammunition_laser_pib-100": 1000
+   }
+  },
+  "recipe_blueprint-flower-token-booty-key": {
+   "usage": "ALWAYS_USABLE",
+   "max_count": null,
+   "scale": 1.0,
+   "stackable": true,
+   "duration_sec": 5,
+   "parts": {
+    "resource_collectable_scrapium": 12,
+    "resource_collectable_mucosum": 5,
+    "resource_collectable_boltrum": 1
+   },
+   "result": {
+    "ammunition_laser_rb-214": 1000
+   }
+  },
+  "recipe_blueprint-flower-token-borealis-berserker-pet-design": {
+   "usage": "ALWAYS_USABLE",
+   "max_count": null,
+   "scale": 1.0,
+   "stackable": true,
+   "duration_sec": 5,
+   "parts": {
+    "resource_collectable_scrapium": 240,
+    "resource_collectable_mucosum": 96,
+    "resource_collectable_boltrum": 21
+   },
+   "result": {
+    "ammunition_laser_rcb-140": 1000
+   }
+  },
+  "recipe_blueprint-flower-token-brb-2": {
+   "usage": "ALWAYS_USABLE",
+   "max_count": null,
+   "scale": 1.0,
+   "stackable": true,
+   "duration_sec": 5,
+   "parts": {
+    "resource_collectable_scrapium": 12,
+    "resource_collectable_mucosum": 5,
+    "resource_collectable_boltrum": 1
+   },
+   "result": {
+    "ammunition_laser_sbl-100": 1000
+   }
+  },
+  "recipe_blueprint-flower-token-bs-2": {
+   "usage": "ALWAYS_USABLE",
+   "max_count": null,
+   "scale": 1.0,
+   "stackable": true,
+   "duration_sec": 5,
+   "parts": {
+    "resource_collectable_scrapium": 500,
+    "resource_collectable_mucosum": 200,
+    "resource_collectable_boltrum": 44
+   },
+   "result": {
+    "ammunition_laser_spacecup_group-a": 1000
+   }
+  },
+  "recipe_blueprint-flower-token-burning-trail": {
+   "usage": "ALWAYS_USABLE",
+   "max_count": null,
+   "scale": 1.0,
+   "stackable": true,
+   "duration_sec": 5,
+   "parts": {
+    "resource_collectable_scrapium": 500,
+    "resource_collectable_mucosum": 200,
+    "resource_collectable_boltrum": 44
+   },
+   "result": {
+    "ammunition_laser_spacecup_group-b": 1000
+   }
+  },
+  "recipe_blueprint-flower-token-candy-corn": {
+   "usage": "ALWAYS_USABLE",
+   "max_count": null,
+   "scale": 1.0,
+   "stackable": true,
+   "duration_sec": 5,
+   "parts": {
+    "resource_collectable_scrapium": 500,
+    "resource_collectable_mucosum": 200,
+    "resource_collectable_boltrum": 44
+   },
+   "result": {
+    "ammunition_laser_spacecup_group-e": 1000
+   }
+  },
+  "recipe_blueprint-flower-token-chain-impulse": {
+   "usage": "ALWAYS_USABLE",
+   "max_count": null,
+   "scale": 1.0,
+   "stackable": true,
+   "duration_sec": 5,
+   "parts": {
+    "resource_collectable_scrapium": 500,
+    "resource_collectable_mucosum": 200,
+    "resource_collectable_boltrum": 44
+   },
+   "result": {
+    "ammunition_laser_spacecup_group-f": 1000
+   }
+  },
+  "recipe_blueprint-flower-token-clo4k-xl-cpu": {
+   "usage": "ALWAYS_USABLE",
+   "max_count": null,
+   "scale": 1.0,
+   "stackable": true,
+   "duration_sec": 5,
+   "parts": {
+    "resource_collectable_scrapium": 500,
+    "resource_collectable_mucosum": 200,
+    "resource_collectable_boltrum": 44
+   },
+   "result": {
+    "ammunition_laser_spacecup_group-h": 1000
+   }
+  },
+  "recipe_blueprint-flower-token-dcr-250": {
+   "usage": "ALWAYS_USABLE",
+   "max_count": null,
+   "scale": 1.0,
+   "stackable": true,
+   "duration_sec": 5,
+   "parts": {
+    "resource_collectable_prismatium": 20,
+    "resource_collectable_mucosum": 50,
+    "resource_collectable_boltrum": 17
+   },
+   "result": {
+    "ammunition_specialammo_dcr-250": 10
+   }
+  },
+  "recipe_blueprint-flower-token-dd-m1": {
+   "usage": "ALWAYS_USABLE",
+   "max_count": null,
+   "scale": 1.0,
+   "stackable": true,
+   "duration_sec": 5,
+   "parts": {
+    "resource_collectable_scrapium": 12,
+    "resource_collectable_mucosum": 5,
+    "resource_collectable_boltrum": 1
+   },
+   "result": {
+    "ammunition_laser_vb-142": 1000
+   }
+  },
+  "recipe_blueprint-flower-token-emp-01": {
+   "usage": "ALWAYS_USABLE",
+   "max_count": null,
+   "scale": 1.0,
+   "stackable": true,
+   "duration_sec": 5,
+   "parts": {
+    "resource_collectable_prismatium": 8,
+    "resource_collectable_mucosum": 20,
+    "resource_collectable_boltrum": 7
+   },
+   "result": {
+    "ammunition_mine_agl-m01": 10
+   }
+  },
+  "recipe_blueprint-flower-token-emp-m01": {
+   "usage": "ALWAYS_USABLE",
+   "max_count": null,
+   "scale": 1.0,
+   "stackable": true,
+   "duration_sec": 5,
+   "parts": {
+    "resource_collectable_prismatium": 6,
+    "resource_collectable_mucosum": 15,
+    "resource_collectable_boltrum": 5
+   },
+   "result": {
+    "ammunition_mine_empm-01": 10
+   }
+  },
+  "recipe_blueprint-flower-token-energy-leech": {
+   "usage": "ALWAYS_USABLE",
+   "max_count": null,
+   "scale": 1.0,
+   "stackable": true,
+   "duration_sec": 5,
+   "parts": {
+    "resource_collectable_prismatium": 4,
+    "resource_collectable_mucosum": 10,
+    "resource_collectable_boltrum": 3
+   },
+   "result": {
+    "ammunition_mine_cc-01": 10
+   }
+  },
+  "recipe_blueprint-flower-token-eternal-fragment": {
+   "usage": "ALWAYS_USABLE",
+   "max_count": null,
+   "scale": 1.0,
+   "stackable": true,
+   "duration_sec": 5,
+   "parts": {
+    "resource_collectable_prismatium": 4,
+    "resource_collectable_mucosum": 10,
+    "resource_collectable_boltrum": 3
+   },
+   "result": {
+    "ammunition_mine_ice-01": 10
+   }
+  },
+  "recipe_blueprint-flower-token-explosive-charging-blob": {
+   "usage": "ALWAYS_USABLE",
+   "max_count": null,
+   "scale": 1.0,
+   "stackable": true,
+   "duration_sec": 5,
+   "parts": {
+    "resource_collectable_prismatium": 4,
+    "resource_collectable_mucosum": 10,
+    "resource_collectable_boltrum": 3
+   },
+   "result": {
+    "ammunition_mine_im-01": 10
+   }
+  },
+  "recipe_blueprint-flower-token-frost-field": {
+   "usage": "ALWAYS_USABLE",
+   "max_count": null,
+   "scale": 1.0,
+   "stackable": true,
+   "duration_sec": 5,
+   "parts": {
+    "resource_collectable_prismatium": 4,
+    "resource_collectable_mucosum": 10,
+    "resource_collectable_boltrum": 3
+   },
+   "result": {
+    "ammunition_mine_smb-01": 10
+   }
+  },
+  "recipe_blueprint-flower-token-frozen-labyrinth-key": {
+   "usage": "ALWAYS_USABLE",
+   "max_count": null,
+   "scale": 1.0,
+   "stackable": true,
+   "duration_sec": 5,
+   "parts": {
+    "resource_collectable_prismatium": 4,
+    "resource_collectable_mucosum": 10,
+    "resource_collectable_boltrum": 3
+   },
+   "result": {
+    "ammunition_mine_tb-01": 10
+   }
+  },
+  "recipe_blueprint-flower-token-h-hfc": {
+   "usage": "ALWAYS_USABLE",
+   "max_count": null,
+   "scale": 1.0,
+   "stackable": true,
+   "duration_sec": 5,
+   "parts": {
+    "resource_collectable_boltrum": 67,
+    "resource_collectable_scrapium": 180,
+    "resource_collectable_prismatium": 24
+   },
+   "result": {
+    "ammunition_rocket_agt-500": 100
+   }
+  },
+  "recipe_blueprint-flower-token-h-hp": {
+   "usage": "ALWAYS_USABLE",
+   "max_count": null,
+   "scale": 1.0,
+   "stackable": true,
+   "duration_sec": 5,
+   "parts": {
+    "resource_collectable_boltrum": 3,
+    "resource_collectable_scrapium": 7,
+    "resource_collectable_prismatium": 1
+   },
+   "result": {
+    "ammunition_rocket_bdr-1211": 100
+   }
+  },
+  "recipe_blueprint-flower-token-h-mt": {
+   "usage": "ALWAYS_USABLE",
+   "max_count": null,
+   "scale": 1.0,
+   "stackable": true,
+   "duration_sec": 5,
+   "parts": {
+    "resource_collectable_boltrum": 3,
+    "resource_collectable_scrapium": 8,
+    "resource_collectable_prismatium": 1
+   },
+   "result": {
+    "ammunition_rocket_plt-2021": 100
+   }
+  },
+  "recipe_blueprint-flower-token-h-nca": {
+   "usage": "ALWAYS_USABLE",
+   "max_count": null,
+   "scale": 1.0,
+   "stackable": true,
+   "duration_sec": 5,
+   "parts": {
+    "resource_collectable_boltrum": 4,
+    "resource_collectable_scrapium": 10,
+    "resource_collectable_prismatium": 1
+   },
+   "result": {
+    "ammunition_rocket_plt-3030": 100
+   }
+  },
+  "recipe_blueprint-flower-token-h-nco": {
+   "usage": "ALWAYS_USABLE",
+   "max_count": null,
+   "scale": 1.0,
+   "stackable": true,
+   "duration_sec": 5,
+   "parts": {
+    "resource_collectable_boltrum": 11,
+    "resource_collectable_scrapium": 30,
+    "resource_collectable_prismatium": 4
+   },
+   "result": {
+    "ammunition_rocket_r-310": 100
+   }
+  },
+  "recipe_blueprint-flower-token-h-ps": {
+   "usage": "ALWAYS_USABLE",
+   "max_count": null,
+   "scale": 1.0,
+   "stackable": true,
+   "duration_sec": 5,
+   "parts": {
+    "resource_collectable_boltrum": 12,
+    "resource_collectable_scrapium": 33,
+    "resource_collectable_prismatium": 4
+   },
+   "result": {
+    "ammunition_rocketlauncher_bdr1212": 100
+   }
+  },
+  "recipe_blueprint-flower-token-hecate": {
+   "usage": "ALWAYS_USABLE",
+   "max_count": null,
+   "scale": 1.0,
+   "stackable": true,
+   "duration_sec": 5,
+   "parts": {
+    "resource_collectable_boltrum": 22,
+    "resource_collectable_scrapium": 60,
+    "resource_collectable_prismatium": 8
+   },
+   "result": {
+    "ammunition_rocketlauncher_cbr": 100
+   }
+  },
+  "recipe_blueprint-flower-token-hybrid-alloy": {
+   "usage": "ALWAYS_USABLE",
+   "max_count": null,
+   "scale": 1.0,
+   "stackable": true,
+   "duration_sec": 5,
+   "parts": {
+    "resource_collectable_boltrum": 167,
+    "resource_collectable_scrapium": 450,
+    "resource_collectable_prismatium": 60
+   },
+   "result": {
+    "ammunition_rocketlauncher_eco-10": 100
+   }
+  },
+  "recipe_blueprint-flower-token-iac": {
+   "usage": "ALWAYS_USABLE",
+   "max_count": null,
+   "scale": 1.0,
+   "stackable": true,
+   "duration_sec": 5,
+   "parts": {
+    "resource_collectable_boltrum": 14,
+    "resource_collectable_scrapium": 38,
+    "resource_collectable_prismatium": 5
+   },
+   "result": {
+    "ammunition_rocketlauncher_hstrm-01": 100
+   }
+  },
+  "recipe_blueprint-flower-token-indoctrine-oil": {
+   "usage": "ALWAYS_USABLE",
+   "max_count": null,
+   "scale": 1.0,
+   "stackable": true,
+   "duration_sec": 5,
+   "parts": {
+    "resource_collectable_boltrum": 12,
+    "resource_collectable_scrapium": 33,
+    "resource_collectable_prismatium": 4
+   },
+   "result": {
+    "ammunition_rocketlauncher_obr-100": 100
+   }
+  },
+  "recipe_blueprint-flower-token-jump-vouchers": {
+   "usage": "ALWAYS_USABLE",
+   "max_count": null,
+   "scale": 1.0,
+   "stackable": true,
+   "duration_sec": 5,
+   "parts": {
+    "resource_collectable_boltrum": 22,
+    "resource_collectable_scrapium": 60,
+    "resource_collectable_prismatium": 8
+   },
+   "result": {
+    "ammunition_rocketlauncher_pir-100": 100
+   }
+  },
+  "recipe_blueprint-flower-token-k-300m": {
+   "usage": "ALWAYS_USABLE",
+   "max_count": null,
+   "scale": 1.0,
+   "stackable": true,
+   "duration_sec": 5,
+   "parts": {
+    "resource_collectable_prismatium": 160,
+    "resource_collectable_mucosum": 400,
+    "resource_collectable_boltrum": 133
+   },
+   "result": {
+    "ammunition_specialammo_k-300m": 10
+   }
+  },
+  "recipe_blueprint-flower-token-lf-p01": {
+   "usage": "ALWAYS_USABLE",
+   "max_count": null,
+   "scale": 1.0,
+   "stackable": true,
+   "duration_sec": 5,
+   "parts": {
+    "resource_collectable_boltrum": 222,
+    "resource_collectable_scrapium": 600,
+    "resource_collectable_prismatium": 80
+   },
+   "result": {
+    "ammunition_rocketlauncher_sar-01": 100
+   }
+  },
+  "recipe_blueprint-flower-token-log-disks": {
+   "usage": "ALWAYS_USABLE",
+   "max_count": null,
+   "scale": 1.0,
+   "stackable": true,
+   "duration_sec": 5,
+   "parts": {
+    "resource_collectable_scrapium": 50,
+    "resource_collectable_mucosum": 20,
+    "resource_collectable_boltrum": 4
+   },
+   "result": {
+    "ammunition_slug_aus-a04": 1000
+   }
+  },
+  "recipe_blueprint-flower-token-mindfire-cerebrum": {
+   "usage": "ALWAYS_USABLE",
+   "max_count": null,
+   "scale": 1.0,
+   "stackable": true,
+   "duration_sec": 5,
+   "parts": {
+    "resource_collectable_scrapium": 50,
+    "resource_collectable_mucosum": 20,
+    "resource_collectable_boltrum": 4
+   },
+   "result": {
+    "ammunition_slug_aus-b03": 1000
+   }
+  },
+  "recipe_blueprint-flower-token-mucosum": {
+   "usage": "ALWAYS_USABLE",
+   "max_count": null,
+   "scale": 1.0,
+   "stackable": true,
+   "duration_sec": 5,
+   "parts": {
+    "resource_collectable_scrapium": 50,
+    "resource_collectable_mucosum": 20,
+    "resource_collectable_boltrum": 4
+   },
+   "result": {
+    "ammunition_slug_aus-c02": 1000
+   }
+  },
+  "recipe_blueprint-flower-token-npc-nuke": {
+   "usage": "ALWAYS_USABLE",
+   "max_count": null,
+   "scale": 1.0,
+   "stackable": true,
+   "duration_sec": 5,
+   "parts": {
+    "resource_collectable_scrapium": 50,
+    "resource_collectable_mucosum": 20,
+    "resource_collectable_boltrum": 4
+   },
+   "result": {
+    "ammunition_slug_aus-d01": 1000
+   }
+  },
+  "recipe_blueprint-flower-token-pld-8": {
+   "usage": "ALWAYS_USABLE",
+   "max_count": null,
+   "scale": 1.0,
+   "stackable": true,
+   "duration_sec": 5,
+   "parts": {
+    "resource_collectable_prismatium": 4,
+    "resource_collectable_mucosum": 10,
+    "resource_collectable_boltrum": 3
+   },
+   "result": {
+    "ammunition_specialammo_pld-8": 10
+   }
+  },
+  "recipe_blueprint-flower-token-poison-hecate-ship-design": {
+   "usage": "ALWAYS_USABLE",
+   "max_count": null,
+   "scale": 1.0,
+   "stackable": true,
+   "duration_sec": 5,
+   "parts": {
+    "resource_collectable_scrapium": 50,
+    "resource_collectable_mucosum": 20,
+    "resource_collectable_boltrum": 4
+   },
+   "result": {
+    "ammunition_slug_cos-a04": 1000
+   }
+  },
+  "recipe_blueprint-flower-token-precision-targeter": {
+   "usage": "ALWAYS_USABLE",
+   "max_count": null,
+   "scale": 1.0,
+   "stackable": true,
+   "duration_sec": 5,
+   "parts": {
+    "resource_collectable_scrapium": 50,
+    "resource_collectable_mucosum": 20,
+    "resource_collectable_boltrum": 4
+   },
+   "result": {
+    "ammunition_slug_cos-b03": 1000
+   }
+  },
+  "recipe_blueprint-flower-token-prismatium": {
+   "usage": "ALWAYS_USABLE",
+   "max_count": null,
+   "scale": 1.0,
+   "stackable": true,
+   "duration_sec": 5,
+   "parts": {
+    "resource_collectable_scrapium": 50,
+    "resource_collectable_mucosum": 20,
+    "resource_collectable_boltrum": 4
+   },
+   "result": {
+    "ammunition_slug_cos-c02": 1000
+   }
+  },
+  "recipe_blueprint-flower-token-r-ic3": {
+   "usage": "ALWAYS_USABLE",
+   "max_count": null,
+   "scale": 1.0,
+   "stackable": true,
+   "duration_sec": 5,
+   "parts": {
+    "resource_collectable_prismatium": 2,
+    "resource_collectable_mucosum": 4,
+    "resource_collectable_boltrum": 1
+   },
+   "result": {
+    "ammunition_specialammo_r-ic3": 10
+   }
+  },
+  "recipe_blueprint-flower-token-sab-m01": {
+   "usage": "ALWAYS_USABLE",
+   "max_count": null,
+   "scale": 1.0,
+   "stackable": true,
+   "duration_sec": 5,
+   "parts": {
+    "resource_collectable_prismatium": 6,
+    "resource_collectable_mucosum": 15,
+    "resource_collectable_boltrum": 5
+   },
+   "result": {
+    "ammunition_mine_sabm-01": 10
+   }
+  },
+  "recipe_blueprint-flower-token-scrapium": {
+   "usage": "ALWAYS_USABLE",
+   "max_count": null,
+   "scale": 1.0,
+   "stackable": true,
+   "duration_sec": 5,
+   "parts": {
+    "resource_collectable_scrapium": 50,
+    "resource_collectable_mucosum": 20,
+    "resource_collectable_boltrum": 4
+   },
+   "result": {
+    "ammunition_slug_cos-d01": 1000
+   }
+  },
+  "recipe_blueprint-flower-token-sl-m01": {
+   "usage": "ALWAYS_USABLE",
+   "max_count": null,
+   "scale": 1.0,
+   "stackable": true,
+   "duration_sec": 5,
+   "parts": {
+    "resource_collectable_prismatium": 2,
+    "resource_collectable_mucosum": 5,
+    "resource_collectable_boltrum": 2
+   },
+   "result": {
+    "ammunition_mine_slm-01": 10
+   }
+  },
+  "recipe_blueprint-flower-token-sr-5": {
+   "usage": "ALWAYS_USABLE",
+   "max_count": null,
+   "scale": 1.0,
+   "stackable": true,
+   "duration_sec": 5,
+   "parts": {
+    "resource_collectable_scrapium": 50,
+    "resource_collectable_mucosum": 20,
+    "resource_collectable_boltrum": 4
+   },
+   "result": {
+    "ammunition_slug_els-a04": 1000
+   }
+  },
+  "recipe_blueprint-flower-token-wiz-x": {
+   "usage": "ALWAYS_USABLE",
+   "max_count": null,
+   "scale": 1.0,
+   "stackable": true,
+   "duration_sec": 5,
+   "parts": {
+    "resource_collectable_prismatium": 4,
+    "resource_collectable_mucosum": 10,
+    "resource_collectable_boltrum": 3
+   },
+   "result": {
+    "ammunition_specialammo_wiz-x": 10
+   }
+  },
+  "recipe_recipe-test": {
+   "usage": "ALWAYS_USABLE",
+   "max_count": null,
+   "scale": 1.0,
+   "stackable": true,
+   "duration_sec": 5,
+   "parts": {
+    "resource_collectable_scrapium": 50,
+    "resource_collectable_mucosum": 20,
+    "resource_collectable_boltrum": 4
+   },
+   "result": {
+    "ammunition_slug_els-b03": 1000
+   }
+  },
+  "recipe_recipe-test10": {
+   "usage": "ALWAYS_USABLE",
+   "max_count": null,
+   "scale": 1.0,
+   "stackable": true,
+   "duration_sec": 5,
+   "parts": {
+    "resource_collectable_scrapium": 50,
+    "resource_collectable_mucosum": 20,
+    "resource_collectable_boltrum": 4
+   },
+   "result": {
+    "ammunition_slug_els-c02": 1000
+   }
+  },
+  "recipe_recipe-test11": {
+   "usage": "ALWAYS_USABLE",
+   "max_count": null,
+   "scale": 1.0,
+   "stackable": true,
+   "duration_sec": 5,
+   "parts": {
+    "resource_collectable_scrapium": 50,
+    "resource_collectable_mucosum": 20,
+    "resource_collectable_boltrum": 4
+   },
+   "result": {
+    "ammunition_slug_els-d01": 1000
+   }
+  },
+  "recipe_recipe-test12": {
+   "usage": "ALWAYS_USABLE",
+   "max_count": null,
+   "scale": 1.0,
+   "stackable": true,
+   "duration_sec": 5,
+   "parts": {
+    "resource_collectable_scrapium": 50,
+    "resource_collectable_mucosum": 20,
+    "resource_collectable_boltrum": 4
+   },
+   "result": {
+    "ammunition_slug_ths-a04": 1000
+   }
+  },
+  "recipe_recipe-test13": {
+   "usage": "ALWAYS_USABLE",
+   "max_count": null,
+   "scale": 1.0,
+   "stackable": true,
+   "duration_sec": 5,
+   "parts": {
+    "resource_collectable_scrapium": 50,
+    "resource_collectable_mucosum": 20,
+    "resource_collectable_boltrum": 4
+   },
+   "result": {
+    "ammunition_slug_ths-b03": 1000
+   }
+  },
+  "recipe_recipe-test14": {
+   "usage": "ALWAYS_USABLE",
+   "max_count": null,
+   "scale": 1.0,
+   "stackable": true,
+   "duration_sec": 5,
+   "parts": {
+    "resource_collectable_scrapium": 50,
+    "resource_collectable_mucosum": 20,
+    "resource_collectable_boltrum": 4
+   },
+   "result": {
+    "ammunition_slug_ths-c02": 1000
+   }
+  },
+  "recipe_recipe-test15": {
+   "usage": "ALWAYS_USABLE",
+   "max_count": null,
+   "scale": 1.0,
+   "stackable": true,
+   "duration_sec": 5,
+   "parts": {
+    "resource_collectable_scrapium": 12,
+    "resource_collectable_mucosum": 5,
+    "resource_collectable_boltrum": 1
+   },
+   "result": {
+    "ammunition_laser_mcb-25": 1000
+   }
+  },
+  "recipe_recipe-test16": {
+   "usage": "ALWAYS_USABLE",
+   "max_count": null,
+   "scale": 1.0,
+   "stackable": true,
+   "duration_sec": 5,
+   "parts": {
+    "resource_collectable_scrapium": 50,
+    "resource_collectable_mucosum": 20,
+    "resource_collectable_boltrum": 4
+   },
+   "result": {
+    "ammunition_laser_lcb-10": 1000
+   }
+  },
+  "recipe_recipe-test19": {
+   "usage": "ALWAYS_USABLE",
+   "max_count": null,
+   "scale": 1.0,
+   "stackable": true,
+   "duration_sec": 5,
+   "parts": {
+    "resource_collectable_boltrum": 56,
+    "resource_collectable_scrapium": 150,
+    "resource_collectable_prismatium": 20
+   },
+   "result": {
+    "ammunition_rocket_plt-2026": 100
+   }
+  },
+  "recipe_recipe-test2": {
+   "usage": "ALWAYS_USABLE",
+   "max_count": null,
+   "scale": 1.0,
+   "stackable": true,
+   "duration_sec": 5,
+   "parts": {
+    "resource_collectable_scrapium": 50,
+    "resource_collectable_mucosum": 20,
+    "resource_collectable_boltrum": 4
+   },
+   "result": {
+    "ammunition_slug_ths-d01": 1000
+   }
+  },
+  "recipe_recipe-test20": {
+   "usage": "ALWAYS_USABLE",
+   "max_count": null,
+   "scale": 1.0,
+   "stackable": true,
+   "duration_sec": 5,
+   "parts": {
+    "resource_collectable_prismatium": 2,
+    "resource_collectable_mucosum": 4,
+    "resource_collectable_boltrum": 1
+   },
+   "result": {
+    "ammunition_specialammo_frozen-claw-rocket": 10
+   }
+  },
+  "recipe_recipe-test21": {
+   "usage": "ALWAYS_USABLE",
+   "max_count": null,
+   "scale": 1.0,
+   "stackable": true,
+   "duration_sec": 5,
+   "parts": {
+    "resource_collectable_prismatium": 2,
+    "resource_collectable_mucosum": 4,
+    "resource_collectable_boltrum": 1
+   },
+   "result": {
+    "ammunition_specialammo_rc-100": 10
+   }
+  },
+  "recipe_recipe-test22": {
+   "usage": "ALWAYS_USABLE",
+   "max_count": null,
+   "scale": 1.0,
+   "stackable": true,
+   "duration_sec": 5,
+   "parts": {
+    "resource_collectable_prismatium": 320,
+    "resource_collectable_mucosum": 800,
+    "resource_collectable_boltrum": 267
+   },
+   "result": {
+    "ammunition_specialammo_sp-100x": 10
+   }
+  },
+  "recipe_recipe-test23": {
+   "usage": "ALWAYS_USABLE",
+   "max_count": null,
+   "scale": 1.0,
+   "stackable": true,
+   "duration_sec": 5,
+   "parts": {
+    "resource_collectable_scrapium": 500,
+    "resource_collectable_mucosum": 200,
+    "resource_collectable_boltrum": 44
+   },
+   "result": {
+    "ammunition_spool_gsp-150": 1000
+   }
+  },
+  "recipe_recipe-test24": {
+   "usage": "ALWAYS_USABLE",
+   "max_count": null,
+   "scale": 1.0,
+   "stackable": true,
+   "duration_sec": 5,
+   "parts": {
+    "resource_collectable_scrapium": 500,
+    "resource_collectable_mucosum": 200,
+    "resource_collectable_boltrum": 44
+   },
+   "result": {
+    "ammunition_spool_gsp-30": 1000
+   }
+  },
+  "recipe_recipe-test25": {
+   "usage": "ALWAYS_USABLE",
+   "max_count": null,
+   "scale": 1.0,
+   "stackable": true,
+   "duration_sec": 5,
+   "parts": {
+    "resource_collectable_scrapium": 500,
+    "resource_collectable_mucosum": 200,
+    "resource_collectable_boltrum": 44
+   },
+   "result": {
+    "ammunition_spool_gsp-300": 1000
+   }
+  },
+  "recipe_recipe-test26": {
+   "usage": "ALWAYS_USABLE",
+   "max_count": null,
+   "scale": 1.0,
+   "stackable": true,
+   "duration_sec": 5,
+   "parts": {
+    "resource_collectable_scrapium": 500,
+    "resource_collectable_mucosum": 200,
+    "resource_collectable_boltrum": 44
+   },
+   "result": {
+    "ammunition_spool_gsp-75": 1000
+   }
+  }
+ }
+}

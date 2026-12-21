@@ -112,7 +112,42 @@ def raw(file):
             CC.merge(file, d, CC.additions())
         except Exception as e:                 # a client scan must never stop the game or the panel
             _SKIPPED.append((file, 'client items: %s' % e))
+    if file == 'recipes.json':
+        add_recipes(d)
     return d
+
+
+ADDED_RECIPES = 'recipes_added.json'
+
+
+def add_recipes(d):
+    """Our recipes on spare client recipe ids (data/recipes_added.json, tools/recipes_added.py; user request 2026-12-20 "добавь все
+    боеприпасы"): each replaces its slot's own client recipe (a Flower Token or test recipe the game never shows); the slot's id, level and
+    visibility stay the client's. Marked 'added' and 'shown' (always in the window); the plugin writes them into the client
+    (panel/worlds.recipe_overrides -> AssemblyRecipes.cs)."""
+    try:
+        with open(os.path.join(DATA, ADDED_RECIPES), encoding='utf8') as fh:
+            add = json.load(fh).get('recipes') or {}
+    except (OSError, ValueError):
+        return d
+    rs = d.get('recipes') or {}
+    for k, r in add.items():
+        if k in rs and isinstance(r, dict):
+            base = rs[k]
+            rs[k] = dict({x: base[x] for x in ('visibility', 'level') if x in base}, **r, added=True, shown=True)
+    # every ammunition recipe builds up to AMMO_MAX at once (user 2026-12-21 "поставь на все боеприпасы в сборке" 999 in "Most in one build"): a recipe
+    # without its own limit whose results are all ammunition and that may be built any time; marked 'ammo_max' so the plugin gets it too
+    for k, r in rs.items():
+        res = r.get('result') if isinstance(r, dict) else None
+        if (res and all(str(x).startswith('ammunition_') for x in res) and r.get('usage', 'ALWAYS_USABLE') == 'ALWAYS_USABLE'
+                and not r.get('max_count')):
+            r['max_count'] = AMMO_MAX
+            r['stackable'] = True
+            r['ammo_max'] = True
+    return d
+
+
+AMMO_MAX = 999
 
 
 def load(file, patches=None):

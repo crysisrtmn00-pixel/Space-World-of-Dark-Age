@@ -18,6 +18,43 @@ SKILLS = Y['skills']
 SEPROM = 7                       # ore type
 SKYLAB_SEPROM = '14'             # its id in the Skylab storage (skylab.json ores)
 
+# The most pilot points in the client's window (user report 2026-12-20, screenshot h_skill_points: "исправь, в панели я поставил 99 пунктов
+# а в игре 50 ограничение"; the World Editor's Economy > Pilot points card = skills.json log_disk, its length is the most points there are).
+# The server already went up to the world's number (required() reads the table: the 51st point cost 3,522 log disks in that world), but the
+# client 1.1.121 has the original 50 in its own code (disassembly: UIPilotSheetSystem.SatisfyExchange enables ОБМЕНЯТЬ only while
+# SkillTreeData.ResearchPoints + GetUserResearchPointCount() < 50; RefreshPointsUsed and RefreshUIPilotSheet write "Использовано очков
+# прогресса: %VALUE1% из %VALUE2%" with a constant 50). The server now sends the world's number in a LegacyModule line '0|OO|SKILLS|<n>'
+# right before every skill tree answer that refreshes the window (list, conversion, reset); the plugin (SkillPoints.cs) uses it for the
+# button and the "из" number. The client itself knows no OO lines (without the plugin it is ignored, as before).
+MAX_TAG = '0|OO|SKILLS|'
+
+
+def most():
+    """The most pilot points of this world (skills.json log_disk: the log disks each next point costs; its length)."""
+    return len(Y['log_disk'])
+
+
+def max_line():
+    from legacy_protocol import legacy
+    return legacy(MAX_TAG + str(most()))
+
+
+def refresh(log=print):
+    """The world file changed (game.watch_world): the pilot point table from the world as it is now, changed in place (Y is shared by
+    the sessions), so a World Editor change of the most points applies on the next opening of the skill tree, without a restart.
+    -> whether the number of points changed."""
+    try:
+        new = DATA.load('skills.json').get('log_disk')
+    except Exception as e:                       # a half-written world file: the next change tries again
+        log('pilot points: world not read (%s)' % e)
+        return False
+    if not isinstance(new, list) or not new or new == Y['log_disk']:
+        return False
+    was = len(Y['log_disk'])
+    Y['log_disk'][:] = new
+    log('pilot points from the World Editor: %d (was %d)' % (len(new), was))
+    return len(new) != was
+
 
 def mod(name, **f):
     f['_'] = name
@@ -85,6 +122,10 @@ class Abilities:
     def info_list(self):
         return [mod('SkillTreeInfoCommand', id=sid, curLevel=level(self.p, sid)) for sid in SKILLS]
 
+    def list_msgs(self):
+        """SkillTreeListRequest's answer: the most points for the plugin (max_line), then the list."""
+        return [max_line(), self.list_cmd()]
+
     def list_cmd(self):
         st = state(self.p)
         return ('SkillTreeListCommand', dict(resetPrice=self.reset_price(), list=self.info_list(), researchPoints=st['points'],
@@ -102,8 +143,8 @@ class Abilities:
                 st['converted'] += 1
                 self.p.dirty = True
             self.log('   pilot point: %d log disks -> 1 point (points left %d)' % (need, st['points']))
-        return [('ConvertResearchPointsCommand', dict(required=self.required(), success=ok, researchPoints=st['points'],
-                                                      logfiles=self.logs()))]
+        return [max_line(), ('ConvertResearchPointsCommand', dict(required=self.required(), success=ok, researchPoints=st['points'],
+                                                                  logfiles=self.logs()))]
 
     def skylab_seprom(self):
         """Seprom in the Skylab storage (Skylab ore 14)."""
@@ -168,7 +209,7 @@ class Abilities:
                 self.p.dirty = True
             RT.money(self.p, 'uridium', -price, 'buy_SPECIAL')
             self.log('   skills reset: %d points back, -%d U' % (spent, price))
-        msgs = [('ResetSkillTreeCommand', dict(resetPrice=self.reset_price(), stack=None if ok else self.m.stack('eqt_error_generic'),
+        msgs = [max_line(), ('ResetSkillTreeCommand', dict(resetPrice=self.reset_price(), stack=None if ok else self.m.stack('eqt_error_generic'),
                                                list=self.info_list(), logFiles=self.logs(), researchPoints=st['points'],
                                                resetCount=st['resets'], success=ok))]
         return msgs + (self.m.money_msgs() + self.m.apply_stats() + [shield_cmd(self.p)] if ok else [])

@@ -54,6 +54,11 @@ import texts as TX             # this build's own on-screen texts in the client'
 HERE = os.path.dirname(os.path.abspath(__file__))
 K = DATA.load('gates.json')
 GATES = K['gates']
+# a world gate saved before its reward had 'items' (a World Editor patch replaces the whole gate) gives the standard's items, as the World
+# Editor shows them (2026-12-20: the gate's items / booty / energy became editable there, panel/worlds.GATE_BOOTY_LOOT)
+for _k, _b in DATA.raw('gates.json')['gates'].items():
+    if _k in GATES and isinstance(GATES[_k].get('reward'), dict) and 'items' in (_b.get('reward') or {}) and 'items' not in GATES[_k]['reward']:
+        GATES[_k]['reward']['items'] = [list(x) for x in _b['reward']['items']]
 BY_ID = {v['uid']: k for k, v in GATES.items()}
 BY_MAP = {m: k for k, v in GATES.items() for m in v['maps']}
 SIZES = {int(m): tuple(s) for v in GATES.values() for m, s in v['sizes'].items()}     # gate maps that differ from the standard size
@@ -119,6 +124,80 @@ def screen(text, big=False, *, display=DISPLAY_BOTH, **wild):
 
 
 from legacy_protocol import legacy, loot_line, stm             # noqa: E402,F401  (old text protocol: legacy_protocol.py)
+
+
+# ------------------------------------------------------------ parts needed: the world's number, live (2026-12-20)
+# User report 2026-12-20 (screenshot of the Hermes Gate in the Galaxy Gates window, "406 / 264"): "в редакторе поставил 999 частей а
+# отображается в игре 264 почини и если я поменяю число частей то пусть поменяется автоматом и в космосе". The server already used the
+# world's number (gates.json + the World Editor's /gates/<key> patch, read when the game starts), but the client's window takes a gate's
+# total from its own code (GalaxyGateComponentSystem.GetGateMaxPartsCount: a switch with the original numbers; the plugin's GateTwelve
+# gave Hermes a fixed 264). Now: (1) the server sends every gate's total in a LegacyModule line "0|OO|GGPARTS|<gate id>:<parts>;..." right
+# before each builder info it answers (plugin GateParts.cs keeps it and answers GetGateMaxPartsCount with it, for all 12 gates);
+# (2) a World Editor change of a gate's parts reaches the running game: game.watch_world calls refresh_parts() when the world file changes
+# (its mtime), the totals (and Kronos's per-gate needs) are changed in place, and the next time the window asks it gets the new numbers
+# (the totals are part of what decides whether the info is sent again, Gates.seen).
+PARTS_TAG = '0|OO|GGPARTS|'
+
+
+def totals():
+    """'<uid>:<parts>;...' of every gate (the client's gate ids)."""
+    return ';'.join('%d:%d' % (g['uid'], g['part']) for g in GATES.values() if g.get('uid'))
+
+
+def parts_line():
+    return legacy(PARTS_TAG + totals())
+
+
+# The energy amounts on the wire (2026-12-20, player screenshots: after the Hermes Gate every other gate kept its red ring, "0 / 999", "Волна 0 /
+# 15" and Уридиум 0 / Доп. энергия 0: "после «Гермеса» альфа и другие порты показывает его красное кольцо"). The amount 1000 (gates.json
+# spin_amounts, added the same day) does not fit the protocol: spinAmounts is a List<sbyte>, spinamount_selected and the requests' spinAmount
+# are sbyte (-128..127). The builder info could not be encoded and was never sent ("could not encode, not sent: GalaxyGateBuilderInfoCommand:
+# EncodeError('field sbyte cannot hold value 1000')"), so the window had no gate data at all: no uridium, and the other gates no GateVo, so the
+# client's OnClickGate refreshed nothing and Hermes' door, counter and waves stayed. An amount over 127 travels as its low byte (1000 -> -24,
+# what the client's own int -> sbyte store sends back); the plugin (GateParts.cs) turns -24 back into 1000 in the client's list, and a
+# request's -24 is read here as 1000.
+def wire_spin(n):
+    n = int(n or 0)
+    return n if -128 <= n <= 127 else ((n + 128) & 0xFF) - 128
+
+
+def read_spin(n):
+    n = int(n or 0)
+    if n in K['spin_amounts']:
+        return n
+    return next((a for a in K['spin_amounts'] if wire_spin(a) == n), n)
+
+
+def refresh_parts(log=print):
+    """The world file changed (game.watch_world): every gate's parts needed (and Kronos's per-gate needs) from the world as it is now,
+    changed in place (GATES is shared by the sessions and the bots' copy) -> the gates whose numbers changed."""
+    global KRONOS_PARTS
+    try:
+        new = DATA.load('gates.json').get('gates') or {}
+    except Exception as e:                       # a half-written world file: the next change tries again
+        log('gate parts: world not read (%s)' % e)
+        return []
+    changed = []
+    for key, g in GATES.items():
+        n = new.get(key)
+        if not isinstance(n, dict):
+            continue
+        for f in ('part', 'sources'):
+            if f in n and n[f] != g.get(f) and (f != 'part' or (isinstance(n[f], int) and n[f] > 0)):
+                g[f] = n[f]
+                changed.append(key)
+    if changed:
+        KRONOS_PARTS = next((v['part'] for v in GATES.values() if 'sources' in v), 0)
+        try:                                     # the bots' own copy of gates.json (bot/galaxy_gates.py), if the bots are loaded
+            import sys
+            bg = sys.modules.get('bot.galaxy_gates')
+            for key in set(changed):
+                if bg is not None and key in getattr(bg, 'GATES', {}):
+                    bg.GATES[key]['part'] = GATES[key]['part']
+        except Exception:
+            pass
+        log('world updated live: gate parts %s' % ', '.join('%s %d' % (k, GATES[k]['part']) for k in sorted(set(changed))))
+    return sorted(set(changed))
 
 
 def npc_type(key, wave, i):
@@ -467,8 +546,11 @@ class Gates:
         if 'sources' in g:
             # Kronos: progress per gate as in the record (the name is what the client shows, "Alpha", "Beta" ...)
             # dictionary: mod()'s first argument is also "name"
+            # current: the parts that came from that gate, with the ones over its need (user report 2026-12-20, "если прошел зету 2 раза
+            # то чтоб было 2/1 и тд": the window showed zeta 1 / 1 after two Zeta runs; Kronos still takes at most the need, kronos_part)
+            over = G.get('over') or {}
             out['multiGateProgressModules'] = [{'_': 'GalaxyGateBuilderMultiGateProgressModule', 'total': n,
-                                                'current': G['source'].get(k, 0), 'name': GATES[k]['name'].replace(' Gate', '')}
+                                                'current': G['source'].get(k, 0) + over.get(k, 0), 'name': GATES[k]['name'].replace(' Gate', '')}
                                                for k, n in g['sources'].items()]
             out['probabilityModules'] = []
         return out
@@ -498,7 +580,7 @@ class Gates:
                                                   boosts=[], state=0, probabilityModules=[], lifePrice=-1, id=0, multiplier=0,
                                                   multiGateProgressModules=[], livesLeft=-1), key))
         t.update(gates=gates, samples=self.d['energy'], money=self.money(), energy_cost=price, spinOnSale=sale,
-                 spinamount_selected=self.d['spin'], spinAmounts=K['spin_amounts'], galaxyGateDay=CAL.is_active('gg_double_reward'))
+                 spinamount_selected=wire_spin(self.d['spin']), spinAmounts=[wire_spin(a) for a in K['spin_amounts']], galaxyGateDay=CAL.is_active('gg_double_reward'))
         return ('GalaxyGateBuilderInfoCommand', t)
 
     def info_request(self):
@@ -511,14 +593,16 @@ class Gates:
         if seen == self.sent and any(g.get('state') == FINISHED for g in cmd[1]['gates']):
             return []
         self.sent = seen
-        return [cmd]
+        # the plugin (GateTwelve said "GG12|1") gets every gate's parts needed first: the window shows the world's numbers (2026-12-20)
+        return ([parts_line()] if self.client_extra else []) + [cmd]
 
     @staticmethod
     def seen(t):
-        """The compared section: gates and energy; left out because the bonus reward's countdown drops every second."""
+        """The compared section: gates, energy and the parts needed (a World Editor change is sent); left out because the bonus reward's
+        countdown drops every second."""
         gates = [dict(g, bonusGGRewardModules=[{k: v for k, v in m.items() if k != 'countdown'} for m in g.get('bonusGGRewardModules', [])])
                  for g in t['gates']]
-        return json.dumps([gates, t['samples']], sort_keys=True)
+        return json.dumps([gates, t['samples'], totals()], sort_keys=True)
 
     def part_ids(self, key):
         return sorted(self.parts(key))
@@ -529,7 +613,7 @@ class Gates:
                                                               errorCode=ERR_NONE if key else ERR_OTHER))
 
     def save_spin(self, f):
-        n = f.get('spinAmount')
+        n = read_spin(f.get('spinAmount'))
         if n in K['spin_amounts']:
             with self.p.lock:
                 self.d['spin'] = n
@@ -539,10 +623,10 @@ class Gates:
     # ------------------------------------------------------------ spin
     def spin(self, f):
         """GalaxyGateBuilderMultiEnergyRequest: one spin per energy; free energy first, then uridium."""
-        gid, n = f.get('gateId'), int(f.get('spinAmount') or 0)
+        gid, n = f.get('gateId'), read_spin(f.get('spinAmount'))
         key = BY_ID.get(gid)
         reply = lambda err, items=(), extra=None: [('GalaxyGateBuilderMultiEnergyCommand', dict(
-            gatePartIds=self.part_ids(key) if key else [], items=list(items), spinamount_selected=n, errorCode=err, money=self.money(),
+            gatePartIds=self.part_ids(key) if key else [], items=list(items), spinamount_selected=wire_spin(n), errorCode=err, money=self.money(),
             multiplier=self.mult(key) if key else 0, gateMode=key or '', samples=self.d['energy']))] + (extra or [])
         if not key or n <= 0 or GATES[key].get('not_producible'):
             self.log('   gate builder: no spin (gate %s, %d)' % (gid, n))     # Kronos: its parts come from the other gates
@@ -613,7 +697,8 @@ class Gates:
         if cat == CAT_PART and held and (use_mult or held >= K['max_multiplier']):
             mult = held + 1
             P = self.parts(key)
-            missing = [i for i in range(1, g['part'] + 1) if i not in P]
+            have = set(P)                   # (2026-12-21) a set: 'i not in P' on the list was 999 x 999 steps a part with Hermes' 999 parts
+            missing = [i for i in range(1, g['part'] + 1) if i not in have]
             new = random.sample(missing, min(mult, len(missing)))
             with self.p.lock:
                 self.set_mult(mk, 0)
@@ -631,10 +716,15 @@ class Gates:
         if cat == CAT_PART:
             pid = random.randint(1, g['part'])
             P = self.parts(key)
-            missing = [i for i in range(1, g['part'] + 1) if i not in P]
-            if pid in P and missing and random.random() < SET.get('duplicate_to_missing') / 100.0:     # panel (50% of the game's)
-                pid = random.choice(missing)
-            dup = pid in P
+            # (2026-12-21, "если нажать использовать 1000 прокрутов то зависает на несколько секунд") the missing parts were listed on every
+            # part drop by 'i not in P' over the list: with Hermes' 999 parts a 1000-energy spin took 1-2 s of the server's CPU (gs.log
+            # 22:11:07 -> 22:11:09) while the game's other threads waited for Python's lock. A set, and the list only for a duplicate
+            have = set(P)
+            if pid in have and random.random() < SET.get('duplicate_to_missing') / 100.0:     # panel (50% of the game's)
+                missing = [i for i in range(1, g['part'] + 1) if i not in have]
+                if missing:
+                    pid = random.choice(missing)
+            dup = pid in have
             with self.p.lock:
                 if dup:
                     self.set_mult(mk, min(K['max_multiplier'], held + 1))
@@ -680,6 +770,10 @@ class Gates:
                                duplicate=r['duplicate'], lifePrice=-1))
                 continue
             k = (r['type'], r['item_id'], r['mult'])
+            if k in loot and loot[k]['spins'] >= 127:
+                # 'spins' is an sbyte: with 1 000 energy (2026-12-20) one kind can come more than 127 times, which no reply could encode;
+                # the rest goes into another row of the same kind
+                del loot[k]
             if k not in loot:
                 # the client (GalaxyGateComponentSystem.ParseOutputList) converts ammo to BatteryItemModule: when LootItemModule
                 # was sent the conversion stayed empty and gave a NullReferenceException (live test). The others are LootItemModule (record).
@@ -824,10 +918,14 @@ class Gates:
         n = 2 if CAL.is_active('kronos_day') and not dispatch else 1     # cumartesi (event_calendar.py)
         with self.p.lock:
             have = G['source'].get(key, 0)
-            got = min(n, g['sources'][key] - have)
+            got = max(0, min(n, g['sources'][key] - have))
             if got > 0:
                 G['source'][key] = have + got
                 G['parts'] = list(range(1, sum(G['source'].values()) + 1))
+                self.p.dirty = True
+            if n > got:                        # over the gate's need: only counted for the window ("2 / 1", 2026-12-20); a new Kronos
+                over = G.setdefault('over', {})     # (fresh) starts without it
+                over[key] = over.get(key, 0) + n - got
                 self.p.dirty = True
         if got <= 0:
             return None

@@ -461,15 +461,17 @@ async function pickAlien(title = T('Select alien'), { with_id = false, numeric =
 }
 
 let WE_MAPS = null;
-async function pickMap(title, selected = [], { multi = true } = {}) {
+// by: 'name' (the picked maps by name) or 'id' (by map id: the box spawn maps, 2026-12-20; a custom map keeps its pick when renamed);
+// hint: the text above the chips in multi mode (null = the usual "every map" hint)
+async function pickMap(title, selected = [], { multi = true, by = 'name', hint = null } = {}) {
   if (!WE_MAPS) { const r = await act(() => api('/api/world/section?section=maps&world=' + encodeURIComponent(DE.did))); if (!r) return null; WE_MAPS = r.maps; }
   return new Promise(res => {
     const sec = new Set(selected.map(String)); let done = false;
     const group = h('div', { class: 'we-map-chips' });
-    const render = () => fill(group, ...WE_MAPS.map(x => h('button', { type: 'button', class: 'we-map-chip f-' + x.company + (sec.has(x.name) ? ' on' : ''),
-      onclick: () => { if (!multi) { done = true; m.close(); return res([x.name]); } sec.has(x.name) ? sec.delete(x.name) : sec.add(x.name); render(); } }, x.name)));
+    const render = () => fill(group, ...WE_MAPS.map(x => { const v = String(x[by]); return h('button', { type: 'button', class: 'we-map-chip f-' + x.company + (sec.has(v) ? ' on' : ''),
+      onclick: () => { if (!multi) { done = true; m.close(); return res([v]); } sec.has(v) ? sec.delete(v) : sec.add(v); render(); } }, x.name); }));
     const m = modal({ title: title, wide: true, onclose: () => { if (!done) res(null); }, body: h('div', { class: 'stack', style: { gap: '10px' } },
-      multi ? h('div', { class: 'small muted' }, T('If none is selected, it applies on every map.')) : null, group),
+      multi ? h('div', { class: 'small muted' }, hint || T('If none is selected, it applies on every map.')) : null, group),
       foot: multi ? [btn(T('Clear'), () => { sec.clear(); render(); }, 'ghost'), btn(T('OK'), () => { done = true; m.close(); res([...sec]); }, 'primary')] : null });
     render();
   });
@@ -1386,9 +1388,23 @@ function boxDetail(o, r) {
     const l = await pickBoxReward(T('Add reward')); if (!l) return; k.reward.push([l, weStartCount(l), 5]); save(); render(); } }, icon('plus'), T('Add reward')));
   render();
   const classes = h('div', { class: 'chips' });
+  // single spawn maps next to the class shortcuts (2026-12-20, user: "возможность добавить карты для спавна"): any map of the world
+  // (custom Dark Age maps, event maps), stored as '#<id>' in the box's maps (loot.on_map), shown by name, each removable on its own
+  const names = r.map_names || (r.map_names = {});
+  const mapLabel = id => names[id] || (WE_MAPS || []).find(x => String(x.id) === id)?.name || '#' + id;
+  const singles = () => k.maps.filter(x => /^#\d+$/.test(x)).map(x => x.slice(1));
+  const addMaps = async () => {
+    const l = await pickMap(T('Spawn maps'), singles(), { by: 'id', hint: T('The box spawns on the picked maps in addition to the map groups above.') });
+    if (!l) return;
+    for (const id of l) names[id] = mapLabel(id);
+    k.maps = [...k.maps.filter(x => !/^#\d+$/.test(x)), ...l.map(id => '#' + id)]; save(); renderClass();
+  };
   const renderClass = () => fill(classes, ...r.classes.map(s => h('button', { type: 'button', class: 'chip link we-class' + (k.maps.includes(s) ? ' on' : ''),
     onclick: () => { k.maps = k.maps.includes(s) ? k.maps.filter(x => x !== s) : [...k.maps, s]; save(); renderClass(); } },
-    k.maps.includes(s) ? icon('check') : icon('plus'), MAP_CLASS_NAME[s] ? T(MAP_CLASS_NAME[s]) : s)));
+    k.maps.includes(s) ? icon('check') : icon('plus'), MAP_CLASS_NAME[s] ? T(MAP_CLASS_NAME[s]) : s)),
+    ...singles().map(id => h('span', { class: 'chip we-class we-single-map on', title: T('Single map') }, icon('map'), mapLabel(id),
+      h('button', { type: 'button', class: 'we-single-x', title: T('Remove'), onclick: () => { k.maps = k.maps.filter(x => x !== '#' + id); save(); renderClass(); } }, icon('x')))),
+    h('button', { type: 'button', class: 'chip link we-class', onclick: addMaps }, icon('plus'), T('Add map')));
   renderClass();
   return h('div', { class: 'stack', style: { gap: '12px' } },
     h('div', { class: 'we-detail-head' }, boxIcon(k, 56), h('div', null, h('div', { class: 'de-h3' }, k.name),
@@ -1408,7 +1424,8 @@ function boxDetail(o, r) {
 
 // ================================================================== GALAXY GATES
 const GATE_REWARD_FIELD = [['ep', N('Experience'), 'source_experience'], ['honor', N('Honor'), 'source_honor'], ['uridium', N('Uridium'), 'source_uridium'],
-  ['xenomit', N('Xenomit'), 'resource_ore_xenomit'], ['log_disk', N('Log disk'), 'resource_logfile'], ['voucher', N('Coupon'), '']];
+  ['xenomit', N('Xenomit'), 'resource_ore_xenomit'], ['log_disk', N('Log disk'), 'resource_logfile'], ['voucher', N('Coupon'), ''],
+  ['energy', N('Extra energy'), 'resource_extra-energy']];      // energy: Kronos 250 (2026-12-20, shown only by a panel that sends it)
 const ROMAN = n => ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII', 'XIV', 'XV'][n] || String(n + 1);
 
 // a gate's picture (worlds.gates 'pic' / 'sprites'): its portal (ui/images/gates, from the portal sheets), else the client's own
@@ -1466,15 +1483,22 @@ function gateDetail(g, f, items) {
   const chanceOut = x => x.std != null ? { std: x.std, count: x.count, probability: x.probability } : { item: x.item, count: x.count, probability: x.probability };
   const save = () => {
     g.changed = true;
-    return wePatch('gates.json', route, { part: g.part, hp: g.hp, reward: Object.assign({}, g.reward, { ammunition: g.ammunition, chance: g.chance.map(chanceOut) }),
+    // items / booty (2026-12-20, user: "почему я не вижу в списке наград красные ключи а по факту они есть после прохождения?"): the
+    // gate's other fixed rewards (Hermes credits + red keys, Delta Promerium, ABR / Schism / green keys), sent only when the server listed them
+    const extra = Object.assign(g.items ? { items: g.items } : {}, g.booty ? { booty: Object.fromEntries(g.booty.map(b => [b.key, b.count])) } : {});
+    return wePatch('gates.json', route, { part: g.part, hp: g.hp, reward: Object.assign({}, g.reward, extra, { ammunition: g.ammunition, chance: g.chance.map(chanceOut) }),
       waves: g.waves.map(w => ({ alien_spawns: w.alien_spawns.map(a => ({ type: a.type, count: a.count, hp: a.hp, shield: a.shield, damage: a.damage, speed: a.speed })) })) });
   };
   const row = (name, k, opts) => h('div', { class: 'we-field-row' + (std && std[k] !== g[k] ? ' changed' : '') }, h('label', null, name),
     weNumber(g[k], v => { g[k] = v; save(); }, opts), std ? weStd(std[k], g[k], () => { g[k] = std[k]; save(); weRenderSection(); }) : null);
   const ammo = h('div', { class: 'we-rewards' });
-  const renderAmmo = () => fill(ammo, ...Object.entries(g.ammunition).map(([l, n]) => h('div', { class: 'we-reward-chip' }, gameIcon(l, 32, null, 'gift'),
-    h('div', { class: 'we-reward-chip-name' }, h('div', { class: 'small ellipsis' }, itemName(l)), weRewardAmount(l, n, v => { g.ammunition[l] = Math.max(1, v); save(); }, { min: 1, max: 1e8, step: 100, width: 80 })),
-    btn('', () => { delete g.ammunition[l]; save(); renderAmmo(); }, 'sm ghost icon', 'x'))),
+  // one row of the list: the ammunition / any item (reward.ammunition), the gate's items (reward.items) and its booty (reward.booty) alike
+  const chip = (l, n, set, drop) => h('div', { class: 'we-reward-chip' }, gameIcon(l, 32, null, 'gift'),
+    h('div', { class: 'we-reward-chip-name' }, h('div', { class: 'small ellipsis', title: itemName(l) }, itemName(l)), weRewardAmount(l, n, v => { set(Math.max(1, v)); save(); }, { min: 1, max: l.startsWith('currency_') ? WE_BIG : 1e8, step: 100, width: 80 })),
+    btn('', () => { drop(); save(); renderAmmo(); }, 'sm ghost icon', 'x'));
+  const renderAmmo = () => fill(ammo, ...Object.entries(g.ammunition).map(([l, n]) => chip(l, n, v => { g.ammunition[l] = v; }, () => { delete g.ammunition[l]; })),
+    ...(g.items || []).map(row => chip(row[0], row[1], v => { row[1] = v; }, () => { g.items.splice(g.items.indexOf(row), 1); })),
+    ...(g.booty || []).map(b => chip(b.loot, b.count, v => { b.count = v; }, () => { g.booty.splice(g.booty.indexOf(b), 1); })),
     h('button', { type: 'button', class: 'we-reward-add', onclick: async () => { const l = await pickReward(T('Add reward')); if (!l) return; g.ammunition[l] = (g.ammunition[l] || 0) + weRewardStart(l, 1000); save(); renderAmmo(); } },
       icon('plus'), T('Add reward')));
   renderAmmo();
@@ -2691,8 +2715,34 @@ async function weAssembly(area, b) {
       !list.length ? h('div', { class: 'empty small muted' }, T('No matching recipes.')) : null);
   };
   const route = x => jp('recipes', x.key);
-  const value = x => ({ parts: x.parts, result: x.result, duration_sec: x.duration_sec, usage: x.usage, max_count: x.max_count, scale: x.scale, stackable: x.stackable, shown: x.shown });
-  const save = (x, ms) => { x.changed = !same(Object.fromEntries(Object.keys(x.default).map(k => [k, x[k]])), x.default) || x.shown; return wePatch('recipes.json', route(x), value(x), ms != null ? { ms } : {}); };
+  const value = x => ({ parts: x.parts, result: x.result, duration_sec: x.duration_sec, usage: x.usage, max_count: x.max_count, scale: x.scale, stackable: x.stackable, shown: x.shown, added: !!x.added });
+  // "New recipe" (user request 2026-12-20: "возможность добавить все что захочу в список"): any item of the game as the result; the client
+  // knows only its own recipe ids, so the server writes it over a free one (worlds.recipe_slots: recipes the game never shows, or ones
+  // this world deleted) and the plugin draws it there; the window shows the result's icon and name
+  const newRecipe = async () => {
+    if (!r.free_slots) return toast(T('No free recipe id is left: delete a recipe of the game you do not need, its id becomes free.'), 'info');
+    const l = await pickItem(T('Result of the new recipe'), DE.items ? DE.items.filter(i => !i.startsWith('recipe_')) : null); if (!l) return;
+    const n = l.startsWith('currency_') ? 1000 : l.startsWith('ammunition_') ? 100 : l.startsWith('resource_') ? 10 : 1;
+    const x = await act(() => api('/api/world/new_recipe', { world: DE.did, value: { result: { [l]: n }, parts: { resource_collectable_scrapium: 10 },
+      duration_sec: 5, usage: 'ALWAYS_USABLE', stackable: true } }));
+    if (!x) return;
+    DE.summary = Object.assign(DE.summary, x); weMenuCount(); weWarning();
+    Object.assign(f, { tab: 'list', q: '', selected: x.new_recipe }); toast(T('The recipe was added to the Assembly window. Set its materials, amount and time.'), 'ok');
+    weRenderSection();
+  };
+  // deleting a recipe of our own made in this world: its id goes back to the game's (a recipe the game never shows: reverted; a recipe of
+  // the game the world had deleted: deleted again), so it is free for the next new recipe
+  const deleteOwn = async x => {
+    if (!await confirmBox(T('Delete "{0}"?', title(x)), T('The recipe disappears from the Assembly window of this world.'), { ok: T('Delete'), danger: true })) return;
+    const ok = x.where_default === 'hidden' && !x.added_std ? await weRevert('recipes.json', route(x)) : await wePatch('recipes.json', route(x), { $delete: true }, { ms: 0 });
+    if (ok) weRenderSection();
+  };
+  // a recipe of our own made in this world has no standard (its id's standard is another recipe): its own values stand in, so no
+  // "Standard: ..." hints or changed marks show
+  const own = x => x.added && !x.added_std;
+  const pin = x => { if (own(x)) x.default = JSON.parse(JSON.stringify(Object.fromEntries(Object.keys(x.default).map(k => [k, x[k]])))); };
+  r.recipes.forEach(pin);
+  const save = (x, ms) => { pin(x); x.changed = !same(Object.fromEntries(Object.keys(x.default).map(k => [k, x[k]])), x.default) || x.shown; return wePatch('recipes.json', route(x), value(x), ms != null ? { ms } : {}); };
   const refresh = () => { renderTabs(); renderList(); renderDetail(); };
 
   // the rows of one list (materials or result): icon, name, quantity, remove; add with the item picker
@@ -2720,16 +2770,19 @@ async function weAssembly(area, b) {
     const [whereName, whereIcon] = WE_RECIPE_WHERE[x.deleted ? 'hidden' : x.where];
     const head = h('div', { class: 'we-detail-head' }, gameIcon(Object.keys(x.result)[0] || x.key, 56, null, 'box'),
       h('div', null, h('div', { class: 'de-h3' }, title(x)), h('div', { class: 'small muted mono' }, x.key),
+        x.added && !x.deleted ? h('div', { class: 'small' }, badge(x.added_std ? T('Added ammunition recipe') : T('Own recipe'), 'info')) : null,
         h('div', { class: 'small' }, icon(whereIcon), ' ', x.deleted ? T('Deleted from the game') : T(whereName),
-          x.where_default !== x.where && !x.deleted ? h('span', { class: 'muted' }, ' · ' + T('Standard: {0}', T(WE_RECIPE_WHERE[x.where_default][0]))) : null)));
+          x.where_default !== x.where && !x.deleted && !x.added ? h('span', { class: 'muted' }, ' · ' + T('Standard: {0}', T(WE_RECIPE_WHERE[x.where_default][0]))) : null)));
     const actions = h('div', { class: 'row wrap', style: { gap: '8px' } },
-      x.deleted ? btn(T('Restore the recipe'), async () => { if (await weRevert('recipes.json', route(x))) weRenderSection(); }, 'sm primary', 'undo') : [
+      x.deleted ? btn(T('Restore the recipe'), async () => { if (await weRevert('recipes.json', route(x))) weRenderSection(); }, 'sm primary', 'undo')
+      // a recipe of our own made in this world: delete frees its id (no "reset to standard": the standard of its id is another recipe)
+      : x.added && !x.added_std ? btn(T('Delete from the game'), () => deleteOwn(x), 'sm danger', 'trash') : [
         x.where !== 'list' ? btn(T('Add to the Assembly window'), async () => { x.shown = true; await save(x, 0); x.where = 'list'; refresh(); }, 'sm primary', 'plus') : null,
-        x.shown ? btn(T('Take out of the window'), async () => { x.shown = false; await save(x, 0); x.where = x.where_default; refresh(); }, 'sm ghost', 'x') : null,
+        x.shown && !x.added ? btn(T('Take out of the window'), async () => { x.shown = false; await save(x, 0); x.where = x.where_default; refresh(); }, 'sm ghost', 'x') : null,
         btn(T('Delete from the game'), async () => {
           if (!await confirmBox(T('Delete "{0}"?', title(x)), T('The recipe disappears from the Assembly window of this world. It can be restored here at any time.'), { ok: T('Delete'), danger: true })) return;
           const ok = await wePatch('recipes.json', route(x), { $delete: true }, { ms: 0 }); if (ok) { x.deleted = true; x.changed = true; refresh(); } }, 'sm danger', 'trash')],
-      x.changed && !x.deleted ? btn(T('Reset to standard'), async () => { if (await weRevert('recipes.json', route(x))) weRenderSection(); }, 'sm ghost', 'undo') : null);
+      x.changed && !x.deleted && !(x.added && !x.added_std) ? btn(T('Reset to standard'), async () => { if (await weRevert('recipes.json', route(x))) weRenderSection(); }, 'sm ghost', 'undo') : null);
     if (x.deleted) return fill(detail, h('div', { class: 'stack', style: { gap: '12px' } }, head, actions));
     const field = (name, ...k) => h('div', { class: 'we-field-row wrap' }, h('label', { style: { width: '170px' } }, name), ...k);
     const dur = h('span', { class: 'muted small' }, weRecipeTime(x.duration_sec));
@@ -2758,7 +2811,9 @@ async function weAssembly(area, b) {
   };
 
   fill(area, h('div', { class: 'card' }, weTitle(b, h('input', { class: 'input', style: { width: '220px' }, placeholder: T('Search by name or ID…'), value: f.q,
-    oninput: e => { f.q = e.target.value; f.limit = 150; clearTimeout(f.t); f.t = setTimeout(() => { renderList(); renderTabs(); }, 250); } })),
+    oninput: e => { f.q = e.target.value; f.limit = 150; clearTimeout(f.t); f.t = setTimeout(() => { renderList(); renderTabs(); }, 250); } }),
+    btn(T('New recipe'), newRecipe, 'sm primary', 'plus', { title: T('Any item of the game as the result: ships, drones, designs, weapons, ammunition, resources, boxes…') }),
+    h('span', { class: 'small muted' }, T('Free recipe ids: {0}', r.free_slots || 0))),
     tabs, h('div', { class: 'we-two-col narrow-list', style: { marginTop: '10px' } }, entries, detail)));
   if (!DE.items) { const it = await act(() => api('/api/world/items')); if (it) DE.items = it.items; }
   refresh();

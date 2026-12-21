@@ -138,6 +138,8 @@ static class MissingIcons
         foreach (var (type, name, args, pre) in new[] {
                      (typeof(IconHelper), "LoadIconSprite", new[] { typeof(string), typeof(string) }, nameof(Two)),
                      (typeof(IconHelper), "LoadIconSpriteAsync", new[] { typeof(string), typeof(string) }, nameof(Two)),
+                     // the callback overload (2026-12-20): the hangar's P.E.T. tab loads its big picture with it (see PET_TOP)
+                     (typeof(IconHelper), "LoadIconSpriteAsync", new[] { typeof(string), typeof(string), typeof(Il2CppSystem.Action<Sprite>) }, nameof(Two)),
                      (typeof(UIItemSystem), "SplitIconIdToSprite", new[] { typeof(string) }, nameof(First)),
                      (typeof(ResourcesComponentSystem), "LoadSprite", new[] { typeof(ResourcesComponent), typeof(string) }, nameof(Second)) })
         {
@@ -163,6 +165,53 @@ static class MissingIcons
         catch (Exception e)
         {
             Log?.LogWarning("own item pictures not patched: " + e.Message);
+        }
+        try
+        {
+            var lv = AccessTools.Method(typeof(ItemLevels), nameof(ItemLevels.GetItemByLevelName), new[] { typeof(string) });
+            if (lv == null)
+                throw new MissingMethodException("ItemLevels.GetItemByLevelName");
+            h.Patch(lv, prefix: new HarmonyMethod(typeof(MissingIcons), nameof(PetLevelItem)));
+        }
+        catch (Exception e)
+        {
+            Log?.LogWarning("P.E.T. level items not patched: " + e.Message);
+        }
+    }
+
+    // The hangar's P.E.T. tab lost its equipment and every slot (user 2026-12-20: «пропало снаряжение пета и ячейки», P.E.T. level 37).
+    // Not the picture fix: UINewHangarSystem.CreateTabSlot (1.1.121 disassembly 2026-12-20) loads the pet10-<level>_top picture with a
+    // callback, then (synchronously, untouched by that) takes ItemDataProvider.GetItem("pet_pet10").levels.GetItemByLevelName("pet_pet10" +
+    // <level>) for the 'slotable' trait that sizes the lasers / generators / gears / protocols rows. The client's item code Puts the levels
+    // pet_pet100 .. pet_pet1020 only, and GetItemByLevelName is a bare Dictionary indexer: "pet_pet1037" threw KeyNotFoundException, which
+    // aborted the tab build after the picture (so: picture, no slots). The server's P.E.T. goes to level 50 (as the pictures, see PET_LOOK_MAX):
+    // a missing P.E.T. level reads the highest level the client has (20); the world's slot counts still come from item_slots.json (ItemSlots).
+    const string PET_ITEM = "pet_pet10";
+    static int petItemShown;
+
+    static void PetLevelItem(ItemLevels __instance, ref string __0)
+    {
+        try
+        {
+            string s = __0;
+            if (s == null || s.Length <= PET_ITEM.Length || !s.StartsWith(PET_ITEM, StringComparison.Ordinal)
+                || !int.TryParse(s.Substring(PET_ITEM.Length), out int lv) || lv <= 0)
+                return;
+            var levels = __instance._levels;
+            if (levels == null || levels.ContainsKey(s))
+                return;
+            for (int i = Math.Min(lv - 1, 200); i >= 0; i--)
+                if (levels.ContainsKey(PET_ITEM + i))
+                {
+                    if (petItemShown++ < 3)
+                        Log?.LogInfo($"P.E.T. level item: {s} -> {PET_ITEM}{i}");
+                    __0 = PET_ITEM + i;
+                    return;
+                }
+        }
+        catch (Exception e)
+        {
+            Log?.LogWarning("P.E.T. level item: " + e.Message);
         }
     }
 
@@ -269,6 +318,21 @@ static class MissingIcons
     const string PET_LEVEL = "pet_level_";
     static int petShown;
 
+    // The hangar's P.E.T. tab (player screenshot 2026-12-20: "a big white rectangle" above ПЕРЕИМЕНОВАТЬ, P.E.T. level 37): UINewHangarSystem.
+    // CreateTabSlot loads LoadIconSpriteAsync("Items", "<last '_' part of the P.E.T. lootId>-<level>_top", callback) = "pet10-37_top"; the
+    // Items atlas has pet10-0_top .. pet10-20_top only, so a higher level shows the level-20 picture (as pet_level_ above)
+    const string PET_TOP = "pet10-", PET_TOP_END = "_top";
+
+    static string PetTop(string s)
+    {
+        if (!s.EndsWith(PET_TOP_END, StringComparison.Ordinal)
+            || !int.TryParse(s.Substring(PET_TOP.Length, s.Length - PET_TOP.Length - PET_TOP_END.Length), out int lv) || lv <= PET_LOOK_MAX)
+            return s;
+        if (petShown++ < 3)
+            Log?.LogInfo($"missing picture: {s} -> {PET_TOP}{PET_LOOK_MAX}{PET_TOP_END}");
+        return PET_TOP + PET_LOOK_MAX + PET_TOP_END;
+    }
+
     static string PetLevel(string s)
     {
         if (!s.StartsWith(PET_LEVEL, StringComparison.Ordinal) || !int.TryParse(s.Substring(PET_LEVEL.Length), out int lv) || lv <= PET_LOOK_MAX)
@@ -287,6 +351,8 @@ static class MissingIcons
             return s;
         if (s.Length > 10 && s[0] == 'p' && s.StartsWith(PET_LEVEL, StringComparison.Ordinal))
             return PetLevel(s);
+        if (s.Length > 10 && s[0] == 'p' && s.StartsWith(PET_TOP, StringComparison.Ordinal))
+            return PetTop(s);
         if (SAME.TryGetValue(s, out var r))
             return Said(s, s, r);
         int slash = s.LastIndexOfAny(SLASHES);

@@ -145,10 +145,85 @@ public class AutolockKeys : MonoBehaviour
     {
         if (Game.ZoneScene == null)
             return;
+        // (2026-12-21, user: «на ё отключение на Q включение») Q also switches the auto-lock on (Ё only switches it off: AutolockSwitch)
+        try
+        {
+            if (!PanelSettings.Flag("autolock_on", true) && PanelSettings.Toggle("autolock_on", true, true) == true)
+                AutolockSwitch.Note("on (Q)");
+        }
+        catch (Exception e)
+        {
+            Log?.LogWarning("autolock: Q could not switch the auto-lock on: " + e.Message);
+        }
         var parts = new Il2CppSystem.Collections.Generic.List<string>();
         parts.Add("ALQ");
         NetConnectionHelper.SendLegacyModule(parts);
         if (sent++ < 5)
             Log?.LogInfo("autolock: Q -> the server picks the nearest target (ALQ)");
+    }
+}
+
+// The auto-lock switch (user request 2026-12-20: «сделай отключение автолока на клавишу „ ... если автолок отключен то корабль не должен
+// прыгать на другие цели как сейчас происходит, после слива моба например я должен нажать мышкой на цель что бы сразу начался огонь»):
+// the key chosen on the panel (Game Settings > Combat and aliens > "Auto-lock on/off key": off, ' ; [ ] \ P U Y O; ' by default, the key
+// the user wrote as „, which is "Э" on the Russian layout: Unity's KeyCode follows the key, not the letter) switches the Game Setting
+// autolock_on in the save's settings file (PanelSettings.Toggle, as I does for target_info), so the state is kept between sessions and
+// the panel shows it. The game server (world.autolock_tick) says on screen «Автолок: вкл / выкл» within a second and, off, never chains
+// onto the next target after a kill (world.chain_note / chain_go). None of these keys is in the client's key bindings (Flash codes 186,
+// 219, 220, 221, 222, 79, 80, 85, 89 are unused) nor among the plugin's other keys. Not while a text field such as the chat has the
+// focus, not with Ctrl / Shift / Alt.
+public class AutolockSwitch : MonoBehaviour
+{
+    public AutolockSwitch(IntPtr p) : base(p) { }
+
+    internal static BepInEx.Logging.ManualLogSource Log;
+    internal const int DEFAULT = 10;          // ` (Ё on the Russian layout, user request 2026-12-21: «Нужна на клавише Ё»; Flash code 192 is not bound)
+    static readonly KeyCode[] KEYS = { KeyCode.None, KeyCode.Quote, KeyCode.Semicolon, KeyCode.LeftBracket, KeyCode.RightBracket,
+                                       KeyCode.Backslash, KeyCode.P, KeyCode.U, KeyCode.Y, KeyCode.O, KeyCode.BackQuote };
+    static int switched;
+
+    internal static int Choice() => PanelSettings.Level("autolock_key", DEFAULT);
+
+    void Update()
+    {
+        try
+        {
+            int i = Choice();
+            if (i <= 0 || i >= KEYS.Length || !Input.GetKeyDown(KEYS[i]) || Zoom.Typing())
+                return;
+            if (Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl) || Input.GetKey(KeyCode.LeftShift)
+                || Input.GetKey(KeyCode.RightShift) || Input.GetKey(KeyCode.LeftAlt) || Input.GetKey(KeyCode.RightAlt))
+                return;
+            Switch();
+        }
+        catch (Exception e)
+        {
+            Log?.LogWarning("autolock switch: " + e.Message);
+        }
+    }
+
+    // also LiveCheck's way in (the same call as the key). (2026-12-21, user: «на ё отключение на Q включение») the key only switches the
+    // auto-lock OFF; Q switches it on (AutolockKeys.Send). LiveCheck's `alsw` passes on: true to switch it back on.
+    internal static void Switch(bool on = false)
+    {
+        var now = PanelSettings.Toggle("autolock_on", true, on);
+        if (now == null)
+            Log?.LogWarning("autolock switch: settings_path.txt is missing (start the game from the panel)");
+        else
+            Note(now.Value ? "on" : "off");
+    }
+
+    internal static void Note(string what)
+    {
+        if (switched++ < 20)
+            Log?.LogInfo("autolock switch: auto-lock " + what);
+    }
+
+    // LiveCheck
+    internal static string Report()
+    {
+        int c = Choice();
+        return $"key {(c > 0 && c < KEYS.Length ? KEYS[c].ToString() : "off")}, switched {switched} times, setting now "
+               + (PanelSettings.Flag("autolock_on", true) ? "on" : "off");
     }
 }

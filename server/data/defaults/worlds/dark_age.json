@@ -7107,9 +7107,9 @@
    },
    "/types/320": {
     "name": "\\\\ Strokelight Barrage //",
-    "hp": 45000000,
-    "shield": 5000000,
-    "damage": 24000,
+    "hp": 450000000,
+    "shield": 50000000,
+    "damage": 48000,
     "speed": 100,
     "aggressive": false,
     "reward": {
@@ -13347,7 +13347,7 @@
     ],
     [
      "energy",
-     40
+     5
     ],
     [
      "currency_jackpot",
@@ -13429,7 +13429,7 @@
     ],
     [
      "energy",
-     20
+     3
     ],
     [
      "currency_jackpot",
@@ -14990,7 +14990,7 @@
    "/maps/421/npc": [
     {
      "tip": "ex_115",
-     "count": 1
+     "count": 5
     },
     {
      "tip": "ex_227",
@@ -15001,7 +15001,7 @@
    "/maps/467/npc": [
     {
      "tip": "ex_115",
-     "count": 1
+     "count": 5
     },
     {
      "tip": "ex_227",
@@ -28616,13 +28616,13 @@
     ],
     "sizes": {},
     "portal": 303,
-    "picture": 79,
+    "picture": 303,
     "look": "hermes_gate.jpg",
-    "part": 264,
+    "part": 999,
     "hp": 3,
     "kronos_part": 0,
     "panel_only": true,
-    "_source": "Hermes Gate (data/h5/galaxygates.json and its gate config: 264 parts, level 23 there, generator chances); user request 2026-11-27. No pilot level needed here (user request 2026-12-18). The client 1.1.119 has no Hermes Gate: built on the panel's Galaxy Gates page (panel_only), its map is the client's unused gate map 56 (MapLooks: name and the Hermes background), its portal the client's design 303 ('19th Gate'); the World Editor shows the original portal 79.",
+    "_source": "Hermes Gate (data/h5/galaxygates.json and its gate config: 264 parts, level 23 there, generator chances); user request 2026-11-27. No pilot level needed here (user request 2026-12-18). The client 1.1.119 has no Hermes Gate: built on the panel's Galaxy Gates page (panel_only), its map is the client's unused gate map 56 (MapLooks: name and the Hermes background), its portal the client's design 303 ('19th Gate'); pictures (panel card, World Editor, the Galaxy Gates window's door): the client's own portal 303 drawn from its 2D portal sheet (ui/images/gates/portal_303.png, door_hermes.png; 2026-12-19, user: the red ring as in space).",
     "reward": {
      "ep": 80000000,
      "honor": 1600000,
@@ -28633,7 +28633,9 @@
       "ammunition_laser_idb-125": 10000,
       "currency_jackpot": 1000,
       "ammunition_rocketlauncher_obr-100": 1000,
-      "ammunition_specialammo_sp-100x": 200
+      "ammunition_specialammo_sp-100x": 200,
+      "resource_booty-key-lucent": 20,
+      "resource_booty-key-blue": 20
      },
      "xenomit": 0,
      "log_disk": 10000,
@@ -28662,7 +28664,7 @@
       {
        "item": "drone_designs_hermes",
        "count": 1,
-       "probability": 0.5
+       "probability": 0.25
       },
       {
        "item": "equipment_generator_shield_sg3n-b03",
@@ -29693,11 +29695,11 @@
     1200000,
     1450000,
     1750000,
-    2100000,
-    2600000,
-    3300000,
-    4200000,
-    9505000
+    21000000,
+    26000000,
+    33000000,
+    41999600,
+    95050000
    ]
   },
   "events.json": {
@@ -30329,10 +30331,9 @@
     "code": "BKR",
     "missing_message": "msg_loot_failed_no_booty-key-red",
     "maps": [
-     "X-2..X-8",
-     "4-X"
+     "#467"
     ],
-    "count": 5,
+    "count": 50,
     "renew_sec": [
      10,
      10
@@ -30340,29 +30341,9 @@
     "ledger": "booty_key_red_used",
     "reward": [
      [
-      "ammunition_laser_mcb-25",
-      30000,
-      7.0
-     ],
-     [
-      "ammunition_laser_mcb-50",
-      15000,
-      10.5
-     ],
-     [
-      "ammunition_laser_ucb-100",
-      2000,
-      4.2
-     ],
-     [
       "ammunition_rocketlauncher_ubr-100",
       1000,
       3.5
-     ],
-     [
-      "ammunition_rocketlauncher_hstrm-01",
-      1200,
-      4.2
      ],
      [
       "ammunition_specialammo_emp-01",
@@ -30373,11 +30354,6 @@
       "equipment_weapon_laser_lf-4",
       1,
       0.35
-     ],
-     [
-      "equipment_weapon_laser_lf-4-unstable",
-      1,
-      2.1
      ],
      [
       "resource_collectable_axion-beam-regulator",
@@ -30498,6 +30474,51 @@
       "pet_designs_mirage-legend",
       1,
       0.99
+     ],
+     [
+      "ammunition_laser_idb-125",
+      2500,
+      3.7
+     ],
+     [
+      "ammunition_laser_rcb-140",
+      2500,
+      3.7
+     ],
+     [
+      "ammunition_laser_a-bl",
+      2500,
+      3.7
+     ],
+     [
+      "ammunition_rocketlauncher_obr-100",
+      500,
+      4.2
+     ],
+     [
+      "equipment_weapon_laser_lf-5-al",
+      1,
+      0.1
+     ],
+     [
+      "ammunition_slug_aus-a04",
+      20,
+      3.5
+     ],
+     [
+      "ammunition_slug_cos-a04",
+      20,
+      3.5
+     ],
+     [
+      "ammunition_slug_els-a04",
+      20,
+      3.5
+     ],
+     [
+      "ammunition_slug_ths-a04",
+      20,
+      3.5
      ]
     ]
    },
@@ -30507,10 +30528,9 @@
     "code": "BKB",
     "missing_message": "msg_loot_failed_no_booty-key-blue",
     "maps": [
-     "X-2..X-8",
-     "4-X"
+     "#421"
     ],
-    "count": 5,
+    "count": 50,
     "renew_sec": [
      10,
      10
@@ -30518,29 +30538,9 @@
     "ledger": "booty_key_blue_used",
     "reward": [
      [
-      "ammunition_laser_mcb-25",
-      30000,
-      6.0
-     ],
-     [
-      "ammunition_laser_mcb-50",
-      15000,
-      9.0
-     ],
-     [
-      "ammunition_laser_ucb-100",
-      2000,
-      3.6
-     ],
-     [
       "ammunition_rocketlauncher_ubr-100",
       1000,
       3.0
-     ],
-     [
-      "ammunition_rocketlauncher_hstrm-01",
-      1200,
-      3.6
      ],
      [
       "ammunition_specialammo_emp-01",
@@ -30676,6 +30676,51 @@
       "pet_designs_mirage-legend",
       1,
       1.32
+     ],
+     [
+      "ammunition_laser_idb-125",
+      2500,
+      3.5
+     ],
+     [
+      "ammunition_laser_a-bl",
+      2500,
+      3.5
+     ],
+     [
+      "ammunition_laser_rcb-140",
+      2500,
+      3.5
+     ],
+     [
+      "ammunition_rocketlauncher_obr-100",
+      500,
+      3.6
+     ],
+     [
+      "ammunition_slug_aus-a04",
+      20,
+      3.5
+     ],
+     [
+      "ammunition_slug_cos-a04",
+      20,
+      3.5
+     ],
+     [
+      "ammunition_slug_ths-a04",
+      20,
+      3.5
+     ],
+     [
+      "ammunition_slug_els-a04",
+      20,
+      3.5
+     ],
+     [
+      "equipment_weapon_laser_lf-5-al",
+      1,
+      0.1
      ]
     ]
    },
@@ -31381,7 +31426,7 @@
     "count": 5,
     "renew_sec": [
      10,
-     11
+     10
     ],
     "calendar": null,
     "ledger": "booty_key_astral-prime_used",
@@ -32851,25 +32896,15 @@
     "code": "BKL",
     "missing_message": "msg_loot_failed_no_booty-key-lucent",
     "maps": [
-     "5-X"
+     "#506"
     ],
-    "count": 5,
+    "count": 50,
     "renew_sec": [
      10,
      10
     ],
     "ledger": "booty_key_lucent_used",
     "reward": [
-     [
-      "ammunition_laser_mcb-25",
-      30000,
-      3.0
-     ],
-     [
-      "ammunition_laser_mcb-50",
-      15000,
-      3.0
-     ],
      [
       "ammunition_laser_ucb-100",
       5000,
@@ -32878,14 +32913,6 @@
      [
       "ammunition_laser_rsb-75",
       500,
-      3.0
-     ],
-     [
-      "ammunition_rocket_plt-2021",
-      [
-       2000,
-       2500
-      ],
       3.0
      ],
      [
@@ -32960,7 +32987,7 @@
      ],
      [
       "tech_npc-nuke",
-      10,
+      4,
       3.0
      ],
      [
@@ -33092,6 +33119,51 @@
       "pet_designs_spectrum-eostra",
       1,
       0.5
+     ],
+     [
+      "ammunition_laser_idb-125",
+      2500,
+      3.0
+     ],
+     [
+      "ammunition_laser_rcb-140",
+      2500,
+      3.0
+     ],
+     [
+      "ammunition_laser_a-bl",
+      2500,
+      3.0
+     ],
+     [
+      "ammunition_rocketlauncher_obr-100",
+      500,
+      3.0
+     ],
+     [
+      "ammunition_slug_aus-a04",
+      20,
+      3.0
+     ],
+     [
+      "ammunition_slug_cos-a04",
+      20,
+      3.0
+     ],
+     [
+      "ammunition_slug_els-a04",
+      20,
+      3.0
+     ],
+     [
+      "ammunition_slug_ths-a04",
+      20,
+      3.0
+     ],
+     [
+      "equipment_weapon_laser_lf-5-al",
+      1,
+      0.1
      ]
     ],
     "_source": "wiki: contents (no probabilities: designs 0.5% weight, others 3; adaptation)"
@@ -33306,7 +33378,115 @@
     ],
     "_tool": "new_systems"
    },
-   "/open_sec": 0.5
+   "/open_sec": 0.5,
+   "/boxes/PURPLE_ECHO_BOX": {
+    "name": "Epic Echo Chest",
+    "key": "resource_echo-key-purple",
+    "code": "BKEP",
+    "missing_message": "msg_loot_failed_no_echo-key-purple",
+    "maps": [
+     "5-X"
+    ],
+    "count": 0,
+    "renew_sec": null,
+    "calendar": null,
+    "ledger": null,
+    "reward": [
+     [
+      "equipment_core_ax-30",
+      1,
+      100.0
+     ],
+     [
+      "equipment_core_df-30",
+      1,
+      100.0
+     ],
+     [
+      "equipment_core_ax-40",
+      1,
+      50.0
+     ],
+     [
+      "equipment_core_df-40",
+      1,
+      50.0
+     ]
+    ],
+    "_tool": "new_systems"
+   },
+   "/boxes/BLUE_ECHO_BOX": {
+    "name": "Rare Echo Chest",
+    "key": "resource_echo-key-blue",
+    "code": "BKEB",
+    "missing_message": "msg_loot_failed_no_echo-key-blue",
+    "maps": [
+     "5-X"
+    ],
+    "count": 0,
+    "renew_sec": null,
+    "calendar": null,
+    "ledger": null,
+    "reward": [
+     [
+      "equipment_core_ax-20",
+      1,
+      100.0
+     ],
+     [
+      "equipment_core_df-20",
+      1,
+      100.0
+     ],
+     [
+      "equipment_core_ax-30",
+      1,
+      50.0
+     ],
+     [
+      "equipment_core_df-30",
+      1,
+      50.0
+     ]
+    ],
+    "_tool": "new_systems"
+   },
+   "/boxes/GREEN_ECHO_BOX": {
+    "name": "Common Echo Chest",
+    "key": "resource_echo-key-green",
+    "code": "BKEG",
+    "missing_message": "msg_loot_failed_no_echo-key-green",
+    "maps": [
+     "5-X"
+    ],
+    "count": 0,
+    "renew_sec": null,
+    "calendar": null,
+    "ledger": null,
+    "reward": [
+     [
+      "equipment_core_ax-10",
+      1,
+      100.0
+     ],
+     [
+      "equipment_core_df-10",
+      1,
+      100.0
+     ],
+     [
+      "equipment_core_ax-20",
+      1,
+      50.0
+     ],
+     [
+      "equipment_core_df-20",
+      1,
+      50.0
+     ]
+    ],
+    "_tool": "new_systems"
+   }
   },
   "custom_maps.json": {
    "/maps/504": {
@@ -34324,7 +34504,11 @@
     176705,
     194419,
     213909,
-    235353
+    235353,
+    258947,
+    284906,
+    313467,
+    344891
    ]
   },
   "ship_abilities.json": {
@@ -41761,11 +41945,23 @@
    "/research/reactor_damage": {
     "name": {
      "en": "Reactor Damage",
-     "ru": "Урон реактора"
+     "ru": "Урон реактора",
+     "tr": "Reaktör Hasarı",
+     "de": "Reaktorschaden",
+     "es": "Daño del reactor",
+     "fr": "Dégâts du réacteur",
+     "pl": "Obrażenia reaktora",
+     "pt": "Dano do reator"
     },
     "description": {
      "en": "Your reactors' damage.",
-     "ru": "Урон ваших реакторов."
+     "ru": "Урон ваших реакторов.",
+     "tr": "Reaktörlerinin hasarı.",
+     "de": "Der Schaden deiner Reaktoren.",
+     "es": "El daño de tus reactores.",
+     "fr": "Les dégâts de tes réacteurs.",
+     "pl": "Obrażenia twoich reaktorów.",
+     "pt": "O dano dos seus reatores."
     },
     "icon": "reactor_damage_item.png",
     "max": 40,
@@ -41773,360 +41969,360 @@
      {
       "level": 1,
       "pilot_level": 20,
-      "seconds": 160,
+      "seconds": 10,
       "cost": {
-       "resource_ore_xenomit": 10524
+       "resource_ore_xenomit": 21048
       },
       "bonus": 0.25
      },
      {
       "level": 2,
       "pilot_level": 20,
-      "seconds": 202,
+      "seconds": 10,
       "cost": {
-       "resource_ore_xenomit": 13650
+       "resource_ore_xenomit": 27300
       },
       "bonus": 0.25
      },
      {
       "level": 3,
       "pilot_level": 20,
-      "seconds": 256,
+      "seconds": 10,
       "cost": {
-       "resource_ore_xenomit": 17400
+       "resource_ore_xenomit": 34800
       },
       "bonus": 0.25
      },
      {
       "level": 4,
       "pilot_level": 20,
-      "seconds": 338,
+      "seconds": 10,
       "cost": {
-       "resource_ore_xenomit": 21476
+       "resource_ore_xenomit": 42952
       },
       "bonus": 0.25
      },
      {
       "level": 5,
       "pilot_level": 20,
-      "seconds": 433,
+      "seconds": 10,
       "cost": {
-       "resource_ore_xenomit": 34612
+       "resource_ore_xenomit": 69224
       },
       "bonus": 0.5
      },
      {
       "level": 6,
       "pilot_level": 20,
-      "seconds": 585,
+      "seconds": 10,
       "cost": {
-       "resource_ore_xenomit": 48371
+       "resource_ore_xenomit": 96742
       },
       "bonus": 0.5
      },
      {
       "level": 7,
       "pilot_level": 20,
-      "seconds": 683,
+      "seconds": 10,
       "cost": {
-       "resource_ore_xenomit": 55843
+       "resource_ore_xenomit": 111686
       },
       "bonus": 0.5
      },
      {
       "level": 8,
       "pilot_level": 20,
-      "seconds": 824,
+      "seconds": 10,
       "cost": {
-       "resource_ore_xenomit": 64320
+       "resource_ore_xenomit": 128640
       },
       "bonus": 0.5
      },
      {
       "level": 9,
       "pilot_level": 20,
-      "seconds": 988,
+      "seconds": 10,
       "cost": {
-       "resource_ore_xenomit": 72246
+       "resource_ore_xenomit": 144492
       },
       "bonus": 0.5
      },
      {
       "level": 10,
       "pilot_level": 20,
-      "seconds": 1496,
+      "seconds": 10,
       "cost": {
-       "resource_ore_xenomit": 128637
+       "resource_ore_xenomit": 257274
       },
       "bonus": 0.75
      },
      {
       "level": 11,
       "pilot_level": 20,
-      "seconds": 2202,
+      "seconds": 10,
       "cost": {
-       "resource_ore_xenomit": 164683
+       "resource_ore_xenomit": 329366
       },
       "bonus": 0.75
      },
      {
       "level": 12,
       "pilot_level": 20,
-      "seconds": 2894,
+      "seconds": 10,
       "cost": {
-       "resource_ore_xenomit": 186993
+       "resource_ore_xenomit": 373986
       },
       "bonus": 0.75
      },
      {
       "level": 13,
       "pilot_level": 20,
-      "seconds": 3393,
+      "seconds": 10,
       "cost": {
-       "resource_ore_xenomit": 199257
+       "resource_ore_xenomit": 398514
       },
       "bonus": 0.75
      },
      {
       "level": 14,
       "pilot_level": 20,
-      "seconds": 4375,
+      "seconds": 10,
       "cost": {
-       "resource_ore_xenomit": 256823
+       "resource_ore_xenomit": 513646
       },
       "bonus": 1.0
      },
      {
       "level": 15,
       "pilot_level": 20,
-      "seconds": 5684,
+      "seconds": 10,
       "cost": {
-       "resource_ore_xenomit": 334128
+       "resource_ore_xenomit": 668256
       },
       "bonus": 1.0
      },
      {
       "level": 16,
       "pilot_level": 20,
-      "seconds": 6981,
+      "seconds": 10,
       "cost": {
-       "resource_ore_xenomit": 402969
+       "resource_ore_xenomit": 805938
       },
       "bonus": 1.0
      },
      {
       "level": 17,
       "pilot_level": 20,
-      "seconds": 7292,
+      "seconds": 10,
       "cost": {
-       "resource_ore_xenomit": 463295
+       "resource_ore_xenomit": 926590
       },
       "bonus": 1.0
      },
      {
       "level": 18,
       "pilot_level": 20,
-      "seconds": 9802,
+      "seconds": 10,
       "cost": {
-       "resource_ore_xenomit": 520356
+       "resource_ore_xenomit": 1040712
       },
       "bonus": 1.0
      },
      {
       "level": 19,
       "pilot_level": 21,
-      "seconds": 10699,
+      "seconds": 10,
       "cost": {
-       "resource_ore_xenomit": 620361
+       "resource_ore_xenomit": 1240722
       },
       "bonus": 1.0
      },
      {
       "level": 20,
       "pilot_level": 21,
-      "seconds": 13498,
+      "seconds": 10,
       "cost": {
-       "resource_ore_xenomit": 840383
+       "resource_ore_xenomit": 1680766
       },
       "bonus": 1.25
      },
      {
       "level": 21,
       "pilot_level": 21,
-      "seconds": 15169,
+      "seconds": 10,
       "cost": {
-       "resource_ore_xenomit": 920467
+       "resource_ore_xenomit": 1840934
       },
       "bonus": 1.25
      },
      {
       "level": 22,
       "pilot_level": 21,
-      "seconds": 16732,
+      "seconds": 10,
       "cost": {
-       "resource_ore_xenomit": 1050432
+       "resource_ore_xenomit": 2100864
       },
       "bonus": 1.25
      },
      {
       "level": 23,
       "pilot_level": 21,
-      "seconds": 17961,
+      "seconds": 10,
       "cost": {
-       "resource_ore_xenomit": 1180367
+       "resource_ore_xenomit": 2360734
       },
       "bonus": 1.25
      },
      {
       "level": 24,
       "pilot_level": 21,
-      "seconds": 20247,
+      "seconds": 10,
       "cost": {
-       "resource_ore_xenomit": 1247381
+       "resource_ore_xenomit": 2494762
       },
       "bonus": 1.25
      },
      {
       "level": 25,
       "pilot_level": 21,
-      "seconds": 21331,
+      "seconds": 10,
       "cost": {
-       "resource_ore_xenomit": 1430352
+       "resource_ore_xenomit": 2860704
       },
       "bonus": 1.5
      },
      {
       "level": 26,
       "pilot_level": 21,
-      "seconds": 23608,
+      "seconds": 10,
       "cost": {
-       "resource_ore_xenomit": 1655272
+       "resource_ore_xenomit": 3310544
       },
       "bonus": 1.5
      },
      {
       "level": 27,
       "pilot_level": 21,
-      "seconds": 25124,
+      "seconds": 10,
       "cost": {
-       "resource_ore_xenomit": 1958362
+       "resource_ore_xenomit": 3916724
       },
       "bonus": 1.5
      },
      {
       "level": 28,
       "pilot_level": 21,
-      "seconds": 27872,
+      "seconds": 10,
       "cost": {
-       "resource_ore_xenomit": 2136527
+       "resource_ore_xenomit": 4273054
       },
       "bonus": 1.5
      },
      {
       "level": 29,
       "pilot_level": 22,
-      "seconds": 30191,
+      "seconds": 10,
       "cost": {
-       "resource_ore_xenomit": 2345362
+       "resource_ore_xenomit": 4690724
       },
       "bonus": 1.5
      },
      {
       "level": 30,
       "pilot_level": 22,
-      "seconds": 31776,
+      "seconds": 10,
       "cost": {
-       "resource_ore_xenomit": 2560113
+       "resource_ore_xenomit": 5120226
       },
       "bonus": 1.5
      },
      {
       "level": 31,
       "pilot_level": 22,
-      "seconds": 34165,
+      "seconds": 10,
       "cost": {
-       "resource_ore_xenomit": 2836372
+       "resource_ore_xenomit": 5672744
       },
       "bonus": 1.75
      },
      {
       "level": 32,
       "pilot_level": 22,
-      "seconds": 35725,
+      "seconds": 10,
       "cost": {
-       "resource_ore_xenomit": 3436262
+       "resource_ore_xenomit": 6872524
       },
       "bonus": 1.75
      },
      {
       "level": 33,
       "pilot_level": 22,
-      "seconds": 38460,
+      "seconds": 10,
       "cost": {
-       "resource_ore_xenomit": 5623723
+       "resource_ore_xenomit": 11247446
       },
       "bonus": 2.0
      },
      {
       "level": 34,
       "pilot_level": 22,
-      "seconds": 40320,
+      "seconds": 10,
       "cost": {
-       "resource_ore_xenomit": 6427482
+       "resource_ore_xenomit": 12854964
       },
       "bonus": 2.0
      },
      {
       "level": 35,
       "pilot_level": 22,
-      "seconds": 42960,
+      "seconds": 10,
       "cost": {
-       "resource_ore_xenomit": 8252722
+       "resource_ore_xenomit": 16505444
       },
       "bonus": 2.0
      },
      {
       "level": 36,
       "pilot_level": 22,
-      "seconds": 46080,
+      "seconds": 10,
       "cost": {
-       "resource_ore_xenomit": 9835364
+       "resource_ore_xenomit": 19670728
       },
       "bonus": 2.0
      },
      {
       "level": 37,
       "pilot_level": 23,
-      "seconds": 50400,
+      "seconds": 10,
       "cost": {
-       "resource_ore_xenomit": 11555326
+       "resource_ore_xenomit": 23110652
       },
       "bonus": 2.0
      },
      {
       "level": 38,
       "pilot_level": 23,
-      "seconds": 52740,
+      "seconds": 10,
       "cost": {
-       "resource_ore_xenomit": 13582719
+       "resource_ore_xenomit": 27165438
       },
       "bonus": 2.0
      },
      {
       "level": 39,
       "pilot_level": 24,
-      "seconds": 57360,
+      "seconds": 10,
       "cost": {
-       "resource_ore_xenomit": 15833673
+       "resource_ore_xenomit": 31667346
       },
       "bonus": 2.0
      },
      {
       "level": 40,
       "pilot_level": 24,
-      "seconds": 60120,
+      "seconds": 10,
       "cost": {
-       "resource_ore_xenomit": 21688356
+       "resource_ore_xenomit": 43376712
       },
       "bonus": 2.0
      }
@@ -42377,11 +42573,23 @@
    "/research/reactor_hitpoints": {
     "name": {
      "en": "Reactor Hitpoints",
-     "ru": "Прочность реактора"
+     "ru": "Прочность реактора",
+     "tr": "Reaktör Can Puanı",
+     "de": "Reaktor-Hitpoints",
+     "es": "Vida del reactor",
+     "fr": "Points de vie du réacteur",
+     "pl": "Punkty życia reaktora",
+     "pt": "Pontos de vida do reator"
     },
     "description": {
      "en": "Your reactors' hitpoints.",
-     "ru": "Прочность ваших реакторов."
+     "ru": "Прочность ваших реакторов.",
+     "tr": "Reaktörlerinin can puanı.",
+     "de": "Die Hitpoints deiner Reaktoren.",
+     "es": "Los puntos de vida de tus reactores.",
+     "fr": "Les points de vie de tes réacteurs.",
+     "pl": "Punkty życia twoich reaktorów.",
+     "pt": "Os pontos de vida dos seus reatores."
     },
     "icon": "reactor_hitpoints_item.png",
     "max": 40,
@@ -42389,360 +42597,360 @@
      {
       "level": 1,
       "pilot_level": 20,
-      "seconds": 160,
+      "seconds": 10,
       "cost": {
-       "resource_ore_xenomit": 10524
+       "resource_ore_xenomit": 21048
       },
       "bonus": 0.25
      },
      {
       "level": 2,
       "pilot_level": 20,
-      "seconds": 202,
+      "seconds": 10,
       "cost": {
-       "resource_ore_xenomit": 13650
+       "resource_ore_xenomit": 27300
       },
       "bonus": 0.25
      },
      {
       "level": 3,
       "pilot_level": 20,
-      "seconds": 256,
+      "seconds": 10,
       "cost": {
-       "resource_ore_xenomit": 17400
+       "resource_ore_xenomit": 34800
       },
       "bonus": 0.25
      },
      {
       "level": 4,
       "pilot_level": 20,
-      "seconds": 338,
+      "seconds": 10,
       "cost": {
-       "resource_ore_xenomit": 21476
+       "resource_ore_xenomit": 42952
       },
       "bonus": 0.25
      },
      {
       "level": 5,
       "pilot_level": 20,
-      "seconds": 433,
+      "seconds": 10,
       "cost": {
-       "resource_ore_xenomit": 34612
+       "resource_ore_xenomit": 69224
       },
       "bonus": 0.5
      },
      {
       "level": 6,
       "pilot_level": 20,
-      "seconds": 585,
+      "seconds": 10,
       "cost": {
-       "resource_ore_xenomit": 48371
+       "resource_ore_xenomit": 96742
       },
       "bonus": 0.5
      },
      {
       "level": 7,
       "pilot_level": 20,
-      "seconds": 683,
+      "seconds": 10,
       "cost": {
-       "resource_ore_xenomit": 55843
+       "resource_ore_xenomit": 111686
       },
       "bonus": 0.5
      },
      {
       "level": 8,
       "pilot_level": 20,
-      "seconds": 824,
+      "seconds": 10,
       "cost": {
-       "resource_ore_xenomit": 64320
+       "resource_ore_xenomit": 128640
       },
       "bonus": 0.5
      },
      {
       "level": 9,
       "pilot_level": 20,
-      "seconds": 988,
+      "seconds": 10,
       "cost": {
-       "resource_ore_xenomit": 72246
+       "resource_ore_xenomit": 144492
       },
       "bonus": 0.5
      },
      {
       "level": 10,
       "pilot_level": 20,
-      "seconds": 1496,
+      "seconds": 10,
       "cost": {
-       "resource_ore_xenomit": 128637
+       "resource_ore_xenomit": 257274
       },
       "bonus": 0.75
      },
      {
       "level": 11,
       "pilot_level": 20,
-      "seconds": 2202,
+      "seconds": 10,
       "cost": {
-       "resource_ore_xenomit": 164683
+       "resource_ore_xenomit": 329366
       },
       "bonus": 0.75
      },
      {
       "level": 12,
       "pilot_level": 20,
-      "seconds": 2894,
+      "seconds": 10,
       "cost": {
-       "resource_ore_xenomit": 186993
+       "resource_ore_xenomit": 373986
       },
       "bonus": 0.75
      },
      {
       "level": 13,
       "pilot_level": 20,
-      "seconds": 3393,
+      "seconds": 10,
       "cost": {
-       "resource_ore_xenomit": 199257
+       "resource_ore_xenomit": 398514
       },
       "bonus": 0.75
      },
      {
       "level": 14,
       "pilot_level": 20,
-      "seconds": 4375,
+      "seconds": 10,
       "cost": {
-       "resource_ore_xenomit": 256823
+       "resource_ore_xenomit": 513646
       },
       "bonus": 1.0
      },
      {
       "level": 15,
       "pilot_level": 20,
-      "seconds": 5684,
+      "seconds": 10,
       "cost": {
-       "resource_ore_xenomit": 334128
+       "resource_ore_xenomit": 668256
       },
       "bonus": 1.0
      },
      {
       "level": 16,
       "pilot_level": 20,
-      "seconds": 6981,
+      "seconds": 10,
       "cost": {
-       "resource_ore_xenomit": 402969
+       "resource_ore_xenomit": 805938
       },
       "bonus": 1.0
      },
      {
       "level": 17,
       "pilot_level": 20,
-      "seconds": 7292,
+      "seconds": 10,
       "cost": {
-       "resource_ore_xenomit": 463295
+       "resource_ore_xenomit": 926590
       },
       "bonus": 1.0
      },
      {
       "level": 18,
       "pilot_level": 20,
-      "seconds": 9802,
+      "seconds": 10,
       "cost": {
-       "resource_ore_xenomit": 520356
+       "resource_ore_xenomit": 1040712
       },
       "bonus": 1.0
      },
      {
       "level": 19,
       "pilot_level": 21,
-      "seconds": 10699,
+      "seconds": 10,
       "cost": {
-       "resource_ore_xenomit": 620361
+       "resource_ore_xenomit": 1240722
       },
       "bonus": 1.0
      },
      {
       "level": 20,
       "pilot_level": 21,
-      "seconds": 13498,
+      "seconds": 10,
       "cost": {
-       "resource_ore_xenomit": 840383
+       "resource_ore_xenomit": 1680766
       },
       "bonus": 1.25
      },
      {
       "level": 21,
       "pilot_level": 21,
-      "seconds": 15169,
+      "seconds": 10,
       "cost": {
-       "resource_ore_xenomit": 920467
+       "resource_ore_xenomit": 1840934
       },
       "bonus": 1.25
      },
      {
       "level": 22,
       "pilot_level": 21,
-      "seconds": 16732,
+      "seconds": 10,
       "cost": {
-       "resource_ore_xenomit": 1050432
+       "resource_ore_xenomit": 2100864
       },
       "bonus": 1.25
      },
      {
       "level": 23,
       "pilot_level": 21,
-      "seconds": 17961,
+      "seconds": 10,
       "cost": {
-       "resource_ore_xenomit": 1180367
+       "resource_ore_xenomit": 2360734
       },
       "bonus": 1.25
      },
      {
       "level": 24,
       "pilot_level": 21,
-      "seconds": 20247,
+      "seconds": 10,
       "cost": {
-       "resource_ore_xenomit": 1247381
+       "resource_ore_xenomit": 2494762
       },
       "bonus": 1.25
      },
      {
       "level": 25,
       "pilot_level": 21,
-      "seconds": 21331,
+      "seconds": 10,
       "cost": {
-       "resource_ore_xenomit": 1430352
+       "resource_ore_xenomit": 2860704
       },
       "bonus": 1.5
      },
      {
       "level": 26,
       "pilot_level": 21,
-      "seconds": 23608,
+      "seconds": 10,
       "cost": {
-       "resource_ore_xenomit": 1655272
+       "resource_ore_xenomit": 3310544
       },
       "bonus": 1.5
      },
      {
       "level": 27,
       "pilot_level": 21,
-      "seconds": 25124,
+      "seconds": 10,
       "cost": {
-       "resource_ore_xenomit": 1958362
+       "resource_ore_xenomit": 3916724
       },
       "bonus": 1.5
      },
      {
       "level": 28,
       "pilot_level": 21,
-      "seconds": 27872,
+      "seconds": 10,
       "cost": {
-       "resource_ore_xenomit": 2136527
+       "resource_ore_xenomit": 4273054
       },
       "bonus": 1.5
      },
      {
       "level": 29,
       "pilot_level": 22,
-      "seconds": 30191,
+      "seconds": 10,
       "cost": {
-       "resource_ore_xenomit": 2345362
+       "resource_ore_xenomit": 4690724
       },
       "bonus": 1.5
      },
      {
       "level": 30,
       "pilot_level": 22,
-      "seconds": 31776,
+      "seconds": 10,
       "cost": {
-       "resource_ore_xenomit": 2560113
+       "resource_ore_xenomit": 5120226
       },
       "bonus": 1.5
      },
      {
       "level": 31,
       "pilot_level": 22,
-      "seconds": 34165,
+      "seconds": 10,
       "cost": {
-       "resource_ore_xenomit": 2836372
+       "resource_ore_xenomit": 5672744
       },
       "bonus": 1.75
      },
      {
       "level": 32,
       "pilot_level": 22,
-      "seconds": 35725,
+      "seconds": 10,
       "cost": {
-       "resource_ore_xenomit": 3436262
+       "resource_ore_xenomit": 6872524
       },
       "bonus": 1.75
      },
      {
       "level": 33,
       "pilot_level": 22,
-      "seconds": 38460,
+      "seconds": 10,
       "cost": {
-       "resource_ore_xenomit": 5623723
+       "resource_ore_xenomit": 11247446
       },
       "bonus": 2.0
      },
      {
       "level": 34,
       "pilot_level": 22,
-      "seconds": 40320,
+      "seconds": 10,
       "cost": {
-       "resource_ore_xenomit": 6427482
+       "resource_ore_xenomit": 12854964
       },
       "bonus": 2.0
      },
      {
       "level": 35,
       "pilot_level": 22,
-      "seconds": 42960,
+      "seconds": 10,
       "cost": {
-       "resource_ore_xenomit": 8252722
+       "resource_ore_xenomit": 16505444
       },
       "bonus": 2.0
      },
      {
       "level": 36,
       "pilot_level": 22,
-      "seconds": 46080,
+      "seconds": 10,
       "cost": {
-       "resource_ore_xenomit": 9835364
+       "resource_ore_xenomit": 19670728
       },
       "bonus": 2.0
      },
      {
       "level": 37,
       "pilot_level": 23,
-      "seconds": 50400,
+      "seconds": 10,
       "cost": {
-       "resource_ore_xenomit": 11555326
+       "resource_ore_xenomit": 23110652
       },
       "bonus": 2.0
      },
      {
       "level": 38,
       "pilot_level": 23,
-      "seconds": 52740,
+      "seconds": 10,
       "cost": {
-       "resource_ore_xenomit": 13582719
+       "resource_ore_xenomit": 27165438
       },
       "bonus": 2.0
      },
      {
       "level": 39,
       "pilot_level": 24,
-      "seconds": 57360,
+      "seconds": 10,
       "cost": {
-       "resource_ore_xenomit": 15833673
+       "resource_ore_xenomit": 31667346
       },
       "bonus": 2.0
      },
      {
       "level": 40,
       "pilot_level": 24,
-      "seconds": 60120,
+      "seconds": 10,
       "cost": {
-       "resource_ore_xenomit": 21688356
+       "resource_ore_xenomit": 43376712
       },
       "bonus": 2.0
      }
@@ -42751,11 +42959,23 @@
    "/research/reactor_shields": {
     "name": {
      "en": "Reactor Shields",
-     "ru": "Щиты реактора"
+     "ru": "Щиты реактора",
+     "tr": "Reaktör Kalkanları",
+     "de": "Reaktorschilde",
+     "es": "Escudos del reactor",
+     "fr": "Boucliers du réacteur",
+     "pl": "Tarcze reaktora",
+     "pt": "Escudos do reator"
     },
     "description": {
      "en": "Your reactors' shields.",
-     "ru": "Щиты ваших реакторов."
+     "ru": "Щиты ваших реакторов.",
+     "tr": "Reaktörlerinin kalkanları.",
+     "de": "Die Schilde deiner Reaktoren.",
+     "es": "Los escudos de tus reactores.",
+     "fr": "Les boucliers de tes réacteurs.",
+     "pl": "Tarcze twoich reaktorów.",
+     "pt": "Os escudos dos seus reatores."
     },
     "icon": "reactor_shields_item.png",
     "max": 40,
@@ -42763,360 +42983,360 @@
      {
       "level": 1,
       "pilot_level": 20,
-      "seconds": 160,
+      "seconds": 10,
       "cost": {
-       "resource_ore_xenomit": 10524
+       "resource_ore_xenomit": 21048
       },
       "bonus": 0.25
      },
      {
       "level": 2,
       "pilot_level": 20,
-      "seconds": 202,
+      "seconds": 10,
       "cost": {
-       "resource_ore_xenomit": 13650
+       "resource_ore_xenomit": 27300
       },
       "bonus": 0.25
      },
      {
       "level": 3,
       "pilot_level": 20,
-      "seconds": 256,
+      "seconds": 10,
       "cost": {
-       "resource_ore_xenomit": 17400
+       "resource_ore_xenomit": 34800
       },
       "bonus": 0.25
      },
      {
       "level": 4,
       "pilot_level": 20,
-      "seconds": 338,
+      "seconds": 10,
       "cost": {
-       "resource_ore_xenomit": 21476
+       "resource_ore_xenomit": 42952
       },
       "bonus": 0.25
      },
      {
       "level": 5,
       "pilot_level": 20,
-      "seconds": 433,
+      "seconds": 10,
       "cost": {
-       "resource_ore_xenomit": 34612
+       "resource_ore_xenomit": 69224
       },
       "bonus": 0.5
      },
      {
       "level": 6,
       "pilot_level": 20,
-      "seconds": 585,
+      "seconds": 10,
       "cost": {
-       "resource_ore_xenomit": 48371
+       "resource_ore_xenomit": 96742
       },
       "bonus": 0.5
      },
      {
       "level": 7,
       "pilot_level": 20,
-      "seconds": 683,
+      "seconds": 10,
       "cost": {
-       "resource_ore_xenomit": 55843
+       "resource_ore_xenomit": 111686
       },
       "bonus": 0.5
      },
      {
       "level": 8,
       "pilot_level": 20,
-      "seconds": 824,
+      "seconds": 10,
       "cost": {
-       "resource_ore_xenomit": 64320
+       "resource_ore_xenomit": 128640
       },
       "bonus": 0.5
      },
      {
       "level": 9,
       "pilot_level": 20,
-      "seconds": 988,
+      "seconds": 10,
       "cost": {
-       "resource_ore_xenomit": 72246
+       "resource_ore_xenomit": 144492
       },
       "bonus": 0.5
      },
      {
       "level": 10,
       "pilot_level": 20,
-      "seconds": 1496,
+      "seconds": 10,
       "cost": {
-       "resource_ore_xenomit": 128637
+       "resource_ore_xenomit": 257274
       },
       "bonus": 0.75
      },
      {
       "level": 11,
       "pilot_level": 20,
-      "seconds": 2202,
+      "seconds": 10,
       "cost": {
-       "resource_ore_xenomit": 164683
+       "resource_ore_xenomit": 329366
       },
       "bonus": 0.75
      },
      {
       "level": 12,
       "pilot_level": 20,
-      "seconds": 2894,
+      "seconds": 10,
       "cost": {
-       "resource_ore_xenomit": 186993
+       "resource_ore_xenomit": 373986
       },
       "bonus": 0.75
      },
      {
       "level": 13,
       "pilot_level": 20,
-      "seconds": 3393,
+      "seconds": 10,
       "cost": {
-       "resource_ore_xenomit": 199257
+       "resource_ore_xenomit": 398514
       },
       "bonus": 0.75
      },
      {
       "level": 14,
       "pilot_level": 20,
-      "seconds": 4375,
+      "seconds": 10,
       "cost": {
-       "resource_ore_xenomit": 256823
+       "resource_ore_xenomit": 513646
       },
       "bonus": 1.0
      },
      {
       "level": 15,
       "pilot_level": 20,
-      "seconds": 5684,
+      "seconds": 10,
       "cost": {
-       "resource_ore_xenomit": 334128
+       "resource_ore_xenomit": 668256
       },
       "bonus": 1.0
      },
      {
       "level": 16,
       "pilot_level": 20,
-      "seconds": 6981,
+      "seconds": 10,
       "cost": {
-       "resource_ore_xenomit": 402969
+       "resource_ore_xenomit": 805938
       },
       "bonus": 1.0
      },
      {
       "level": 17,
       "pilot_level": 20,
-      "seconds": 7292,
+      "seconds": 10,
       "cost": {
-       "resource_ore_xenomit": 463295
+       "resource_ore_xenomit": 926590
       },
       "bonus": 1.0
      },
      {
       "level": 18,
       "pilot_level": 20,
-      "seconds": 9802,
+      "seconds": 10,
       "cost": {
-       "resource_ore_xenomit": 520356
+       "resource_ore_xenomit": 1040712
       },
       "bonus": 1.0
      },
      {
       "level": 19,
       "pilot_level": 21,
-      "seconds": 10699,
+      "seconds": 10,
       "cost": {
-       "resource_ore_xenomit": 620361
+       "resource_ore_xenomit": 1240722
       },
       "bonus": 1.0
      },
      {
       "level": 20,
       "pilot_level": 21,
-      "seconds": 13498,
+      "seconds": 10,
       "cost": {
-       "resource_ore_xenomit": 840383
+       "resource_ore_xenomit": 1680766
       },
       "bonus": 1.25
      },
      {
       "level": 21,
       "pilot_level": 21,
-      "seconds": 15169,
+      "seconds": 10,
       "cost": {
-       "resource_ore_xenomit": 920467
+       "resource_ore_xenomit": 1840934
       },
       "bonus": 1.25
      },
      {
       "level": 22,
       "pilot_level": 21,
-      "seconds": 16732,
+      "seconds": 10,
       "cost": {
-       "resource_ore_xenomit": 1050432
+       "resource_ore_xenomit": 2100864
       },
       "bonus": 1.25
      },
      {
       "level": 23,
       "pilot_level": 21,
-      "seconds": 17961,
+      "seconds": 10,
       "cost": {
-       "resource_ore_xenomit": 1180367
+       "resource_ore_xenomit": 2360734
       },
       "bonus": 1.25
      },
      {
       "level": 24,
       "pilot_level": 21,
-      "seconds": 20247,
+      "seconds": 10,
       "cost": {
-       "resource_ore_xenomit": 1247381
+       "resource_ore_xenomit": 2494762
       },
       "bonus": 1.25
      },
      {
       "level": 25,
       "pilot_level": 21,
-      "seconds": 21331,
+      "seconds": 10,
       "cost": {
-       "resource_ore_xenomit": 1430352
+       "resource_ore_xenomit": 2860704
       },
       "bonus": 1.5
      },
      {
       "level": 26,
       "pilot_level": 21,
-      "seconds": 23608,
+      "seconds": 10,
       "cost": {
-       "resource_ore_xenomit": 1655272
+       "resource_ore_xenomit": 3310544
       },
       "bonus": 1.5
      },
      {
       "level": 27,
       "pilot_level": 21,
-      "seconds": 25124,
+      "seconds": 10,
       "cost": {
-       "resource_ore_xenomit": 1958362
+       "resource_ore_xenomit": 3916724
       },
       "bonus": 1.5
      },
      {
       "level": 28,
       "pilot_level": 21,
-      "seconds": 27872,
+      "seconds": 10,
       "cost": {
-       "resource_ore_xenomit": 2136527
+       "resource_ore_xenomit": 4273054
       },
       "bonus": 1.5
      },
      {
       "level": 29,
       "pilot_level": 22,
-      "seconds": 30191,
+      "seconds": 10,
       "cost": {
-       "resource_ore_xenomit": 2345362
+       "resource_ore_xenomit": 4690724
       },
       "bonus": 1.5
      },
      {
       "level": 30,
       "pilot_level": 22,
-      "seconds": 31776,
+      "seconds": 10,
       "cost": {
-       "resource_ore_xenomit": 2560113
+       "resource_ore_xenomit": 5120226
       },
       "bonus": 1.5
      },
      {
       "level": 31,
       "pilot_level": 22,
-      "seconds": 34165,
+      "seconds": 10,
       "cost": {
-       "resource_ore_xenomit": 2836372
+       "resource_ore_xenomit": 5672744
       },
       "bonus": 1.75
      },
      {
       "level": 32,
       "pilot_level": 22,
-      "seconds": 35725,
+      "seconds": 10,
       "cost": {
-       "resource_ore_xenomit": 3436262
+       "resource_ore_xenomit": 6872524
       },
       "bonus": 1.75
      },
      {
       "level": 33,
       "pilot_level": 22,
-      "seconds": 38460,
+      "seconds": 10,
       "cost": {
-       "resource_ore_xenomit": 5623723
+       "resource_ore_xenomit": 11247446
       },
       "bonus": 2.0
      },
      {
       "level": 34,
       "pilot_level": 22,
-      "seconds": 40320,
+      "seconds": 10,
       "cost": {
-       "resource_ore_xenomit": 6427482
+       "resource_ore_xenomit": 12854964
       },
       "bonus": 2.0
      },
      {
       "level": 35,
       "pilot_level": 22,
-      "seconds": 42960,
+      "seconds": 10,
       "cost": {
-       "resource_ore_xenomit": 8252722
+       "resource_ore_xenomit": 16505444
       },
       "bonus": 2.0
      },
      {
       "level": 36,
       "pilot_level": 22,
-      "seconds": 46080,
+      "seconds": 10,
       "cost": {
-       "resource_ore_xenomit": 9835364
+       "resource_ore_xenomit": 19670728
       },
       "bonus": 2.0
      },
      {
       "level": 37,
       "pilot_level": 23,
-      "seconds": 50400,
+      "seconds": 10,
       "cost": {
-       "resource_ore_xenomit": 11555326
+       "resource_ore_xenomit": 23110652
       },
       "bonus": 2.0
      },
      {
       "level": 38,
       "pilot_level": 23,
-      "seconds": 52740,
+      "seconds": 10,
       "cost": {
-       "resource_ore_xenomit": 13582719
+       "resource_ore_xenomit": 27165438
       },
       "bonus": 2.0
      },
      {
       "level": 39,
       "pilot_level": 24,
-      "seconds": 57360,
+      "seconds": 10,
       "cost": {
-       "resource_ore_xenomit": 15833673
+       "resource_ore_xenomit": 31667346
       },
       "bonus": 2.0
      },
      {
       "level": 40,
       "pilot_level": 24,
-      "seconds": 60120,
+      "seconds": 10,
       "cost": {
-       "resource_ore_xenomit": 21688356
+       "resource_ore_xenomit": 43376712
       },
       "bonus": 2.0
      }
@@ -43125,11 +43345,23 @@
    "/research/ship_reactor_shields": {
     "name": {
      "en": "Ship Reactor Shields",
-     "ru": "Щиты реактора корабля"
+     "ru": "Щиты реактора корабля",
+     "tr": "Gemi Reaktör Kalkanları",
+     "de": "Schiffs-Reaktorschilde",
+     "es": "Escudos de nave contra reactores",
+     "fr": "Boucliers de vaisseau anti-réacteur",
+     "pl": "Tarcze statku przed reaktorami",
+     "pt": "Escudos da nave contra reatores"
     },
     "description": {
      "en": "Less damage to your ship from reactors.",
-     "ru": "Меньше урона вашему кораблю от реакторов."
+     "ru": "Меньше урона вашему кораблю от реакторов.",
+     "tr": "Reaktörlerden gemine daha az hasar.",
+     "de": "Weniger Schaden an deinem Schiff durch Reaktoren.",
+     "es": "Menos daño a tu nave por los reactores.",
+     "fr": "Moins de dégâts à ton vaisseau par les réacteurs.",
+     "pl": "Mniej obrażeń twojego statku od reaktorów.",
+     "pt": "Menos dano à sua nave pelos reatores."
     },
     "icon": "reactor_LESSdamage_item.png",
     "max": 40,
@@ -43137,360 +43369,360 @@
      {
       "level": 1,
       "pilot_level": 20,
-      "seconds": 360,
+      "seconds": 10,
       "cost": {
-       "resource_ore_seprom": 9238
+       "resource_ore_seprom": 18476
       },
       "bonus": 0.25
      },
      {
       "level": 2,
       "pilot_level": 20,
-      "seconds": 480,
+      "seconds": 10,
       "cost": {
-       "resource_ore_seprom": 11982
+       "resource_ore_seprom": 23964
       },
       "bonus": 0.25
      },
      {
       "level": 3,
       "pilot_level": 20,
-      "seconds": 660,
+      "seconds": 10,
       "cost": {
-       "resource_ore_seprom": 15274
+       "resource_ore_seprom": 30548
       },
       "bonus": 0.25
      },
      {
       "level": 4,
       "pilot_level": 20,
-      "seconds": 1020,
+      "seconds": 10,
       "cost": {
-       "resource_ore_seprom": 18852
+       "resource_ore_seprom": 37704
       },
       "bonus": 0.25
      },
      {
       "level": 5,
       "pilot_level": 20,
-      "seconds": 1560,
+      "seconds": 10,
       "cost": {
-       "resource_ore_seprom": 30383
+       "resource_ore_seprom": 60766
       },
       "bonus": 0.5
      },
      {
       "level": 6,
       "pilot_level": 20,
-      "seconds": 2100,
+      "seconds": 10,
       "cost": {
-       "resource_ore_seprom": 42461
+       "resource_ore_seprom": 84922
       },
       "bonus": 0.5
      },
      {
       "level": 7,
       "pilot_level": 20,
-      "seconds": 2700,
+      "seconds": 10,
       "cost": {
-       "resource_ore_seprom": 49020
+       "resource_ore_seprom": 98040
       },
       "bonus": 0.5
      },
      {
       "level": 8,
       "pilot_level": 20,
-      "seconds": 3300,
+      "seconds": 10,
       "cost": {
-       "resource_ore_seprom": 56462
+       "resource_ore_seprom": 112924
       },
       "bonus": 0.5
      },
      {
       "level": 9,
       "pilot_level": 20,
-      "seconds": 4020,
+      "seconds": 10,
       "cost": {
-       "resource_ore_seprom": 63419
+       "resource_ore_seprom": 126838
       },
       "bonus": 0.5
      },
      {
       "level": 10,
       "pilot_level": 20,
-      "seconds": 4620,
+      "seconds": 10,
       "cost": {
-       "resource_ore_seprom": 112920
+       "resource_ore_seprom": 225840
       },
       "bonus": 0.75
      },
      {
       "level": 11,
       "pilot_level": 20,
-      "seconds": 5940,
+      "seconds": 10,
       "cost": {
-       "resource_ore_seprom": 144562
+       "resource_ore_seprom": 289124
       },
       "bonus": 0.75
      },
      {
       "level": 12,
       "pilot_level": 20,
-      "seconds": 6960,
+      "seconds": 10,
       "cost": {
-       "resource_ore_seprom": 164147
+       "resource_ore_seprom": 328294
       },
       "bonus": 0.75
      },
      {
       "level": 13,
       "pilot_level": 20,
-      "seconds": 7800,
+      "seconds": 10,
       "cost": {
-       "resource_ore_seprom": 174912
+       "resource_ore_seprom": 349824
       },
       "bonus": 0.75
      },
      {
       "level": 14,
       "pilot_level": 20,
-      "seconds": 9540,
+      "seconds": 10,
       "cost": {
-       "resource_ore_seprom": 225445
+       "resource_ore_seprom": 450890
       },
       "bonus": 1.0
      },
      {
       "level": 15,
       "pilot_level": 20,
-      "seconds": 11640,
+      "seconds": 10,
       "cost": {
-       "resource_ore_seprom": 293305
+       "resource_ore_seprom": 586610
       },
       "bonus": 1.0
      },
      {
       "level": 16,
       "pilot_level": 20,
-      "seconds": 12720,
+      "seconds": 10,
       "cost": {
-       "resource_ore_seprom": 353735
+       "resource_ore_seprom": 707470
       },
       "bonus": 1.0
      },
      {
       "level": 17,
       "pilot_level": 20,
-      "seconds": 14820,
+      "seconds": 10,
       "cost": {
-       "resource_ore_seprom": 406691
+       "resource_ore_seprom": 813382
       },
       "bonus": 1.0
      },
      {
       "level": 18,
       "pilot_level": 20,
-      "seconds": 16800,
+      "seconds": 10,
       "cost": {
-       "resource_ore_seprom": 456780
+       "resource_ore_seprom": 913560
       },
       "bonus": 1.0
      },
      {
       "level": 19,
       "pilot_level": 21,
-      "seconds": 19920,
+      "seconds": 10,
       "cost": {
-       "resource_ore_seprom": 544566
+       "resource_ore_seprom": 1089132
       },
       "bonus": 1.0
      },
      {
       "level": 20,
       "pilot_level": 21,
-      "seconds": 22740,
+      "seconds": 10,
       "cost": {
-       "resource_ore_seprom": 737707
+       "resource_ore_seprom": 1475414
       },
       "bonus": 1.25
      },
      {
       "level": 21,
       "pilot_level": 21,
-      "seconds": 25380,
+      "seconds": 10,
       "cost": {
-       "resource_ore_seprom": 808006
+       "resource_ore_seprom": 1616012
       },
       "bonus": 1.25
      },
      {
       "level": 22,
       "pilot_level": 21,
-      "seconds": 28260,
+      "seconds": 10,
       "cost": {
-       "resource_ore_seprom": 922092
+       "resource_ore_seprom": 1844184
       },
       "bonus": 1.25
      },
      {
       "level": 23,
       "pilot_level": 21,
-      "seconds": 30960,
+      "seconds": 10,
       "cost": {
-       "resource_ore_seprom": 1036152
+       "resource_ore_seprom": 2072304
       },
       "bonus": 1.25
      },
      {
       "level": 24,
       "pilot_level": 21,
-      "seconds": 34260,
+      "seconds": 10,
       "cost": {
-       "resource_ore_seprom": 1094978
+       "resource_ore_seprom": 2189956
       },
       "bonus": 1.25
      },
      {
       "level": 25,
       "pilot_level": 21,
-      "seconds": 42120,
+      "seconds": 10,
       "cost": {
-       "resource_ore_seprom": 1255594
+       "resource_ore_seprom": 2511188
       },
       "bonus": 1.5
      },
      {
       "level": 26,
       "pilot_level": 21,
-      "seconds": 45480,
+      "seconds": 10,
       "cost": {
-       "resource_ore_seprom": 1453034
+       "resource_ore_seprom": 2906068
       },
       "bonus": 1.5
      },
      {
       "level": 27,
       "pilot_level": 21,
-      "seconds": 50520,
+      "seconds": 10,
       "cost": {
-       "resource_ore_seprom": 1719093
+       "resource_ore_seprom": 3438186
       },
       "bonus": 1.5
      },
      {
       "level": 28,
       "pilot_level": 21,
-      "seconds": 60600,
+      "seconds": 10,
       "cost": {
-       "resource_ore_seprom": 1875490
+       "resource_ore_seprom": 3750980
       },
       "bonus": 1.75
      },
      {
       "level": 29,
       "pilot_level": 22,
-      "seconds": 69000,
+      "seconds": 10,
       "cost": {
-       "resource_ore_seprom": 2058810
+       "resource_ore_seprom": 4117620
       },
       "bonus": 1.75
      },
      {
       "level": 30,
       "pilot_level": 22,
-      "seconds": 79140,
+      "seconds": 10,
       "cost": {
-       "resource_ore_seprom": 2247323
+       "resource_ore_seprom": 4494646
       },
       "bonus": 1.75
      },
      {
       "level": 31,
       "pilot_level": 22,
-      "seconds": 84180,
+      "seconds": 10,
       "cost": {
-       "resource_ore_seprom": 2489829
+       "resource_ore_seprom": 4979658
       },
       "bonus": 2.0
      },
      {
       "level": 32,
       "pilot_level": 22,
-      "seconds": 94260,
+      "seconds": 10,
       "cost": {
-       "resource_ore_seprom": 3016426
+       "resource_ore_seprom": 6032852
       },
       "bonus": 2.0
      },
      {
       "level": 33,
       "pilot_level": 22,
-      "seconds": 107700,
+      "seconds": 10,
       "cost": {
-       "resource_ore_seprom": 4936627
+       "resource_ore_seprom": 9873254
       },
       "bonus": 2.25
      },
      {
       "level": 34,
       "pilot_level": 22,
-      "seconds": 117840,
+      "seconds": 10,
       "cost": {
-       "resource_ore_seprom": 5642184
+       "resource_ore_seprom": 11284368
       },
       "bonus": 2.25
      },
      {
       "level": 35,
       "pilot_level": 22,
-      "seconds": 133020,
+      "seconds": 10,
       "cost": {
-       "resource_ore_seprom": 7244420
+       "resource_ore_seprom": 14488840
       },
       "bonus": 2.25
      },
      {
       "level": 36,
       "pilot_level": 22,
-      "seconds": 151500,
+      "seconds": 10,
       "cost": {
-       "resource_ore_seprom": 8633698
+       "resource_ore_seprom": 17267396
       },
       "bonus": 2.25
      },
      {
       "level": 37,
       "pilot_level": 23,
-      "seconds": 161580,
+      "seconds": 10,
       "cost": {
-       "resource_ore_seprom": 10143518
+       "resource_ore_seprom": 20287036
       },
       "bonus": 2.25
      },
      {
       "level": 38,
       "pilot_level": 23,
-      "seconds": 191880,
+      "seconds": 10,
       "cost": {
-       "resource_ore_seprom": 11923208
+       "resource_ore_seprom": 23846416
       },
       "bonus": 2.25
      },
      {
       "level": 39,
       "pilot_level": 24,
-      "seconds": 208740,
+      "seconds": 10,
       "cost": {
-       "resource_ore_seprom": 13899144
+       "resource_ore_seprom": 27798288
       },
       "bonus": 2.25
      },
      {
       "level": 40,
       "pilot_level": 24,
-      "seconds": 229080,
+      "seconds": 10,
       "cost": {
-       "resource_ore_seprom": 19038513
+       "resource_ore_seprom": 38077026
       },
       "bonus": 2.25
      }
@@ -43499,11 +43731,23 @@
    "/research/damage_to_reactors": {
     "name": {
      "en": "Damage to Reactors",
-     "ru": "Урон по реакторам"
+     "ru": "Урон по реакторам",
+     "tr": "Reaktörlere Hasar",
+     "de": "Schaden an Reaktoren",
+     "es": "Daño a reactores",
+     "fr": "Dégâts aux réacteurs",
+     "pl": "Obrażenia reaktorom",
+     "pt": "Dano a reatores"
     },
     "description": {
      "en": "More damage from your ship to reactors.",
-     "ru": "Больше урона вашего корабля по реакторам."
+     "ru": "Больше урона вашего корабля по реакторам.",
+     "tr": "Geminden reaktörlere daha fazla hasar.",
+     "de": "Mehr Schaden deines Schiffs an Reaktoren.",
+     "es": "Más daño de tu nave a los reactores.",
+     "fr": "Plus de dégâts de ton vaisseau aux réacteurs.",
+     "pl": "Więcej obrażeń twojego statku dla reaktorów.",
+     "pt": "Mais dano da sua nave aos reatores."
     },
     "icon": "moreDamageToReactors.png",
     "max": 30,
@@ -43511,270 +43755,270 @@
      {
       "level": 1,
       "pilot_level": 20,
-      "seconds": 480,
+      "seconds": 10,
       "cost": {
-       "resource_ore_seprom": 3762
+       "resource_ore_seprom": 7524
       },
       "bonus": 0.5
      },
      {
       "level": 2,
       "pilot_level": 20,
-      "seconds": 1200,
+      "seconds": 10,
       "cost": {
-       "resource_ore_seprom": 19180
+       "resource_ore_seprom": 38360
       },
       "bonus": 0.5
      },
      {
       "level": 3,
       "pilot_level": 20,
-      "seconds": 2220,
+      "seconds": 10,
       "cost": {
-       "resource_ore_seprom": 49735
+       "resource_ore_seprom": 99470
       },
       "bonus": 0.5
      },
      {
       "level": 4,
       "pilot_level": 20,
-      "seconds": 3540,
+      "seconds": 10,
       "cost": {
-       "resource_ore_seprom": 97784
+       "resource_ore_seprom": 195568
       },
       "bonus": 0.5
      },
      {
       "level": 5,
       "pilot_level": 20,
-      "seconds": 5280,
+      "seconds": 10,
       "cost": {
-       "resource_ore_seprom": 165199
+       "resource_ore_seprom": 330398
       },
       "bonus": 0.5
      },
      {
       "level": 6,
       "pilot_level": 20,
-      "seconds": 7320,
+      "seconds": 10,
       "cost": {
-       "resource_ore_seprom": 253562
+       "resource_ore_seprom": 507124
       },
       "bonus": 0.75
      },
      {
       "level": 7,
       "pilot_level": 20,
-      "seconds": 9780,
+      "seconds": 10,
       "cost": {
-       "resource_ore_seprom": 364257
+       "resource_ore_seprom": 728514
       },
       "bonus": 0.75
      },
      {
       "level": 8,
       "pilot_level": 20,
-      "seconds": 12600,
+      "seconds": 10,
       "cost": {
-       "resource_ore_seprom": 498528
+       "resource_ore_seprom": 997056
       },
       "bonus": 0.75
      },
      {
       "level": 9,
       "pilot_level": 20,
-      "seconds": 15780,
+      "seconds": 10,
       "cost": {
-       "resource_ore_seprom": 657503
+       "resource_ore_seprom": 1315006
       },
       "bonus": 0.75
      },
      {
       "level": 10,
       "pilot_level": 20,
-      "seconds": 19380,
+      "seconds": 10,
       "cost": {
-       "resource_ore_seprom": 842225
+       "resource_ore_seprom": 1684450
       },
       "bonus": 0.75
      },
      {
       "level": 11,
       "pilot_level": 20,
-      "seconds": 23340,
+      "seconds": 10,
       "cost": {
-       "resource_ore_seprom": 1053661
+       "resource_ore_seprom": 2107322
       },
       "bonus": 1.0
      },
      {
       "level": 12,
       "pilot_level": 20,
-      "seconds": 27720,
+      "seconds": 10,
       "cost": {
-       "resource_ore_seprom": 1292718
+       "resource_ore_seprom": 2585436
       },
       "bonus": 1.0
      },
      {
       "level": 13,
       "pilot_level": 21,
-      "seconds": 32520,
+      "seconds": 10,
       "cost": {
-       "resource_ore_seprom": 1560252
+       "resource_ore_seprom": 3120504
       },
       "bonus": 1.0
      },
      {
       "level": 14,
       "pilot_level": 21,
-      "seconds": 37680,
+      "seconds": 10,
       "cost": {
-       "resource_ore_seprom": 1857072
+       "resource_ore_seprom": 3714144
       },
       "bonus": 1.0
      },
      {
       "level": 15,
       "pilot_level": 21,
-      "seconds": 43320,
+      "seconds": 10,
       "cost": {
-       "resource_ore_seprom": 2183949
+       "resource_ore_seprom": 4367898
       },
       "bonus": 1.0
      },
      {
       "level": 16,
       "pilot_level": 22,
-      "seconds": 49320,
+      "seconds": 10,
       "cost": {
-       "resource_ore_seprom": 2541616
+       "resource_ore_seprom": 5083232
       },
       "bonus": 1.25
      },
      {
       "level": 17,
       "pilot_level": 22,
-      "seconds": 55800,
+      "seconds": 10,
       "cost": {
-       "resource_ore_seprom": 2930778
+       "resource_ore_seprom": 5861556
       },
       "bonus": 1.25
      },
      {
       "level": 18,
       "pilot_level": 22,
-      "seconds": 62640,
+      "seconds": 10,
       "cost": {
-       "resource_ore_seprom": 3352111
+       "resource_ore_seprom": 6704222
       },
       "bonus": 1.25
      },
      {
       "level": 19,
       "pilot_level": 22,
-      "seconds": 69960,
+      "seconds": 10,
       "cost": {
-       "resource_ore_seprom": 3806264
+       "resource_ore_seprom": 7612528
       },
       "bonus": 1.25
      },
      {
       "level": 20,
       "pilot_level": 23,
-      "seconds": 77700,
+      "seconds": 10,
       "cost": {
-       "resource_ore_seprom": 4293865
+       "resource_ore_seprom": 8587730
       },
       "bonus": 1.25
      },
      {
       "level": 21,
       "pilot_level": 23,
-      "seconds": 85920,
+      "seconds": 10,
       "cost": {
-       "resource_ore_seprom": 4815521
+       "resource_ore_seprom": 9631042
       },
       "bonus": 1.5
      },
      {
       "level": 22,
       "pilot_level": 23,
-      "seconds": 94500,
+      "seconds": 10,
       "cost": {
-       "resource_ore_seprom": 5371817
+       "resource_ore_seprom": 10743634
       },
       "bonus": 1.5
      },
      {
       "level": 23,
       "pilot_level": 23,
-      "seconds": 103560,
+      "seconds": 10,
       "cost": {
-       "resource_ore_seprom": 5963323
+       "resource_ore_seprom": 11926646
       },
       "bonus": 1.5
      },
      {
       "level": 24,
       "pilot_level": 23,
-      "seconds": 113040,
+      "seconds": 10,
       "cost": {
-       "resource_ore_seprom": 6590591
+       "resource_ore_seprom": 13181182
       },
       "bonus": 1.5
      },
      {
       "level": 25,
       "pilot_level": 24,
-      "seconds": 123000,
+      "seconds": 10,
       "cost": {
-       "resource_ore_seprom": 7254157
+       "resource_ore_seprom": 14508314
       },
       "bonus": 1.5
      },
      {
       "level": 26,
       "pilot_level": 24,
-      "seconds": 133380,
+      "seconds": 10,
       "cost": {
-       "resource_ore_seprom": 7954544
+       "resource_ore_seprom": 15909088
       },
       "bonus": 2.0
      },
      {
       "level": 27,
       "pilot_level": 25,
-      "seconds": 144240,
+      "seconds": 10,
       "cost": {
-       "resource_ore_seprom": 8692262
+       "resource_ore_seprom": 17384524
       },
       "bonus": 2.0
      },
      {
       "level": 28,
       "pilot_level": 25,
-      "seconds": 155580,
+      "seconds": 10,
       "cost": {
-       "resource_ore_seprom": 9467805
+       "resource_ore_seprom": 18935610
       },
       "bonus": 2.0
      },
      {
       "level": 29,
       "pilot_level": 25,
-      "seconds": 167340,
+      "seconds": 10,
       "cost": {
-       "resource_ore_seprom": 10281660
+       "resource_ore_seprom": 20563320
       },
       "bonus": 2.0
      },
      {
       "level": 30,
       "pilot_level": 25,
-      "seconds": 179460,
+      "seconds": 10,
       "cost": {
-       "resource_ore_seprom": 11134299
+       "resource_ore_seprom": 22268598
       },
       "bonus": 2.25
      }
@@ -43783,11 +44027,23 @@
    "/research/reactor_overall": {
     "name": {
      "en": "Reactor Overall",
-     "ru": "Реактор: общее"
+     "ru": "Реактор: общее",
+     "tr": "Reaktör Genel",
+     "de": "Reaktor Allgemein",
+     "es": "Reactor general",
+     "fr": "Réacteur général",
+     "pl": "Reaktor ogólnie",
+     "pt": "Reator geral"
     },
     "description": {
      "en": "Opens the next reactor levels.",
-     "ru": "Открывает следующие уровни реакторов."
+     "ru": "Открывает следующие уровни реакторов.",
+     "tr": "Sonraki reaktör seviyelerini açar.",
+     "de": "Schaltet die nächsten Reaktorstufen frei.",
+     "es": "Desbloquea los siguientes niveles de reactor.",
+     "fr": "Débloque les niveaux de réacteur suivants.",
+     "pl": "Odblokowuje kolejne poziomy reaktorów.",
+     "pt": "Libera os próximos níveis de reator."
     },
     "icon": "reactor_overall_item.png",
     "max": 10,
@@ -43795,7 +44051,7 @@
      {
       "level": 1,
       "pilot_level": 20,
-      "seconds": 90,
+      "seconds": 10,
       "cost": {
        "resource_ore_xenomit": 10000,
        "resource_ore_seprom": 2000
@@ -43805,7 +44061,7 @@
      {
       "level": 2,
       "pilot_level": 20,
-      "seconds": 202,
+      "seconds": 10,
       "cost": {
        "resource_ore_xenomit": 20000,
        "resource_ore_seprom": 6000
@@ -43815,7 +44071,7 @@
      {
       "level": 3,
       "pilot_level": 21,
-      "seconds": 392,
+      "seconds": 10,
       "cost": {
        "resource_ore_xenomit": 30000,
        "resource_ore_seprom": 10000
@@ -43825,7 +44081,7 @@
      {
       "level": 4,
       "pilot_level": 21,
-      "seconds": 448,
+      "seconds": 10,
       "cost": {
        "resource_ore_xenomit": 50000,
        "resource_ore_seprom": 16000
@@ -43835,7 +44091,7 @@
      {
       "level": 5,
       "pilot_level": 21,
-      "seconds": 586,
+      "seconds": 10,
       "cost": {
        "resource_ore_xenomit": 100000,
        "resource_ore_seprom": 24000
@@ -43845,7 +44101,7 @@
      {
       "level": 6,
       "pilot_level": 22,
-      "seconds": 708,
+      "seconds": 10,
       "cost": {
        "resource_ore_xenomit": 150000,
        "resource_ore_seprom": 30000
@@ -43855,7 +44111,7 @@
      {
       "level": 7,
       "pilot_level": 22,
-      "seconds": 929,
+      "seconds": 10,
       "cost": {
        "resource_ore_xenomit": 200000,
        "resource_ore_seprom": 40000
@@ -43865,7 +44121,7 @@
      {
       "level": 8,
       "pilot_level": 22,
-      "seconds": 1712,
+      "seconds": 10,
       "cost": {
        "resource_ore_xenomit": 250000,
        "resource_ore_seprom": 56000
@@ -43875,7 +44131,7 @@
      {
       "level": 9,
       "pilot_level": 23,
-      "seconds": 2145,
+      "seconds": 10,
       "cost": {
        "resource_ore_xenomit": 300000,
        "resource_ore_seprom": 72000
@@ -43885,7 +44141,7 @@
      {
       "level": 10,
       "pilot_level": 23,
-      "seconds": 3311,
+      "seconds": 10,
       "cost": {
        "resource_ore_xenomit": 450000,
        "resource_ore_seprom": 100000
@@ -45842,15 +46098,13 @@
     "duration_sec": 5,
     "level": 0,
     "parts": {
-     "ammunition_laser_ucb-100": 20000,
-     "currency_uridium": 20000,
-     "currency_credits": 100000000,
-     "resource_collectable_rinusk": 2500
+     "ammunition_laser_vb-142": 1000000
     },
     "result": {
-     "ammunition_laser_a-bl": 25000
+     "ammunition_laser_emaa-20": 250000
     },
-    "recorded": 158
+    "recorded": 158,
+    "added": true
    },
    "/recipes/recipe_blueprint-ship-spearhead-plus": {
     "usage": "USABLE_ONCE",
@@ -46222,22 +46476,7 @@
     "recorded": 197
    },
    "/recipes/recipe_blueprint-rsb75-blacklight": {
-    "usage": "ALWAYS_USABLE",
-    "visibility": "ALWAYS_VISIBLE",
-    "max_count": null,
-    "scale": 1.0,
-    "stackable": true,
-    "duration_sec": 5,
-    "level": 0,
-    "parts": {
-     "currency_uridium": 4000,
-     "resource_collectable_rinusk": 15000,
-     "resource_collectable_blacklight-trace": 400
-    },
-    "result": {
-     "ammunition_laser_rsb-75": 15000
-    },
-    "recorded": 199
+    "$delete": true
    },
    "/recipes/recipe_blueprint-ship-solaris-plus": {
     "usage": "USABLE_ONCE",
@@ -46518,11 +46757,13 @@
     "duration_sec": 5,
     "level": 0,
     "parts": {
-     "ammunition_laser_ucb-100": 25000
+     "ammunition_laser_rcb-140": 1000000
     },
     "result": {
-     "ammunition_laser_spacecup_group-c": 12000
-    }
+     "ammunition_laser_idb-125": 250000
+    },
+    "added": true,
+    "shown": true
    },
    "/recipes/recipe_blueprint-chimera-green": {
     "usage": "ALWAYS_USABLE",
@@ -46837,21 +47078,7 @@
     }
    },
    "/recipes/recipe_blueprint-rsb-75": {
-    "usage": "ALWAYS_USABLE",
-    "visibility": "ON_SCHEDULE",
-    "max_count": null,
-    "scale": 1.0,
-    "stackable": true,
-    "duration_sec": 5,
-    "level": 0,
-    "parts": {
-     "resource_collectable_schism": 50,
-     "resource_nano-case": 10,
-     "resource_high-frequency-cable": 10
-    },
-    "result": {
-     "ammunition_laser_rsb-75": 5000
-    }
+    "$delete": true
    },
    "/recipes/recipe_blueprint-sandstorm-chimera": {
     "usage": "USABLE_ONCE",
@@ -47088,21 +47315,7 @@
     }
    },
    "/recipes/recipe_blueprint-ucb-100": {
-    "usage": "ALWAYS_USABLE",
-    "visibility": "ON_SCHEDULE",
-    "max_count": null,
-    "scale": 1.0,
-    "stackable": true,
-    "duration_sec": 5,
-    "level": 0,
-    "parts": {
-     "resource_collectable_boltrum": 10,
-     "resource_collectable_scrapium": 10,
-     "resource_collectable_prismatium": 10
-    },
-    "result": {
-     "ammunition_laser_ucb-100": 200
-    }
+    "$delete": true
    },
    "/recipes/recipe_blueprint-v-lightning-frost": {
     "usage": "USABLE_ONCE",
@@ -47222,20 +47435,7 @@
     "shown": true
    },
    "/recipes/recipe_blueprint-flower-token-k-300m": {
-    "usage": "ALWAYS_USABLE",
-    "visibility": "ON_SCHEDULE",
-    "max_count": null,
-    "scale": 1.0,
-    "stackable": true,
-    "duration_sec": 5,
-    "level": 0,
-    "parts": {
-     "resource_collectable_flower-token": 2500
-    },
-    "result": {
-     "ammunition_specialammo_k-300m": 10
-    },
-    "shown": true
+    "$delete": true
    },
    "/recipes/recipe_blueprint-flower-token-frozen-labyrinth-key": {
     "usage": "USABLE_ONCE",
@@ -47246,7 +47446,7 @@
     "duration_sec": 5,
     "level": 0,
     "parts": {
-     "resource_collectable_flower-token": 1000
+     "resource_collectable_flower-token": 5000
     },
     "result": {
      "resource_key_access-flb": 5
@@ -48496,19 +48696,21 @@
     }
    },
    "/recipes/recipe_blueprint-chromin-rcb140": {
-    "usage": "USABLE_ONCE_PER_SCHEDULE",
+    "usage": "ALWAYS_USABLE",
     "visibility": "ON_SCHEDULE",
-    "max_count": 1,
+    "max_count": null,
     "scale": 1.0,
-    "stackable": false,
+    "stackable": true,
     "duration_sec": 5,
     "level": 0,
     "parts": {
-     "resource_collectable_chromin": 180000
+     "currency_uridium": 50000
     },
     "result": {
-     "ammunition_laser_rcb-140": 26000
-    }
+     "resource_booty-key-lucent": 10
+    },
+    "added": true,
+    "shown": true
    },
    "/recipes/recipe_blueprint-chromin-rinusk": {
     "usage": "USABLE_ONCE_PER_SCHEDULE",
@@ -48798,35 +49000,10 @@
     }
    },
    "/recipes/recipe_blueprint-emaa-20-10k-once": {
-    "usage": "USABLE_ONCE_PER_SCHEDULE",
-    "visibility": "ON_SCHEDULE",
-    "max_count": 1,
-    "scale": 1.0,
-    "stackable": false,
-    "duration_sec": 5,
-    "level": 0,
-    "parts": {
-     "resource_collectable_byte-remnant": 10000
-    },
-    "result": {
-     "ammunition_laser_emaa-20": 10000
-    }
+    "$delete": true
    },
    "/recipes/recipe_blueprint-emaa-20-10k-repeat": {
-    "usage": "ALWAYS_USABLE",
-    "visibility": "ON_SCHEDULE",
-    "max_count": null,
-    "scale": 1.0,
-    "stackable": true,
-    "duration_sec": 5,
-    "level": 0,
-    "parts": {
-     "resource_collectable_byte-remnant": 2000,
-     "currency_uridium": 20000
-    },
-    "result": {
-     "ammunition_laser_emaa-20": 10000
-    }
+    "$delete": true
    },
    "/recipes/recipe_blueprint-goliath-plus-amor": {
     "usage": "USABLE_ONCE",
@@ -48981,20 +49158,7 @@
     }
    },
    "/recipes/recipe_blueprint-job-100-10k-valentine": {
-    "usage": "USABLE_ONCE",
-    "visibility": "ON_SCHEDULE",
-    "max_count": 1,
-    "scale": 1.0,
-    "stackable": false,
-    "duration_sec": 5,
-    "level": 0,
-    "parts": {
-     "resource_collectable_charopos-shard": 500,
-     "resource_collectable_styxus-shard": 500
-    },
-    "result": {
-     "ammunition_laser_job-100": 10000
-    }
+    "$delete": true
    },
    "/recipes/recipe_blueprint-npc-nuke-empyrian": {
     "usage": "ALWAYS_USABLE",
@@ -49091,19 +49255,7 @@
     }
    },
    "/recipes/recipe_blueprint-rsb-75-1-worldboss": {
-    "usage": "ALWAYS_USABLE",
-    "visibility": "ON_SCHEDULE",
-    "max_count": null,
-    "scale": 1.0,
-    "stackable": true,
-    "duration_sec": 5,
-    "level": 0,
-    "parts": {
-     "resource_collectable_infiltrator-fragment": 80
-    },
-    "result": {
-     "ammunition_laser_rsb-75": 1
-    }
+    "$delete": true
    },
    "/recipes/recipe_blueprint-solaris-amor": {
     "usage": "USABLE_ONCE",
@@ -49236,20 +49388,642 @@
     }
    },
    "/recipes/recipe_blueprint-vb-142-10k": {
-    "usage": "USABLE_ONCE_PER_SCHEDULE",
+    "$delete": true
+   },
+   "/recipes/recipe_blueprint-mcb-50": {
+    "$delete": true
+   },
+   "/recipes/recipe_blueprint-wiz-x-empyrian-l": {
+    "$delete": true
+   },
+   "/recipes/recipe_blueprint-wiz-x-empyrian-m": {
+    "$delete": true
+   },
+   "/recipes/recipe_blueprint-aap1-ubr100-1000": {
+    "usage": "ALWAYS_USABLE",
     "visibility": "ON_SCHEDULE",
-    "max_count": 1,
+    "max_count": null,
     "scale": 1.0,
-    "stackable": false,
+    "stackable": true,
     "duration_sec": 5,
     "level": 0,
     "parts": {
-     "resource_collectable_styxus-shard": 2500,
-     "resource_collectable_charopos-shard": 2500
+     "ammunition_laser_a-bl": 1000000
     },
     "result": {
-     "ammunition_laser_vb-142": 10000
-    }
+     "ammunition_laser_rcb-140": 250000
+    },
+    "added": true,
+    "shown": true
+   },
+   "/recipes/recipe_blueprint-aa1-ubr100-1000": {
+    "usage": "ALWAYS_USABLE",
+    "visibility": "ON_SCHEDULE",
+    "max_count": null,
+    "scale": 1.0,
+    "stackable": true,
+    "duration_sec": 5,
+    "level": 0,
+    "parts": {
+     "ammunition_laser_emaa-20": 1000000
+    },
+    "result": {
+     "ammunition_laser_a-bl": 250000
+    },
+    "added": true,
+    "shown": true
+   },
+   "/recipes/recipe_blueprint-emaa-20-3500-laser": {
+    "$delete": true
+   },
+   "/recipes/recipe_blueprint-emaa-20-3500-laser-pet": {
+    "$delete": true
+   },
+   "/recipes/recipe_blueprint-ubr-100": {
+    "usage": "ALWAYS_USABLE",
+    "visibility": "ON_SCHEDULE",
+    "max_count": null,
+    "scale": 1.0,
+    "stackable": true,
+    "duration_sec": 5,
+    "level": 0,
+    "parts": {
+     "resource_collectable_boltrum": 215,
+     "resource_collectable_scrapium": 55,
+     "resource_collectable_prismatium": 2
+    },
+    "result": {
+     "ammunition_rocketlauncher_ubr-100": 250
+    },
+    "recorded": 146
+   },
+   "/recipes/recipe_blueprint-rsb75-40k": {
+    "$delete": true
+   },
+   "/recipes/recipe_blueprint-extra-energy-atlas-s": {
+    "$delete": true
+   },
+   "/recipes/recipe_blueprint-hstrm-01-empyrian": {
+    "$delete": true
+   },
+   "/recipes/recipe_blueprint-ucb-100-5k-valentine": {
+    "$delete": true
+   },
+   "/recipes/recipe_blueprint-ubr-100-50-worldboss": {
+    "$delete": true
+   },
+   "/recipes/recipe_recipe-test27": {
+    "usage": "ALWAYS_USABLE",
+    "visibility": "ON_SCHEDULE",
+    "max_count": 999,
+    "scale": 1.0,
+    "stackable": true,
+    "duration_sec": 5,
+    "level": 0,
+    "parts": {
+     "ammunition_laser_mcb-25": 1000000
+    },
+    "result": {
+     "ammunition_laser_mcb-50": 250000
+    },
+    "added": true,
+    "shown": true
+   },
+   "/recipes/recipe_recipe-test28": {
+    "usage": "ALWAYS_USABLE",
+    "visibility": "ON_SCHEDULE",
+    "max_count": 999,
+    "scale": 1.0,
+    "stackable": true,
+    "duration_sec": 5,
+    "level": 0,
+    "parts": {
+     "ammunition_laser_mcb-50": 1000000
+    },
+    "result": {
+     "ammunition_laser_ucb-100": 250000
+    },
+    "added": true,
+    "shown": true
+   },
+   "/recipes/recipe_recipe-test29": {
+    "usage": "ALWAYS_USABLE",
+    "visibility": "ON_SCHEDULE",
+    "max_count": 999,
+    "scale": 1.0,
+    "stackable": true,
+    "duration_sec": 5,
+    "level": 0,
+    "parts": {
+     "ammunition_laser_ucb-100": 1000000
+    },
+    "result": {
+     "ammunition_laser_spacecup_group-e": 250000
+    },
+    "added": true,
+    "shown": true
+   },
+   "/recipes/recipe_recipe-test3": {
+    "usage": "ALWAYS_USABLE",
+    "visibility": "ON_SCHEDULE",
+    "max_count": 999,
+    "scale": 1.0,
+    "stackable": true,
+    "duration_sec": 5,
+    "level": 0,
+    "parts": {
+     "ammunition_laser_spacecup_group-g": 1000000
+    },
+    "result": {
+     "ammunition_laser_job-100": 250000
+    },
+    "added": true,
+    "shown": true
+   },
+   "/recipes/recipe_recipe-test30": {
+    "usage": "ALWAYS_USABLE",
+    "visibility": "ON_SCHEDULE",
+    "max_count": 999,
+    "scale": 1.0,
+    "stackable": true,
+    "duration_sec": 5,
+    "level": 0,
+    "parts": {
+     "ammunition_laser_spacecup_group-g": 1000000
+    },
+    "result": {
+     "ammunition_laser_rsb-75": 250000
+    },
+    "added": true,
+    "shown": true
+   },
+   "/recipes/recipe_recipe-test4": {
+    "usage": "ALWAYS_USABLE",
+    "visibility": "ON_SCHEDULE",
+    "max_count": 999,
+    "scale": 1.0,
+    "stackable": true,
+    "duration_sec": 5,
+    "level": 0,
+    "parts": {
+     "ammunition_laser_spacecup_group-e": 1000000
+    },
+    "result": {
+     "ammunition_laser_spacecup_group-g": 250000
+    },
+    "added": true,
+    "shown": true
+   },
+   "/recipes/recipe_recipe-test5": {
+    "usage": "ALWAYS_USABLE",
+    "visibility": "ON_SCHEDULE",
+    "max_count": 999,
+    "scale": 1.0,
+    "stackable": true,
+    "duration_sec": 5,
+    "level": 0,
+    "parts": {
+     "ammunition_laser_rsb-75": 1000000
+    },
+    "result": {
+     "ammunition_laser_pib-100": 250000
+    },
+    "added": true,
+    "shown": true
+   },
+   "/recipes/recipe_recipe-test6": {
+    "usage": "ALWAYS_USABLE",
+    "visibility": "ON_SCHEDULE",
+    "max_count": 999,
+    "scale": 1.0,
+    "stackable": true,
+    "duration_sec": 5,
+    "level": 0,
+    "parts": {
+     "ammunition_laser_pib-100": 1000000
+    },
+    "result": {
+     "ammunition_laser_rb-214": 250000
+    },
+    "added": true,
+    "shown": true
+   },
+   "/recipes/recipe_recipe-test7": {
+    "usage": "ALWAYS_USABLE",
+    "visibility": "ON_SCHEDULE",
+    "max_count": 999,
+    "scale": 1.0,
+    "stackable": true,
+    "duration_sec": 5,
+    "level": 0,
+    "parts": {
+     "ammunition_laser_rb-214": 1000000
+    },
+    "result": {
+     "ammunition_laser_sbl-100": 250000
+    },
+    "added": true,
+    "shown": true
+   },
+   "/recipes/recipe_recipe-test8": {
+    "usage": "ALWAYS_USABLE",
+    "visibility": "ON_SCHEDULE",
+    "max_count": 999,
+    "scale": 1.0,
+    "stackable": true,
+    "duration_sec": 5,
+    "level": 0,
+    "parts": {
+     "ammunition_laser_sbl-100": 1000000
+    },
+    "result": {
+     "ammunition_laser_vb-142": 250000
+    },
+    "added": true,
+    "shown": true
+   },
+   "/recipes/recipe_blueprint-flower-token-poison-hecate-ship-design": {
+    "visibility": "ON_SCHEDULE",
+    "level": 0,
+    "usage": "ALWAYS_USABLE",
+    "max_count": null,
+    "scale": 1.0,
+    "stackable": true,
+    "duration_sec": 5,
+    "parts": {
+     "resource_collectable_scrapium": 150,
+     "resource_collectable_mucosum": 20,
+     "resource_collectable_boltrum": 4
+    },
+    "result": {
+     "ammunition_slug_cos-a04": 10
+    },
+    "added": true,
+    "shown": true
+   },
+   "/recipes/recipe_blueprint-flower-token-precision-targeter": {
+    "visibility": "ON_SCHEDULE",
+    "level": 0,
+    "usage": "ALWAYS_USABLE",
+    "max_count": null,
+    "scale": 1.0,
+    "stackable": true,
+    "duration_sec": 5,
+    "parts": {
+     "resource_collectable_scrapium": 50,
+     "resource_collectable_mucosum": 20,
+     "resource_collectable_boltrum": 4
+    },
+    "result": {
+     "ammunition_slug_cos-b03": 10
+    },
+    "added": true,
+    "shown": true
+   },
+   "/recipes/recipe_blueprint-flower-token-prismatium": {
+    "visibility": "ON_SCHEDULE",
+    "level": 0,
+    "usage": "ALWAYS_USABLE",
+    "max_count": null,
+    "scale": 1.0,
+    "stackable": true,
+    "duration_sec": 5,
+    "parts": {
+     "resource_collectable_scrapium": 30,
+     "resource_collectable_mucosum": 20,
+     "resource_collectable_boltrum": 4
+    },
+    "result": {
+     "ammunition_slug_cos-c02": 10
+    },
+    "added": true,
+    "shown": true
+   },
+   "/recipes/recipe_blueprint-flower-token-mucosum": {
+    "visibility": "ON_SCHEDULE",
+    "level": 0,
+    "usage": "ALWAYS_USABLE",
+    "max_count": null,
+    "scale": 1.0,
+    "stackable": true,
+    "duration_sec": 5,
+    "parts": {
+     "resource_collectable_scrapium": 50,
+     "resource_collectable_mucosum": 20,
+     "resource_collectable_boltrum": 4
+    },
+    "result": {
+     "ammunition_slug_aus-c02": 10
+    },
+    "added": true,
+    "shown": true
+   },
+   "/recipes/recipe_blueprint-flower-token-log-disks": {
+    "visibility": "ON_SCHEDULE",
+    "level": 0,
+    "usage": "ALWAYS_USABLE",
+    "max_count": null,
+    "scale": 1.0,
+    "stackable": true,
+    "duration_sec": 5,
+    "parts": {
+     "resource_collectable_scrapium": 150,
+     "resource_collectable_mucosum": 20,
+     "resource_collectable_boltrum": 4
+    },
+    "result": {
+     "ammunition_slug_aus-a04": 10
+    },
+    "added": true,
+    "shown": true
+   },
+   "/recipes/recipe_blueprint-flower-token-h-hfc": {
+    "visibility": "ON_SCHEDULE",
+    "level": 0,
+    "usage": "ALWAYS_USABLE",
+    "max_count": null,
+    "scale": 1.0,
+    "stackable": true,
+    "duration_sec": 5,
+    "parts": {
+     "resource_collectable_boltrum": 67,
+     "resource_collectable_scrapium": 180,
+     "resource_collectable_prismatium": 124
+    },
+    "result": {
+     "ammunition_rocket_agt-500": 100
+    },
+    "added": true,
+    "shown": true
+   },
+   "/recipes/recipe_blueprint-flower-token-black-light-shard": {
+    "visibility": "ON_SCHEDULE",
+    "level": 0,
+    "usage": "ALWAYS_USABLE",
+    "max_count": null,
+    "scale": 1.0,
+    "stackable": true,
+    "duration_sec": 5,
+    "parts": {
+     "resource_collectable_scrapium": 120,
+     "resource_collectable_mucosum": 5,
+     "resource_collectable_boltrum": 1
+    },
+    "result": {
+     "ammunition_laser_job-100": 1000
+    },
+    "added": true,
+    "shown": true
+   },
+   "/recipes/recipe_recipe-test2": {
+    "visibility": "ON_SCHEDULE",
+    "level": 0,
+    "usage": "ALWAYS_USABLE",
+    "max_count": null,
+    "scale": 1.0,
+    "stackable": true,
+    "duration_sec": 5,
+    "parts": {
+     "resource_collectable_scrapium": 20,
+     "resource_collectable_mucosum": 20,
+     "resource_collectable_boltrum": 4
+    },
+    "result": {
+     "ammunition_slug_ths-d01": 1000
+    },
+    "added": true,
+    "shown": true
+   },
+   "/recipes/recipe_recipe-test12": {
+    "visibility": "ON_SCHEDULE",
+    "level": 0,
+    "usage": "ALWAYS_USABLE",
+    "max_count": null,
+    "scale": 1.0,
+    "stackable": true,
+    "duration_sec": 5,
+    "parts": {
+     "resource_collectable_scrapium": 150,
+     "resource_collectable_mucosum": 20,
+     "resource_collectable_boltrum": 4
+    },
+    "result": {
+     "ammunition_slug_ths-a04": 10
+    },
+    "added": true,
+    "shown": true
+   },
+   "/recipes/recipe_recipe-test14": {
+    "visibility": "ON_SCHEDULE",
+    "level": 0,
+    "usage": "ALWAYS_USABLE",
+    "max_count": null,
+    "scale": 1.0,
+    "stackable": true,
+    "duration_sec": 5,
+    "parts": {
+     "resource_collectable_scrapium": 30,
+     "resource_collectable_mucosum": 20,
+     "resource_collectable_boltrum": 4
+    },
+    "result": {
+     "ammunition_slug_ths-c02": 10
+    },
+    "added": true,
+    "shown": true
+   },
+   "/recipes/recipe_recipe-test10": {
+    "visibility": "ON_SCHEDULE",
+    "level": 0,
+    "usage": "ALWAYS_USABLE",
+    "max_count": null,
+    "scale": 1.0,
+    "stackable": true,
+    "duration_sec": 5,
+    "parts": {
+     "resource_collectable_scrapium": 30,
+     "resource_collectable_mucosum": 20,
+     "resource_collectable_boltrum": 4
+    },
+    "result": {
+     "ammunition_slug_els-c02": 10
+    },
+    "added": true,
+    "shown": true
+   },
+   "/recipes/recipe_recipe-test11": {
+    "visibility": "ON_SCHEDULE",
+    "level": 0,
+    "usage": "ALWAYS_USABLE",
+    "max_count": null,
+    "scale": 1.0,
+    "stackable": true,
+    "duration_sec": 5,
+    "parts": {
+     "resource_collectable_scrapium": 10,
+     "resource_collectable_mucosum": 20,
+     "resource_collectable_boltrum": 4
+    },
+    "result": {
+     "ammunition_slug_els-d01": 10
+    },
+    "added": true,
+    "shown": true
+   },
+   "/recipes/recipe_recipe-test13": {
+    "visibility": "ON_SCHEDULE",
+    "level": 0,
+    "usage": "ALWAYS_USABLE",
+    "max_count": null,
+    "scale": 1.0,
+    "stackable": true,
+    "duration_sec": 5,
+    "parts": {
+     "resource_collectable_scrapium": 50,
+     "resource_collectable_mucosum": 20,
+     "resource_collectable_boltrum": 4
+    },
+    "result": {
+     "ammunition_slug_ths-b03": 10
+    },
+    "added": true,
+    "shown": true
+   },
+   "/recipes/recipe_recipe-test": {
+    "visibility": "ON_SCHEDULE",
+    "level": 0,
+    "usage": "ALWAYS_USABLE",
+    "max_count": null,
+    "scale": 1.0,
+    "stackable": true,
+    "duration_sec": 5,
+    "parts": {
+     "resource_collectable_scrapium": 50,
+     "resource_collectable_mucosum": 20,
+     "resource_collectable_boltrum": 4
+    },
+    "result": {
+     "ammunition_slug_els-b03": 10
+    },
+    "added": true,
+    "shown": true
+   },
+   "/recipes/recipe_blueprint-flower-token-indoctrine-oil": {
+    "visibility": "ON_SCHEDULE",
+    "level": 0,
+    "usage": "ALWAYS_USABLE",
+    "max_count": null,
+    "scale": 1.0,
+    "stackable": true,
+    "duration_sec": 5,
+    "parts": {
+     "resource_collectable_boltrum": 12,
+     "resource_collectable_scrapium": 33,
+     "resource_collectable_prismatium": 40
+    },
+    "result": {
+     "ammunition_rocketlauncher_obr-100": 100
+    },
+    "added": true,
+    "shown": true
+   },
+   "/recipes/recipe_recipe-test26": {
+    "visibility": "ON_SCHEDULE",
+    "level": 0,
+    "usage": "ALWAYS_USABLE",
+    "max_count": 999,
+    "scale": 1.0,
+    "stackable": true,
+    "duration_sec": 5,
+    "parts": {
+     "resource_collectable_scrapium": 300,
+     "resource_collectable_mucosum": 150,
+     "resource_collectable_boltrum": 44
+    },
+    "result": {
+     "ammunition_spool_gsp-75": 100
+    },
+    "added": true,
+    "shown": true
+   },
+   "/recipes/recipe_recipe-test25": {
+    "visibility": "ON_SCHEDULE",
+    "level": 0,
+    "usage": "ALWAYS_USABLE",
+    "max_count": 999,
+    "scale": 1.0,
+    "stackable": true,
+    "duration_sec": 5,
+    "parts": {
+     "resource_collectable_scrapium": 500,
+     "resource_collectable_mucosum": 200,
+     "resource_collectable_boltrum": 44
+    },
+    "result": {
+     "ammunition_spool_gsp-300": 100
+    },
+    "added": true,
+    "shown": true
+   },
+   "/recipes/recipe_recipe-test24": {
+    "visibility": "ON_SCHEDULE",
+    "level": 0,
+    "usage": "ALWAYS_USABLE",
+    "max_count": 999,
+    "scale": 1.0,
+    "stackable": true,
+    "duration_sec": 5,
+    "parts": {
+     "resource_collectable_scrapium": 200,
+     "resource_collectable_mucosum": 100,
+     "resource_collectable_boltrum": 44
+    },
+    "result": {
+     "ammunition_spool_gsp-30": 100
+    },
+    "added": true,
+    "shown": true
+   },
+   "/recipes/recipe_recipe-test23": {
+    "visibility": "ON_SCHEDULE",
+    "level": 0,
+    "usage": "ALWAYS_USABLE",
+    "max_count": 999,
+    "scale": 1.0,
+    "stackable": true,
+    "duration_sec": 5,
+    "parts": {
+     "resource_collectable_scrapium": 400,
+     "resource_collectable_mucosum": 200,
+     "resource_collectable_boltrum": 44
+    },
+    "result": {
+     "ammunition_spool_gsp-150": 100
+    },
+    "added": true,
+    "shown": true
+   },
+   "/recipes/recipe_recipe-test22": {
+    "visibility": "ON_SCHEDULE",
+    "level": 0,
+    "usage": "ALWAYS_USABLE",
+    "max_count": 999,
+    "scale": 1.0,
+    "stackable": true,
+    "duration_sec": 5,
+    "parts": {
+     "resource_collectable_prismatium": 320,
+     "resource_collectable_mucosum": 800,
+     "resource_collectable_boltrum": 267
+    },
+    "result": {
+     "ammunition_specialammo_sp-100x": 10
+    },
+    "added": true,
+    "shown": true
+   },
+   "/recipes/recipe_recipe-test20": {
+    "$delete": true
    }
   },
   "upgrade_levels.json": {
@@ -49542,6 +50316,6 @@
    ]
   }
  },
- "update": "2026-12-19 16:43:51",
+ "update": "2026-12-21 00:08:46",
  "version": 1
 }

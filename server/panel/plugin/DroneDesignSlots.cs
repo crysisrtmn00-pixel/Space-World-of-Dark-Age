@@ -209,7 +209,8 @@ public class DroneDesignSlots : MonoBehaviour
         {
             var ids = new Il2CppSystem.Collections.Generic.List<long>();
             ids.Add(item);
-            UINewHangarSystem.SendMoveItemRequest(hangar, "drone", ids, "inventory", "design", drone);
+            // (destination, items, source, ...) by the 1.1.121 metadata: to the inventory, from the drone (it was the other way: 2026-12-20)
+            UINewHangarSystem.SendMoveItemRequest(hangar, "inventory", ids, "drone", "design", drone);
             Log?.LogInfo($"drone design cells: design {item} of drone {drone} -> inventory");
         }
         catch (Exception e)

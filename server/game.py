@@ -1219,7 +1219,7 @@ class Session:
         elif name == 'AchievementListRequest':
             self.send(self.achievement.request(f), 'achievements')
         elif name == 'SkillTreeListRequest':
-            self.send([self.skill.list_cmd()], 'skill tree')
+            self.send(self.skill.list_msgs(), 'skill tree')
         elif name == 'ConvertResearchPointsRequest':
             self.send(self.skill.convert(), 'skill tree: pilot points')
         elif name == 'UpLevelSkillTreeRequest':
@@ -1307,8 +1307,12 @@ class Session:
             elif key == 'ALQ':                        # the plugin's Q key (Autolock.cs, 2026-12-20): the nearest target the hero may
                 if w:                                 # attack is selected (world.autolock: aliens, enemy bot ships / players)
                     w.autolock()
+            elif key == 'DISA':                       # the plugin's «Разобрать все (N)» in the Assembly's Disassembly tab (Disassembly.cs,
+                msgs = self.assembly.up.disassemble_many(parts)     # 2026-12-20 «мульти разборка нужна»): N items in one request
+                if msgs:
+                    self.send(msgs, 'Disassembly: all')
             elif key in ('LF', 'JCPU'):
-                pass                                  # LF|c, JCPU|GET at every login; the real server does not reply either (record)
+                pass                                 # LF|c, JCPU|GET at every login; the real server does not reply either (record)
             else:
                 log('   unanswered: LegacyModule %s' % key)
         elif name == 'UIButtonTriggerRequest':
@@ -1721,7 +1725,15 @@ def watch_world():
     while True:
         time.sleep(2)
         try:
+            was = GD._MTIME
             changed = GD.refresh()
+            if GD._MTIME != was:                   # the world file changed: the gates' parts needed from the World Editor at once
+                import galaxy_gates as GGP         # (user report 2026-12-20: "если я поменяю число частей то пусть поменяется автоматом")
+                if GGP.refresh_parts(log):
+                    for s in [s for s in list(SESSIONS) if getattr(s, 'gates', None) is not None]:
+                        s.gates.sent = None        # the next window opening gets the info (and the new totals) again
+                import skill_tree as SKT           # the most pilot points (user report 2026-12-20: "в панели я поставил 99 пунктов а в
+                SKT.refresh(log)                   # игре 50 ограничение"): the next skill tree opening sends the new number
             if 'shop' in changed:
                 SHP.refresh()
             if 'social.json' in changed:

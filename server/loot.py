@@ -48,10 +48,22 @@ def box_event(kind, now=None):
     return next((k for k in (cal if isinstance(cal, list) else [cal]) if k in CAL.EVENTS and CAL.is_active(k, now)), None)
 
 
+def on_map(entry, map_name):
+    """Does one entry of a box's 'maps' cover the map: a class of boxes.json 'maps' (regex on the map's name: 'X-2..X-8', '4-X' ...)
+    or a single map '#<id>' (World Editor, 2026-12-20, user: "возможность добавить карты для спавна": any map of the world, custom
+    Dark Age maps and event maps too). A single map is stored by its id, so renaming a custom map keeps it; it matches the name the
+    server gives that id (map_links.name: custom names, the id itself for a map without a name). An unknown class is ignored."""
+    if entry.startswith('#'):
+        import map_links as H
+        return entry[1:].isdigit() and (map_name or '') in (H.name(int(entry[1:])), entry[1:])
+    rx = MAPS.get(entry)
+    return bool(rx and rx.match(map_name or ''))
+
+
 def spawns(map_name, now=None):
-    """Boxes that spawn on this map -> [(type, count)]."""
+    """Boxes that spawn on this map -> [(type, count)]: by class or as a single map (on_map)."""
     return [(k, b['count']) for k, b in BOXES.items()
-            if active(k, now) and any(MAPS[m].match(map_name or '') for m in b['maps'])]
+            if active(k, now) and any(on_map(m, map_name) for m in b['maps'])]
 
 
 def respawn_delay(kind):

@@ -58,6 +58,9 @@ public class GateTwelve : MonoBehaviour
     internal static BepInEx.Logging.ManualLogSource Log;
     const int ID = 20, PARTS = 264, WAVES = 15, INDEX = 11;
     const string MODE = "hermes";
+    // the parts needed: the server's (the world's, World Editor) number from its "0|OO|GGPARTS|" line (GateParts.cs, 2026-12-20: the
+    // window showed "406 / 264" with 999 set in the editor), 264 (the original game's) until the line comes
+    static int Need => GateParts.Total(ID, PARTS);
     static GalaxyGateBuilderAssets assets;
     static Sprite door, space;
     static bool told;
@@ -91,7 +94,7 @@ public class GateTwelve : MonoBehaviour
             h.Patch(remote, prefix: Y(nameof(NoRemoteImage)));
         h.Patch(btn, postfix: Y(nameof(Buttons)));
         h.Patch(click, postfix: Y(nameof(Clicked)));
-        h.Patch(doorM, postfix: Y(nameof(Door)));
+        h.Patch(doorM, prefix: Y(nameof(NoDoorParts)), postfix: Y(nameof(Door)));
         var mult = AccessTools.Method(g, nameof(GalaxyGateComponentSystem.SetMultiplierDataAt));
         if (mult != null)
             h.Patch(mult, postfix: Y(nameof(Multiplier)));
@@ -129,7 +132,7 @@ public class GateTwelve : MonoBehaviour
             var gates = __0?.Gates;
             if (gates != null && !gates.ContainsKey(ID))
             {
-                var v = new GateVo(0, PARTS, -1, -1, false, null, null);
+                var v = new GateVo(0, Need, -1, -1, false, null, null);
                 v.GateId = ID;
                 v.Name = MODE;
                 v.TotalWave = WAVES;
@@ -161,7 +164,7 @@ public class GateTwelve : MonoBehaviour
                 if (v == null)
                     break;
                 v.PartsCount = m.currPart;
-                v.PartsTotal = PARTS;
+                v.PartsTotal = Need;
                 v.LivesLeft = m.livesLeft;
                 v.LifePrice = m.lifePrice;
                 v.FinishState = (int)m.state == 1;                       // galaxy_gates FINISHED
@@ -170,7 +173,7 @@ public class GateTwelve : MonoBehaviour
                 Named(v);                                                // the client's new GateVo of this info has no name
                 assets ??= new GalaxyGateBuilderAssets("&hermes=1");
                 assets.SetMultiplierValue(m.multiplier);
-                Say($"server info: parts {m.currPart}/{PARTS}, lives {m.livesLeft}, finished {(int)m.state == 1}, multiplier {m.multiplier}");
+                Say($"server info: parts {m.currPart}/{Need}, lives {m.livesLeft}, finished {(int)m.state == 1}, multiplier {m.multiplier}");
                 break;
             }
             // the info ends with SetMode(alpha), which hands the window Alpha's assets: Hermes on show gets its own back
@@ -181,6 +184,14 @@ public class GateTwelve : MonoBehaviour
                 {
                     UIGalaxyGatesSystem.RefMult(win, assets.GetMultiplierValue());
                     UIGalaxyGatesSystem.RefMultBtn(win, assets.GetMultiplierState());
+                    // the counter of the gate on show from this info too (2026-12-21, "не обновляется части если они выпали": an info that
+                    // comes while Hermes shows - a token's "Закрыть немедленно", a World Editor change - left the window's old count)
+                    var vo = GalaxyGateComponentSystem.GetGateVo(__0, ID);
+                    if (vo != null && win.IsOpen)
+                    {
+                        UIGalaxyGatesSystem.RefProgress(win, vo.PartsCount, Need, false);
+                        UIGalaxyGatesSystem.RefJumpBtn(win, vo.FinishState);
+                    }
                 }
             }
         }
@@ -193,7 +204,7 @@ public class GateTwelve : MonoBehaviour
     static void Parts(int __0, ref int __result)
     {
         if (__0 == ID)
-            __result = PARTS;
+            __result = Need;
     }
 
     static void Waves(int __0, ref int __result)
@@ -218,7 +229,7 @@ public class GateTwelve : MonoBehaviour
                 return;
             if (!gates.TryGetValue(ID, out var v) || v == null)
             {
-                v = new GateVo(0, PARTS, -1, -1, false, null, null);
+                v = new GateVo(0, Need, -1, -1, false, null, null);
                 v.GateId = ID;
                 v.Name = MODE;
                 v.TotalWave = WAVES;
@@ -251,7 +262,9 @@ public class GateTwelve : MonoBehaviour
 
     // the client has no part pictures of this gate: its door is drawn whole (Door); the part list still counts (live 2026-11-28: after a
     // spin the window stayed at 0 / 264, the client counts the parts when their pictures are loaded). __3: the call comes from the parts
-    // command (window start), not from a spin reply (ParseOutputList); after a spin the loaded pictures are what gives the energy button back
+    // command (window start), not from a spin reply (ParseOutputList); after a spin the loaded pictures are what gives the energy button back.
+    // A 1 000 energy spin reached here only since 2026-12-21: ParseOutputList read its amount as -24 and never asked for the pictures
+    // (GateParts.Output gives it 1000), so the counter stayed at the last opening's count ("21 / 999" with new parts in the log)
     static bool NoPartImages(GalaxyGateComponent __0, int __1, Il2CppSystem.Collections.Generic.List<short> __2, bool __3)
     {
         if (__1 != ID)
@@ -263,20 +276,20 @@ public class GateTwelve : MonoBehaviour
             if (v != null)
             {
                 v.PartsCount = n;
-                v.PartsTotal = PARTS;
-                if (n >= PARTS)
+                v.PartsTotal = Need;
+                if (n >= Need)
                     v.FinishState = true;
             }
             if (!GateTokens.Gone(win) && __0 != null && __0.DisplayedGateID == ID && win.IsOpen)
             {
-                UIGalaxyGatesSystem.RefProgress(win, n, PARTS, false);
-                UIGalaxyGatesSystem.RefJumpBtn(win, n >= PARTS);
+                UIGalaxyGatesSystem.RefProgress(win, n, Need, false);
+                UIGalaxyGatesSystem.RefJumpBtn(win, n >= Need);
                 if (v != null)
                     UIGalaxyGatesSystem.RefDoorImage(win, v);
             }
             if (!__3)
                 EnergyBack();
-            Say($"parts {n}/{PARTS}{(__3 ? "" : ", energy button back")}");
+            Say($"parts {n}/{Need}{(__3 ? "" : ", energy button back")}");
         }
         catch (Exception e)
         {
@@ -397,10 +410,47 @@ public class GateTwelve : MonoBehaviour
             var tg = t != null ? t.GetComponent<Toggle>() : null;
             if (tg != null && tg.isOn)
                 tg.SetIsOnWithoutNotify(false);
+            NotHermes(__0);
         }
         catch (Exception)
         {
         }
+    }
+
+    // (2026-12-20, "после «Гермеса» альфа и другие порты показывает его красное кольцо") OnClickGate refreshes a gate only when it has its
+    // GateVo (1.1.121 disassembly: GetGateVo, then nothing when it is null); the GateVo comes from the server's builder info. That info did
+    // not come (the server could not encode the amount 1000: galaxy_gates.wire_spin), so every gate chosen after Hermes kept Hermes' door,
+    // "0 / 999" and "Волна 0 / 15". The cause is fixed on the server; should the info be missing again, the gate chosen at least does not
+    // wear Hermes' picture, and the log says why
+    static int noDataSaid;
+
+    static void NotHermes(UIGalaxyGates w)
+    {
+        var com = w?.GateCom;
+        var v = w?.View;
+        if (com == null || v == null || com.DisplayedGateID == ID)
+            return;
+        GateVo vo = null;
+        try
+        {
+            vo = GalaxyGateComponentSystem.GetGateVo(com, com.DisplayedGateID);
+        }
+        catch (Exception)
+        {
+        }
+        if (vo != null)
+            return;                                         // the client refreshed it (RefDoorImage -> Door gave the pictures back)
+        GiveBack(v);
+        var img = v.DoorImage;
+        if (img != null && door != null && img.sprite != null && img.sprite.Pointer == door.Pointer)
+            img.enabled = false;                            // no picture of the shown gate to give back: no door rather than Hermes'
+        if (img != null && tinted)
+        {
+            img.color = Color.white;
+            tinted = false;
+        }
+        if (noDataSaid++ < 3)
+            Log?.LogWarning($"gate 12: gate {com.DisplayedGateID} chosen without its gate data (no builder info from the server?): the window shows nothing of it, Hermes' door taken off");
     }
 
     // gate 20 selected the way OnClickGate selects a gate: SetGate, the title, the background, then the window's own Ref* methods with its data
@@ -422,13 +472,18 @@ public class GateTwelve : MonoBehaviour
             var bg = v.SpaceBgImage != null ? Space(v.SpaceBgImage.rectTransform.rect) : null;
             if (bg != null && v.SpaceBgImage != null)
             {
+                if (v.SpaceBgImage.sprite != null && v.SpaceBgImage.sprite.Pointer != bg.Pointer)
+                    origSpace = v.SpaceBgImage.sprite;      // the gate shown before: given back when another gate is selected (Door)
                 v.SpaceBgImage.sprite = bg;
                 v.SpaceBgImage.color = Color.white;
             }
             var vo = GalaxyGateComponentSystem.GetGateVo(com, ID);
             if (vo != null)
             {
-                int total = vo.PartsTotal > 0 ? vo.PartsTotal : PARTS;
+                // always the world's total: the GateVo can be made before the server's GGPARTS line came and keep the client's 264
+                // (live check 2026-12-20: "0 / 264" with 999 set in the World Editor)
+                int total = Need;
+                vo.PartsTotal = total;
                 UIGalaxyGatesSystem.RefWave(w, vo.CurrentWave, vo.TotalWave > 0 ? vo.TotalWave : WAVES, false);
                 UIGalaxyGatesSystem.RefProgress(w, vo.PartsCount, total, false);
                 UIGalaxyGatesSystem.RefJumpBtn(w, vo.FinishState);
@@ -586,8 +641,59 @@ public class GateTwelve : MonoBehaviour
         }
     }
 
+    // Freeze on opening and closing the Galaxy Gates window (player screenshot 2026-12-20, "открытие и закрытие межгалактических врат
+    // вызывает большие лаги"). RefDoorImage (1.1.121 disassembly) draws an unfinished gate's door as one pooled copy of _doorPre per part:
+    // for i in 1..GateVo.PartsCount (whenever PartsCount != PartsTotal) GetImageFromPool (a scan of the whole pool for a free copy, else a
+    // new Instantiate), String.Format "gate_{id}_{i}" and IconHelper.LoadIconSprite("GalaxyGate", ...) (an atlas lookup). The window calls
+    // it on every opening (ShowWindow -> RefreshSelect -> OnClickGate) for the gate on show, and the copies are destroyed with the window
+    // when it closes. Hermes has no part pictures (every copy was empty, made transparent by NoWhiteParts) and its parts go past 264 (the
+    // world's part total, 999 in the user's world: "406 / 264" on the screenshot), so every opening built hundreds of invisible Images
+    // (pool scan quadratic in the count, hundreds of failed atlas lookups, a canvas of hundreds of quads over the door) and every closing
+    // destroyed them; NoWhiteParts walked them all 4 times a second. Now RefDoorImage for gate 20 runs with PartsCount 0: the client still
+    // puts its pooled copies away, hides the door effect and turns the door off as for any unfinished gate, draws no copy, and Door (the
+    // postfix) gives the count back and shows the whole Hermes picture as before (ShowDoor). The window looks the same.
+    static GateVo held;                             // the gate whose part count is lent to RefDoorImage (given back in Door / Update)
+    static int heldCount;
+
+    static void NoDoorParts(GateVo __1)
+    {
+        try
+        {
+            Restore();
+            if (__1 == null || __1.GateId != ID)
+                return;
+            int n = __1.PartsCount;
+            if (n == 0 || n == __1.PartsTotal)              // nothing to draw, or the client's own "finished" door (no part copies)
+                return;
+            held = __1;
+            heldCount = n;
+            __1.PartsCount = 0;
+        }
+        catch (Exception e)
+        {
+            Log?.LogWarning("gate 12: door parts: " + e.Message);
+        }
+    }
+
+    static void Restore()
+    {
+        var v = held;
+        if (v == null)
+            return;
+        held = null;
+        try
+        {
+            if (v.PartsCount == 0)
+                v.PartsCount = heldCount;
+        }
+        catch (Exception)
+        {
+        }
+    }
+
     static void Door(UIGalaxyGates __0, GateVo __1)
     {
+        Restore();
         try
         {
             if (__1 == null)
@@ -601,9 +707,11 @@ public class GateTwelve : MonoBehaviour
                     img.color = Color.white;
                     tinted = false;
                 }
+                GiveBack(__0?.View);
                 return;
             }
             ShowDoor(__0?.View, __1);
+            NoWhiteParts(__0?.View);                // once per RefDoorImage (copies left from an older client path), not 4 times a second
         }
         catch (Exception e)
         {
@@ -615,6 +723,25 @@ public class GateTwelve : MonoBehaviour
     // the parts found so far instead (live 2026-11-28: enabled False for gate 20); this gate has no part pictures, so its picture stays on
     // and appears with the parts: 30% at 0 parts, 100% when all are found
     static bool tinted;                             // the door image carries this gate's transparency
+    static Sprite origDoor, origSpace;              // the pictures Hermes replaced: the client does not load them again for the gate shown
+                                                    // before Hermes (live check 2026-12-20: Alpha kept Hermes' door and space after a switch)
+
+    static void GiveBack(UIGalaxyGatesViewComponent v)
+    {
+        try
+        {
+            var img = v?.DoorImage;
+            if (img != null && door != null && origDoor != null && img.sprite != null && img.sprite.Pointer == door.Pointer)
+                img.sprite = origDoor;
+            var bg = v?.SpaceBgImage;
+            if (bg != null && space != null && origSpace != null && bg.sprite != null && bg.sprite.Pointer == space.Pointer)
+                bg.sprite = origSpace;
+        }
+        catch (Exception e)
+        {
+            Log?.LogWarning("gate 12: give back: " + e.Message);
+        }
+    }
 
     static void ShowDoor(UIGalaxyGatesViewComponent v, GateVo vo)
     {
@@ -622,10 +749,14 @@ public class GateTwelve : MonoBehaviour
         var img = v?.DoorImage;
         if (img == null || d == null)
             return;
-        int total = vo != null && vo.PartsTotal > 0 ? vo.PartsTotal : PARTS;
+        int total = Need;
         float shown = vo == null ? 1f : vo.FinishState ? 1f : 0.85f + 0.15f * Mathf.Clamp01(vo.PartsCount / (float)total);   // bright (user 2026-12-19 "Делай ярче")
         if (img.sprite == null || img.sprite.Pointer != d.Pointer)
+        {
+            if (img.sprite != null)
+                origDoor = img.sprite;                      // the gate shown before: given back when another gate is selected (Door)
             img.sprite = d;
+        }
         if (!img.enabled)
             img.enabled = true;
         if (!img.preserveAspect)
@@ -641,7 +772,6 @@ public class GateTwelve : MonoBehaviour
         var bonus = v.BonusRewardTransform;
         if (bonus != null && bonus.gameObject.activeSelf)
             bonus.gameObject.SetActive(false);
-        NoWhiteParts(v);
     }
 
     // the part copies on the door (siblings of _doorPre named "_doorPre(Clone)") that have no picture: a transparent one instead of white
@@ -654,11 +784,12 @@ public class GateTwelve : MonoBehaviour
         if (parent == null)
             return;
         int n = 0;
-        for (int i = 0; i < parent.childCount; i++)
+        var prePtr = pre.transform.Pointer;
+        for (int i = 0, count = parent.childCount; i < count; i++)
         {
             var c = parent.GetChild(i);
-            if (c == null || c.Pointer == pre.transform.Pointer || !c.name.StartsWith("_doorPre", StringComparison.Ordinal))
-                continue;
+            if (c == null || c.Pointer == prePtr || !c.gameObject.activeSelf || !c.name.StartsWith("_doorPre", StringComparison.Ordinal))
+                continue;                           // an inactive copy is not drawn (the client puts them away at each RefDoorImage)
             var img = c.GetComponent<Image>();
             if (img == null || img.sprite != null)
                 continue;
@@ -798,8 +929,10 @@ public class GateTwelve : MonoBehaviour
 
     void Update()
     {
-        // the client may turn the door off or put part copies on it after RefDoorImage (a spin, the server's reply): checked 4 times a second
-        // while the window shows this gate
+        if (held != null)                                   // RefDoorImage threw before its postfix: the part count back
+            Restore();
+        // the client may turn the door off after RefDoorImage (a spin, the server's reply): checked 4 times a second while the window shows
+        // this gate (the part copies come only from RefDoorImage, which draws none for this gate since 2026-12-20: NoDoorParts)
         if (win != null && Time.unscaledTime >= nextParts)
         {
             nextParts = Time.unscaledTime + 0.25f;

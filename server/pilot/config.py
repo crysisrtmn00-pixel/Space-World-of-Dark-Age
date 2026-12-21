@@ -47,6 +47,13 @@ def _rocket_ammo(v):
     return v if v.startswith(('ammunition_rocket_', 'ammunition_specialammo_')) else ''
 
 
+def _box_types(v):
+    """Keyed box types (loot.BOXES keys: PIRATE_BOOTY, UNSTABLE_BLACKLIGHT_CACHE, ASTRAL_BOOTY_BOX ...) left alone: sorted, at most 60."""
+    if not isinstance(v, list):
+        return []
+    return sorted({x for x in v if isinstance(x, str) and 0 < len(x) <= 60})[:60]
+
+
 def _aliens(v):
     """The hunt lists, one per map: {map id: sorted type keys}. The list of before (one for every map) is dropped: it hid aliens of
     other maps."""
@@ -120,6 +127,9 @@ TOP = {
     'stuck_sec': ('int', 20, 0, 600),              # the target lost no HP / shield for this long: left alone for a while (0: never)
     'boxes': ('block', None, {'bonus': ('bool', True), 'cargo': ('bool', True), 'event': ('bool', True),
                               'booty': ('bool', True)}),          # keyed boxes (pirate booty, Black Light, Astral ...) when their key is there
+    # the booty box types NOT taken (2026-12-20, user: "и выбора пиратских сундуков"): unticked in the panel's Boxes cards (Hunt and
+    # Mining share it); empty: every type, so old settings and box types added later are taken as before (still only with their key)
+    'booty_skip': ('fn', [], _box_types),
     'laser_ammo': ('fn', '', _laser_ammo),         # lootId selected when the bot starts; empty: keep the current ammo
     'rockets': ('bool', True),                     # fire the selected rocket at the target each time it is ready (rocket range)
     'rocket_ammo': ('fn', '', _rocket_ammo),       # rocket selected when the bot starts; empty: keep the current one
@@ -209,6 +219,8 @@ BLOCKS = {
         'leave_empty_sec': ('int', 120, 0, 3600),  # no ore for this long: on to the next map of the list (0: never)
         'bonus_boxes': ('bool', False),            # also collect bonus boxes (user request 2026-11-14)
         'cargo_boxes': ('bool', False),            # also collect cargo boxes (the aliens' cargo; fills the cargo like ore)
+        'event_boxes': ('bool', False),            # also collect event boxes / booty boxes with their key (2026-12-20, user: "во вкладке
+        'booty_boxes': ('bool', False),            # добыча тоже должна быть": the Boxes and patrol card in the Mining tab too)
         'box_radius': ('int', 1500, 0, 20000),     # boxes farther than this are ignored
     },
 }

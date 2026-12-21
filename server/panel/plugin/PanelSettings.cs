@@ -155,7 +155,8 @@ static class PanelSettings
     // switches an on/off setting in the save's settings file (2026-12-08: the target HP / shield line on I, TargetInfoKey.cs); read from the
     // file itself (not the cache), written atomically like VacuumKeys; the game server picks the change up within a second. -> the new value,
     // null when there is no settings file (the game was not started from the panel)
-    internal static bool? Toggle(string key, bool def)
+    // (2026-12-21) `to`: set the setting to that value instead of switching it (the auto-lock: Ё off, Q on); no write when it already is
+    internal static bool? Toggle(string key, bool def, bool? to = null)
     {
         string pointer = Pointer();
         if (!File.Exists(pointer))
@@ -168,7 +169,9 @@ static class PanelSettings
             d = JsonNode.Parse(File.ReadAllText(path, Encoding.UTF8)) as JsonObject;
         d ??= new JsonObject();
         bool cur = d[key] is JsonValue v && v.TryGetValue(out bool b) ? b : def;
-        d[key] = !cur;
+        if (to.HasValue && to.Value == cur)
+            return cur;
+        d[key] = to ?? !cur;
         string text = d.ToJsonString(new System.Text.Json.JsonSerializerOptions { WriteIndented = true });
         string tmp = path + ".plugin.tmp";
         File.WriteAllText(tmp, text, new UTF8Encoding(false));

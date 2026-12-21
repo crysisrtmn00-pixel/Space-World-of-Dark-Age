@@ -161,6 +161,20 @@ SCHEMA = [
     _n('autolock_range', 'Auto-lock range after a kill', 'combat', 'How far from your ship the next target after a kill may be. A target beyond '
                                                                    'your laser range is locked and fired at as soon as you are close enough. 0: '
                                                                    'your laser range.', lo=0, hi=2000, default=1000, unit='units', limit=5000),
+    # 2026-12-20 «сделай отключение автолока на клавишу „ ... если автолок отключен то корабль не должен прыгать на другие цели»: the switch
+    # (world.chain_note / chain_go / autolock_tick) and its key in the game (the plugin's Autolock.cs AutolockSwitch writes autolock_on into
+    # this file, as I does for target_info). The key options are appended-only (a saved choice keeps its key): ' is "Э" on the Russian
+    # layout; none of them is in the client's key bindings nor among the plugin's other keys (Q, Z, X, I, the kamikaze key, + / -).
+    _b('autolock_on', 'Auto-lock', 'combat', 'On: after a kill the nearest next target is locked and fired at by itself (see "Lock the next target '
+                                             'after a kill"). Off: after a kill your ship never locks or fires at another target by itself; click the '
+                                             'next target to fire at it (an alien clicked within "Fire on the next alien after a kill" is fired at at '
+                                             'once). Q locks the nearest target and switches the auto-lock on; the auto-lock off key (Ё) switches it '
+                                             'off.', default=True),
+    dict(key='autolock_key', name='Auto-lock off key', group='combat', type='level', default=10,
+         options=['Off', "'", ';', '[', ']', '\\', 'P', 'U', 'Y', 'O', '` (Ё)'], colors=['', 'info', 'info', 'info', 'info', 'info', 'info', 'info', 'info', 'info', 'info'],
+         apply_mode='instant',
+         description="In the game this key switches the auto-lock off (a message on screen says so); Q switches it on again. ` is the key left of 1 "
+                     "(Ё on the Russian layout, the default); ' is the key next to Enter (Э). The state is kept between sessions."),
     _b('company_pvp', 'Attacking your own company', 'combat', 'You can attack players and bots of your own company and of allied clans (alliance or '
                                                              'non-aggression pact): forbidden on the X-1 and X-2 maps; destroying your own company\'s '
                                                              'pilots brings a penalty. Your own clan and group are never attacked. When off, you cannot '
@@ -377,6 +391,10 @@ SCHEMA = [
     _n('disassembly_refund', 'Disassembly refund', 'economy', "Share of what an item's upgrades cost (credits, uridium, materials) that "
        "disassembling it gives back, on top of its other returns. Above 45% upgrading and disassembling while discounts run earns uridium.",
        lo=0, hi=45, default=40, unit='%', limit=100),
+    # user request 2026-12-20 «добавления всех уриковых предметов в разборке»: every item sold for uridium is in the tab (upgrades.uri_prices)
+    _n('disassembly_uri_share', 'Disassembly: uridium back', 'economy', "Share of its uridium shop price that disassembling an item sold for "
+       "uridium gives back (CPUs, robots, ship upgrades, drone and P.E.T. designs, P.E.T. gears, lasers, shields ...), on top of its other "
+       "returns. At 70% or more buying during discounts and disassembling would earn uridium.", lo=0, hi=50, default=10, unit='%', limit=69),
     _c('pet_fuel', 'P.E.T. fuel use', 'economy', "The P.E.T.'s fuel use per minute. 0: it uses no fuel.", lo=0.0, hi=5.0,
        limit=100.0),
     _c('skylab_production', 'Skylab production', 'economy', 'Hourly output of Skylab collectors and refineries.', hi=20.0),

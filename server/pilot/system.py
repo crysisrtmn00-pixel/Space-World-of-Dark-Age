@@ -343,11 +343,13 @@ class Pilot:
         if MODES.current(self) == 'mining':         # Mining: only the box kinds ticked in its own block, within its own distance
             mc = self.cfg['mining']
             out['boxes'] = {k: False for k in out['boxes']}
-            out['boxes'].update(bonus=bool(mc['bonus_boxes']), cargo=bool(mc['cargo_boxes']))
+            out['boxes'].update(bonus=bool(mc['bonus_boxes']), cargo=bool(mc['cargo_boxes']), event=bool(mc['event_boxes']),
+                                booty=bool(mc['booty_boxes']))      # event / booty in Mining since 2026-12-20
             out['box_radius'] = mc['box_radius']
         g, r = self.quest_goal, self.quest_rules
         if MODES.current(self) == 'quest':          # Quests: boxes only when the quest asks for them (the Boxes card is in Hunt; the user's
             out['boxes'] = {k: False for k in out['boxes']}      # bonus / cargo box collecting lives in Mining, 2026-11-14)
+            out['booty_skip'] = []                  # a quest's box goal takes any keyed box it asks for
         if MODES.current(self) == 'quest' and g and r is not None:
             out.update(forbid=r['forbid'], aliens=QUESTS.aliens(self, int(m)) if out['hunting'] else [])
             if r['no_laser']:
@@ -536,6 +538,18 @@ class Pilot:
             TRAVEL.busy(self)
             self.mode = 'ore'
             return
+        # (2026-12-21, user: «автоматический режим не хочет подобрать красные сундуки хотя в настройке указал их») with nothing else to do (no
+        # target, no ore, roaming off: the ship stood idle in Mining on a map without ore while 20 keyed boxes lay 1,700-9,000 units
+        # away) the box kinds ticked for the mode are taken at any distance on the map; the box radius only limits detours from other work
+        if MODES.allows(self, 'boxes'):
+            far = B.pick_box(s, dict(cfg, box_radius=float('inf')), B.threats(s, cfg, None))
+            if far is not None:
+                if self.track_box(far['hash'], B.dist(*s['hero'], far['x'], far['y']), now):
+                    return
+                TRAVEL.busy(self)
+                self.mode = 'box'
+                act.collect(far['hash'], now)
+                return
         if TRAVEL.idle(self, s, now):
             self.errand = 'travel'
             return

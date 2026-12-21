@@ -306,20 +306,25 @@ internal static class GateFit
     }
 
     // ------------------------------------------------------------ the gate list
-    static Transform Find(Transform root, string name)
+    // the gate buttons under the list, found in one walk (2026-12-20, the Galaxy Gates window lag report: the list was looked at 5 times a
+    // second with 16 separate searches of the whole subtree, each name read crossing into the game's code); a button's own children are
+    // not walked
+    static void Buttons(Transform t, Dictionary<string, Transform> into)
     {
-        if (root == null)
-            return null;
-        if (root.name == name)
-            return root;
-        for (int i = 0; i < root.childCount; i++)
+        for (int i = 0, n = t.childCount; i < n; i++)
         {
-            var f = Find(root.GetChild(i), name);
-            if (f != null)
-                return f;
+            var c = t.GetChild(i);
+            if (c == null)
+                continue;
+            var name = c.name;
+            if (name.StartsWith("gateBtn", StringComparison.Ordinal))
+                into[name] = c;
+            else
+                Buttons(c, into);
         }
-        return null;
     }
+
+    static readonly Dictionary<string, Transform> buttons = new();
 
     static void List(UIGalaxyGatesViewComponent v)
     {
@@ -329,10 +334,11 @@ internal static class GateFit
         var rows = new List<(RectTransform btn, bool top, RectTransform chest, List<TMP_Text> labels)>();
         var key = new StringBuilder();
         bool topChest = false;
+        buttons.Clear();
+        Buttons(root, buttons);
         for (int i = 0; i < 16; i++)
         {
-            var b = Find(root, "gateBtn" + i);
-            if (b == null)
+            if (!buttons.TryGetValue("gateBtn" + i, out var b) || b == null)
                 continue;
             var btn = b.TryCast<RectTransform>();
             if (btn == null)

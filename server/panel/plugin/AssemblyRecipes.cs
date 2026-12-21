@@ -10,6 +10,10 @@
 // writes every recipe's waited time to assembly_times.json (worlds.recipe_times; {} at multiplier 1) and it goes into BuildTimeSec.
 // Amounts above 2,147,483,647 (2026-11-28): the client's BuildPart.Ammount is an int, so the recipe holds int.MaxValue and Real keeps the real
 // amount; the need cell shows it (CostCells.Assembly) and the server charges it (assembly.cost).
+// Recipes of our own (2026-12-20, "добавь все боеприпасы и возможность добавить все что захочу в список"): the client cannot show a recipe id
+// it does not know, so the ammunition recipes (data/recipes_added.json) and the World Editor's "New recipe" are written over spare client
+// recipe ids (test and Flower Token recipes the game never shows, or ones the world deleted); the window's row draws the RESULT's icon and
+// name (RecipesListItem.SetItemData -> AssemblyRecipeModel.FirstOutPutItem), so the slot's own name never shows.
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -205,9 +209,12 @@ public class AssemblyRecipes : MonoBehaviour
             GcSafe.SetField(a, nameof(RecipeAttributes.UsingStrategy), w.Usage);
             changed = true;
         }
-        if (w.Max > 0 && a.MaxUses != w.Max)
+        // max -1 (2026-12-20, our own recipes on spare client ids: the ammunition of data/recipes_added.json and the World Editor's "New
+        // recipe"): no limit, so the slot's own MaxUses (a test recipe has 1) is cleared; 0 keeps the client's value
+        int max = w.Max < 0 ? 0 : w.Max;
+        if (w.Max != 0 && a.MaxUses != max)
         {
-            a.MaxUses = w.Max;
+            a.MaxUses = max;
             changed = true;
         }
         if (Math.Abs(a.CostScalingFactor - w.Scale) > 1e-9)

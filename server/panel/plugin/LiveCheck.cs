@@ -436,6 +436,7 @@ public partial class LiveCheck : MonoBehaviour                // (2026-12-18) pa
         Rewards1219t(only);                              // (2026-12-19) the Target window's kill rewards (LiveCheck1219t.cs)
         Autolock1220(only);                              // (2026-12-20) the Q key's auto-lock (LiveCheck1220.cs)
         Starmap1220(only);                               // (2026-12-20) the galaxy map's alien tooltips (LiveCheckStarmap.cs)
+        Clickscan1221(only);                             // (2026-12-21) which ships a click can take (LiveCheck1221.cs)
         step = 0;
     }
 
@@ -824,6 +825,13 @@ public partial class LiveCheck : MonoBehaviour                // (2026-12-18) pa
             steps.Add(() => { TargetInfoKey.Switch(); return 2.5f; });
             steps.Add(() => { Log?.LogInfo("live check: tinfo after two switches: " + TargetInfoKey.Report()); Shot("tinfo_back"); return 0.5f; });
         }
+        if (only.Contains("alsw"))                       // the auto-lock on / off switch (Autolock.cs AutolockSwitch, 2026-12-20) without real input
+        {
+            steps.Add(() => { Log?.LogInfo("live check: alsw before: " + AutolockSwitch.Report()); AutolockSwitch.Switch(); return 2.5f; });
+            steps.Add(() => { Log?.LogInfo("live check: alsw after one switch: " + AutolockSwitch.Report()); Shot("alsw_switched"); return 0.5f; });
+            steps.Add(() => { AutolockSwitch.Switch(true); return 2.5f; });
+            steps.Add(() => { Log?.LogInfo("live check: alsw after two switches: " + AutolockSwitch.Report()); Shot("alsw_back"); return 0.5f; });
+        }
     }
 
     // a button under a window by its text (the client's language: the check runs in Russian or English); logs the buttons when none matches
@@ -1103,6 +1111,16 @@ public partial class LiveCheck : MonoBehaviour                // (2026-12-18) pa
                 steps.Add(() => { GgToggle("gateBtn10"); return 4f; });
                 steps.Add(() => { GgReport("Kuiper again"); Shot("gg_kuiper_again"); return 1f; });
             }
+            // (2026-12-20, "после «Гермеса» альфа и другие порты показывает его красное кольцо") straight from Hermes to another gate: its own
+            // door, counter, waves and the real uridium (report: door/space sprite, steps, wave, uridium, energy); then the amount list opened
+            steps.Add(() => { GgToggle("gateBtn11"); return 4f; });
+            steps.Add(() => { GgReport("Hermes before another gate"); return 1f; });
+            steps.Add(() => { GgToggle("gateBtn5"); return 4f; });
+            steps.Add(() => { GgReport("sixth button after Hermes"); Shot("gg_after_hermes"); return 1f; });
+            steps.Add(() => { GgToggle("gateBtn11"); return 4f; });
+            steps.Add(() => { GgAmounts(0); return 2f; });
+            steps.Add(() => { GgAmounts(1); Shot("gg_amounts"); return 1f; });
+            steps.Add(() => { GgAmounts(2); return 1f; });
             steps.Add(() => { GgToggle("gateBtn0"); return 4f; });
             steps.Add(() => { GgReport("first button again"); Shot("gg_alpha"); return 1f; });
             if (Arg("close", "1") != "0")               // (2026-12-19) closed with its icon like a player: the client disposes the window
@@ -2087,6 +2105,48 @@ public partial class LiveCheck : MonoBehaviour                // (2026-12-18) pa
         Log?.LogInfo($"live check: gg: spin {k}: energy button pressed, now interactable {b.interactable}");
     }
 
+    // (2026-12-20) the energy amount list opened (open: Show) and what it shows: its height, rows, the last row's text and whether it lies
+    // inside the list's visible part (step 1); closed again (step 2)
+    static void GgAmounts(int step)
+    {
+        var w = Window<UIGalaxyGates>(WindowId.WindowIDGalaxyGates);
+        var dd = w?.View?.DropdownTMPDropdown;
+        if (dd == null)
+        {
+            Log?.LogWarning("live check: gg amounts: no list");
+            return;
+        }
+        if (step != 1)
+        {
+            if (step == 0)
+                dd.Show();
+            else
+                dd.Hide();
+            return;
+        }
+        var list = dd.transform.Find("Dropdown List");
+        string state = "no open list";
+        if (list != null)
+        {
+            var lr = list.TryCast<RectTransform>();
+            var items = list.GetComponentsInChildren<UnityEngine.UI.Toggle>(false);
+            string last = "-", inside = "-";
+            if (items != null && items.Count > 0 && lr != null)
+            {
+                var it = items[items.Count - 1];
+                var t = it.GetComponentInChildren<TMPro.TMP_Text>();
+                last = t != null ? Clip(t.text) : "?";
+                var c = new Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppStructArray<Vector3>(4);
+                it.transform.TryCast<RectTransform>().GetWorldCorners(c);
+                var lc = new Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppStructArray<Vector3>(4);
+                lr.GetWorldCorners(lc);
+                inside = (c[0].y >= lc[0].y - 0.001f) ? "whole" : "CUT";
+            }
+            state = $"list {(lr != null ? lr.rect.height.ToString("0.##") : "-")} high, {(items != null ? items.Count : 0)} rows, last '{last}' {inside}";
+        }
+        Log?.LogInfo($"live check: gg amounts: {state}; {GateParts.AmountsReport(w.GateCom)}");
+    }
+
     static void GgReport(string when)
     {
         var w = Window<UIGalaxyGates>(WindowId.WindowIDGalaxyGates);
@@ -2123,7 +2183,10 @@ public partial class LiveCheck : MonoBehaviour                // (2026-12-18) pa
         string S(UnityEngine.UI.Image i) => i == null ? "-" : (i.sprite != null ? i.sprite.name : "no sprite") + (i.gameObject.activeInHierarchy ? "" : " (hidden)");
         Log?.LogInfo($"live check: gg {when}: open {IsOpen(WindowId.WindowIDGalaxyGates)}, buttons {buttons}, gate {(com != null ? com.DisplayedGateID : -1)}, " +
                      $"relations {(com?.RelationList != null ? com.RelationList.Count : -1)}, title '{(v.TitleTextMeshProUGUI != null ? Clip(v.TitleTextMeshProUGUI.text) : "-")}', " +
-                     $"door {S(v.DoorImage)}, space {S(v.SpaceBgImage)}");
+                     $"door {S(v.DoorImage)}{(v.DoorImage != null && !v.DoorImage.enabled ? " (off)" : "")}, space {S(v.SpaceBgImage)}, " +
+                     $"steps '{(v.StepsTextMeshProUGUI != null ? Clip(v.StepsTextMeshProUGUI.text) : "-")}', wave '{(v.WaveTextMeshProUGUI != null ? Clip(v.WaveTextMeshProUGUI.text) : "-")}', " +
+                     $"uridium '{(v.UridiumTextMeshProUGUI != null ? Clip(v.UridiumTextMeshProUGUI.text) : "-")}', energy '{(v.EnergyTextMeshProUGUI != null ? Clip(v.EnergyTextMeshProUGUI.text) : "-")}', " +
+                     $"gate data {(com != null && com.Gates != null ? com.Gates.Count : -1)}, {GateParts.AmountsReport(com)}");   // (2026-12-20)
         // what draws as a plain white area (live 2026-11-28: a white rectangle over the 12th gate's door): visible graphics without a
         // picture of their own (Unity draws an Image without a sprite and a RawImage without a texture white)
         var b = new System.Text.StringBuilder($"live check: gg {when}: white graphics:");
