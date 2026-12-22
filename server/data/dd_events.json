@@ -10,7 +10,8 @@
     "es": "Billete azul",
     "fr": "Ticket bleu",
     "pl": "Niebieski bilet",
-    "pt": "Bilhete azul"
+    "pt": "Bilhete azul",
+    "ro": "Bilet albastru"
    },
    "img": "BlueTicket.png",
    "rewards": [
@@ -91,7 +92,8 @@
     "es": "Billete verde",
     "fr": "Ticket vert",
     "pl": "Zielony bilet",
-    "pt": "Bilhete verde"
+    "pt": "Bilhete verde",
+    "ro": "Bilet verde"
    },
    "img": "GreenTicket.png",
    "rewards": [
@@ -154,7 +156,8 @@
     "es": "Billete rojo",
     "fr": "Ticket rouge",
     "pl": "Czerwony bilet",
-    "pt": "Bilhete vermelho"
+    "pt": "Bilhete vermelho",
+    "ro": "Bilet roșu"
    },
    "img": "RedTicket.png",
    "rewards": [
@@ -229,7 +232,8 @@
     "es": "Billete amarillo",
     "fr": "Ticket jaune",
     "pl": "Żółty bilet",
-    "pt": "Bilhete amarelo"
+    "pt": "Bilhete amarelo",
+    "ro": "Bilet galben"
    },
    "img": "YellowTicket.png",
    "rewards": [

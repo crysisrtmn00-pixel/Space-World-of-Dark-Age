@@ -18,6 +18,7 @@ LANGUAGES = {
     'fr': ('Français', 'fr-FR'),
     'pl': ('Polski', 'pl-PL'),
     'pt': ('Português (Brasil)', 'pt-BR'),
+    'ro': ('Română', 'ro-RO'),             # user request 2026-12-21: "нужно перевести и добавить румынский язык"
     'ru': ('Русский', 'ru-RU'),
 }
 UI_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'ui')

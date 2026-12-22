@@ -25,6 +25,7 @@ sell, quest, gate_trip."""
 import math, time, traceback
 from collections import deque
 
+import loot as LOOT
 import paths as PTH
 
 from . import act as A
@@ -102,6 +103,7 @@ class Pilot:
         self.ended = set()              # the modes that ended in this run (a 'then' back to one of them stops the bot: no ping-pong)
         self.quests_finished = set()    # the quests completed in this run (the 'quest' event)
         self.ignored, self.box_ignored = {}, {}         # alien id / box hash -> until when it is left alone
+        self.no_keys = set()                        # keyed box types already noted as out of keys
         self.track = None               # (target id, lowest HP + shield seen, since when): track_target
         self.lure = None                # drawing a target out of an immobile alien's zone (tasks/lure.py)
         self.box_track = None           # (box hash, since when, shortest distance seen): track_box
@@ -550,6 +552,8 @@ class Pilot:
                 self.mode = 'box'
                 act.collect(far['hash'], now)
                 return
+        if MODES.allows(self, 'boxes') and cfg['boxes'].get('booty'):
+            self.keys_out(cfg)
         if TRAVEL.idle(self, s, now):
             self.errand = 'travel'
             return
@@ -561,6 +565,19 @@ class Pilot:
             self.mode = 'roam'
         else:
             self.mode = 'idle'
+
+    def keys_out(self, cfg):
+        """Idle with ticked keyed boxes on the map that cannot be opened for want of their key: a journal line once per box type (2026-12-21,
+        user: «через некоторое время авто режим остановился сам»: the red keys ran out after 10,000 chests and the ship stood silently)."""
+        skip = set(cfg.get('booty_skip') or ())
+        w = self.act.w
+        for b in list(w.boxes.values()):
+            tip = b.get('tip')
+            if not b.get('keyed') or tip in skip or tip in self.no_keys or not w.own(b) or self.act.can_open(tip):
+                continue
+            self.no_keys.add(tip)
+            self.note('No keys left for {0}: those boxes are skipped.', LOOT.BOXES[tip]['name'] if tip in LOOT.BOXES else tip)
+        self.no_keys = {t for t in self.no_keys if not self.act.can_open(t)}      # keys bought again: noted anew next time
 
     def fight_move(self, s, cfg, it, d, now):
         """Where the ship flies while it fires at its main target it (pilot.json fight_style) -> (x, y) or None (it stays / no order can

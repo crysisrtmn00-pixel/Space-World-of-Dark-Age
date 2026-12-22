@@ -76,7 +76,12 @@ async function renderBots() {
   if (!BT.pid) return btLibrary();
   btEditor();
 }
-function btOpen(pid, tab) { BT.pid = pid; BT.tab = tab || 'general'; renderBots(); }
+// (2026-12-21, user: "не открывается при нажатии" on the 2,999-bot pack) a big pack takes a few seconds to load: the page shows that at once
+function btOpen(pid, tab) {
+  BT.pid = pid; BT.tab = tab || 'general';
+  $('#content').replaceChildren(h('div', { class: 'empty' }, h('div', { class: 'spin', style: { margin: '30px auto' } }), h('div', { class: 'muted small' }, T('Loading…'))));
+  renderBots();
+}
 
 function btCompanyBar(f) {
   const top = f.reduce((a, b) => a + b, 0) || 1;
@@ -442,12 +447,13 @@ const BT_SORT_NUMBER = new Set(['level', 'rank', 'npc', 'player', 'death', 'ep',
 const BT_CURRENCY = { ep: 'experience', honor: 'honor', credits: 'credits', uridium: 'uridium' };
 const btShipName = l => String(l || '').replace('ship_', '').replace(/^\w/, c => c.toUpperCase());
 const btRank = (r, size) => GI.index?.sprite['rank' + r] ? h('span', { class: 'bt-rank', title: T('Rank {0}', r) }, sprite('rank' + r, size)) : h('span', null, r);
+const BT_ROSTER_PAGE = 100;
 function btRosterTable(roster) {
   const s = BT.rosterFilter = BT.rosterFilter || { search: '', company: 0, archetype: '', special: false, order: 'no', reverse: false };
   const table = h('table', { class: 'table bt-roster' }), counter = h('span', { class: 'bt-counter' });
   const value = (b, k) => BT_SORT_VALUE[k] ? BT_SORT_VALUE[k](b) : k === 'no' ? b.no : b[k] ?? '';
   const highlight = () => BT_SORT_EXTRA.find(([k]) => k === s.order && BT_SORT_NUMBER.has(k));       // the sorted value has no column of its own
-  const sortBy = k => { if (s.order === k) s.reverse = !s.reverse; else { s.order = k; s.reverse = !BT_SORT_TEXT.includes(k); } render(); };
+  const sortBy = k => { if (s.order === k) s.reverse = !s.reverse; else { s.order = k; s.reverse = !BT_SORT_TEXT.includes(k); } s.limit = BT_ROSTER_PAGE; render(); };
   const cell = (b, k) => {
     const f = btCompany[b.company - 1], n = value(b, k);
     if (k === 'name') return h('div', { class: 'bt-pilot' },
@@ -468,40 +474,47 @@ function btRosterTable(roster) {
     const entries = roster.filter(b => (!search || b.name.toLocaleLowerCase(LOC()).includes(search)) && (!s.company || b.company === s.company)
       && (!s.archetype || b.archetype === s.archetype) && (!s.special || b.special));
     const direction = s.reverse ? -1 : 1, text = BT_SORT_TEXT.includes(s.order);
+    const coll = new Intl.Collator(LOC(), { numeric: true });          // one collator for the whole sort (localeCompare made one per pair)
     entries.sort((a, b) => { const x = value(a, s.order), y = value(b, s.order);
-      return direction * (text ? String(x).localeCompare(String(y), LOC(), { numeric: true }) : (Number(x) || 0) - (Number(y) || 0)) || a.no - b.no; });
+      return direction * (text ? coll.compare(String(x), String(y)) : (Number(x) || 0) - (Number(y) || 0)) || a.no - b.no; });
+    // (2026-12-21, user: "сильно зависает вкладка боты" with 2,999 bots) the rows are drawn page by page, not all at once
+    const shown = entries.slice(0, s.limit);
     const column = BT_SORT.slice();
     if (highlight()) column.splice(2, 0, highlight());
     const klass = k => [BT_SORT_NUMBER.has(k) ? 'num' : '', k === s.order ? 'on' : '', highlight()?.[0] === k ? 'highlight' : '', 'k-' + k].join(' ');
     table.replaceChildren(
       h('thead', null, h('tr', null, h('th', { class: 'num bt-row-no' }, '#'), column.map(([k, name]) => h('th', { class: 'bt-sorted ' + klass(k), title: T('Click to sort'),
         onclick: () => sortBy(k) }, T(name), icon(k === s.order && s.reverse ? 'down' : 'up'))))),
-      h('tbody', null, entries.length ? entries.map((b, i) => h('tr', { class: 'f-' + btCompany[b.company - 1].toLowerCase(), onclick: () => btBotDetail(b.no) },
+      h('tbody', null, entries.length ? shown.map((b, i) => h('tr', { class: 'f-' + btCompany[b.company - 1].toLowerCase(), onclick: () => btBotDetail(b.no) },
         h('td', { class: 'num bt-row-no' }, i + 1), column.map(([k]) => h('td', { class: klass(k) }, cell(b, k)))))
         : h('tr', null, h('td', { colspan: column.length + 1, class: 'bt-empty' }, T('No bots match the filter.')))));
+    more.replaceChildren(...(entries.length > shown.length ? [btn(T('{0} more items', fmtN(entries.length - shown.length)), () => { s.limit += BT_ROSTER_PAGE * 2; render(); }, 'sm')] : []));
     counter.textContent = T('{0} / {1} bots', entries.length, roster.length);
     firmaSec.querySelectorAll('button').forEach((x, i) => x.classList.toggle('on', i === s.company));
     sortSelect.value = s.order;
     directionBtn.replaceChildren(icon(s.reverse ? 'down' : 'up'));
     directionBtn.title = s.reverse ? T('Descending: click for ascending') : T('Ascending: click for descending');
   };
-  const choice = (value, options, on) => h('select', { class: 'input', onchange: e => { on(e.target.value); render(); } },
+  const more = h('div', { class: 'row', style: { justifyContent: 'center', margin: '10px 0' } });
+  const again = () => { s.limit = BT_ROSTER_PAGE; render(); };       // a new filter or order starts at the first page
+  const choice = (value, options, on) => h('select', { class: 'input', onchange: e => { on(e.target.value); again(); } },
     options.map(([v, name]) => h('option', { value: v, selected: String(v) === String(value) }, name)));
   const firmaSec = h('div', { class: 'seg bt-company-pick' }, [T('All'), ...btCompany].map((name, i) =>
-    h('button', { type: 'button', class: i ? 'f-' + name.toLowerCase() : '', onclick: () => { s.company = i; render(); } }, name)));
+    h('button', { type: 'button', class: i ? 'f-' + name.toLowerCase() : '', onclick: () => { s.company = i; again(); } }, name)));
   const sortSelect = choice(s.order, [['no', T('Roster order')]].concat(BT_SORT.concat(BT_SORT_EXTRA).map(([k, name]) => [k, T(name)])), v => {
     s.order = v; s.reverse = !BT_SORT_TEXT.includes(v) && v !== 'no'; });
   const directionBtn = btn('', () => { s.reverse = !s.reverse; render(); }, 'ghost icon');
   const tool = h('div', { class: 'bt-filter' },
     h('label', { class: 'bt-search' }, icon('search'), h('input', { class: 'input', type: 'search', placeholder: T('Search by name'), value: s.search,
-      oninput: e => { s.search = e.target.value; render(); } })),
+      oninput: e => { s.search = e.target.value; clearTimeout(s.timer); s.timer = setTimeout(again, 250); } })),
     firmaSec,
     choice(s.archetype, [['', T('All personalities')]].concat(Object.entries(BT_ARCHETYPE).map(([k, name]) => [k, T(name)])), v => { s.archetype = v; }),
     h('div', { class: 'bt-sort' }, h('span', { class: 'small muted' }, T('Sort')), sortSelect, directionBtn),
-    h('label', { class: 'row small bt-custom-toggle' }, btKey(s.special, v => { s.special = v; render(); }), T('Only your own bots')),
+    h('label', { class: 'row small bt-custom-toggle' }, btKey(s.special, v => { s.special = v; again(); }), T('Only your own bots')),
     h('span', { class: 'spacer' }), counter);
+  s.limit = BT_ROSTER_PAGE;
   render();
-  return h('div', null, tool, h('div', { class: 'bt-table' }, table));
+  return h('div', null, tool, h('div', { class: 'bt-table' }, table), more);
 }
 
 const BT_TRAIT = { aggression: N('aggressive'), rivalry: N('competitive'), sociability: N('social'), patience: N('patient'), risk: N('risk-taking'), loyalty: N('loyal'),

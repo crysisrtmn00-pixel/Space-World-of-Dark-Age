@@ -677,22 +677,75 @@ def world_pack(world):
 
 
 # ------------------------------------------------------------------ summaries
+# The server's record of a big pack is big (user screenshot 2026-12-21: "Открыть" of the 2,999-bot pack "Европа 3" seemed to do nothing;
+# its state.json is 47 MB and opening the pack read it three times, ~9-14 s, longer while the game runs): it is read once per change of the
+# file and kept for a short while only (the parsed record is a few hundred MB), and the library's cards use a small summary of it.
+_STATE = {}                 # {'key': (path, mtime, size), 'd': record, 'timer': drops it}
+_STATE_LOCK = threading.Lock()
+_STATE_KEEP = 45            # seconds
+_LEVELS = {}                # (path, mtime, size) -> (t, {no: level}) for summary()
+
+
+def _state_key(pid):
+    p = state_path(pid)
+    try:
+        st = os.stat(p)
+    except (OSError, TypeError):
+        return None
+    return p, st.st_mtime_ns, st.st_size
+
+
+def _state(pid):
+    """The server's last record of the pack (state.json) -> dict, read once per change of the file."""
+    key = _state_key(pid)
+    if key is None:
+        return {}
+    with _STATE_LOCK:
+        if _STATE.get('key') == key:
+            return _STATE['d']
+    d = _read_file(key[0]) or {}
+    with _STATE_LOCK:
+        t = _STATE.get('timer')
+        if t:
+            t.cancel()
+        t = threading.Timer(_STATE_KEEP, _STATE.clear)
+        t.daemon = True
+        _STATE.update(key=key, d=d, timer=t)
+        t.start()
+    return d
+
+
 def live_llm(pid):
     """The language model usage in the server's last record (bot/llm.Beyin.ozet) or None."""
-    return (_read_file(state_path(pid)) or {}).get('llm')
+    return _state(pid).get('llm')
 
 
 def live(pid):
     """The server's last record: no -> bot state (level, ship, map, clan, statistics) and the time of the record."""
-    d = _read_file(state_path(pid)) or {}
+    d = _state(pid)
     return d.get('t'), {int(k): v for k, v in (d.get('bots') or {}).items()}
+
+
+def _levels(pid):
+    """(record time, {no: level}) from the server's last record, kept per change of the file (the library's cards)."""
+    key = _state_key(pid)
+    if key is None:
+        return None, {}
+    got = _LEVELS.get(key)
+    if got is None:
+        d = _state(pid)
+        got = (d.get('t'), {int(k): (v or {}).get('level', 1) for k, v in (d.get('bots') or {}).items()})
+        for k in [k for k in _LEVELS if k[0] == key[0]]:
+            _LEVELS.pop(k, None)
+        _LEVELS[key] = got
+    return got
 
 
 def summary(pid):
     d = read(pid)
-    t, c = live(pid)
+    t, lv = _levels(pid)
     companies = [sum(1 for x in d['roster'] if x['company'] == f) for f in (1, 2, 3)]
-    levels = [c[x['no']].get('level', 1) for x in d['roster'] if x['no'] in c]
+    levels = [lv[x['no']] for x in d['roster'] if x['no'] in lv]
     return {'id': pid, 'name': d['name'], 'description': d.get('description', ''), 'world': d.get('world'), 'mode': d['mode'],
             'progression': d.get('progression'), 'count': len(d['roster']), 'companies': companies, 'update': d.get('update'),
             'last_played': t, 'level_avg': round(sum(levels) / len(levels), 1) if levels else None,

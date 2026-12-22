@@ -47,7 +47,8 @@ PNG_SIGNATURE = b'\x89PNG\r\n\x1a\n'
 # the client's gender texts (localization edit_profile_page_male / _female): what its dropdown sends, so the panel and the bots store the
 # same words the game shows
 GENDER = {'en': ('Male', 'Female'), 'ru': ('мужской', 'женский'), 'tr': ('Erkek', 'Kadın'), 'de': ('männlich', 'weiblich'),
-          'es': ('hombre', 'mujer'), 'fr': ('Masculin', 'Féminin'), 'pl': ('mężczyzna', 'kobieta'), 'pt': ('masculino', 'feminino')}
+          'es': ('hombre', 'mujer'), 'fr': ('Masculin', 'Féminin'), 'pl': ('mężczyzna', 'kobieta'), 'pt': ('masculino', 'feminino'),
+          'ro': ('Masculin', 'Feminin')}
 
 
 # ------------------------------------------------------------------ profile fields

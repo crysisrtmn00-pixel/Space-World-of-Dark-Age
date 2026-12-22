@@ -57,6 +57,17 @@ static class MissingIcons
         // same answer have no client picture to borrow: the panel ships its own drawn ones (ui/images/items/access-scg / access-hsg, item_icons)
         ["bonusbox-doppler-week-1_30x30"] = "bb-01_30x30",
         ["bonusbox-doppler-week-1_100x100"] = "bb-01_100x100",
+        // Assembly ammunition the client has no picture of at all (user screenshot 2026-12-21: a white square in the recipe list): the
+        // Curcubitor mine the pumpkin's, the ice mine the slowdown mine's, TB-01 the IM-01 mine's, the Frozen Claw rocket the R-IC3 ice rocket's
+        ["cc-01_30x30"] = "pumpkin-smile_30x30",
+        ["cc-01_100x100"] = "pumpkin-smile_100x100",
+        ["ice-01_30x30"] = "slm-01_30x30",
+        ["ice-01_100x100"] = "slm-01_100x100",
+        ["tb-01_30x30"] = "im-01_30x30",
+        ["tb-01_100x100"] = "im-01_100x100",
+        ["frozen-claw-rocket_30x30"] = "r-ic3_30x30",
+        ["frozen-claw-rocket_100x100"] = "r-ic3_100x100",
+        ["fwx-com_100x100"] = "fwx-com-eic_100x100",
         // achievement pictures (2026-12-18, see ACHIEVEMENTS): the Summer Mutation's first grade has no small picture (the completion
         // popup's): its own list picture, drawn smaller in the popup's place
         ["achievement_event_summer-mutation_1_30x30"] = "achievement_event_summer-mutation_1_63x63",
@@ -172,6 +183,10 @@ static class MissingIcons
             if (lv == null)
                 throw new MissingMethodException("ItemLevels.GetItemByLevelName");
             h.Patch(lv, prefix: new HarmonyMethod(typeof(MissingIcons), nameof(PetLevelItem)));
+            // the shop's P.E.T. item text must never abort the level click (ClickToggle would stop before the title, price and description)
+            var attrs = AccessTools.Method(typeof(UIShopSystem), "ReturnPetEquipmentAttributes");
+            if (attrs != null)
+                h.Patch(attrs, finalizer: new HarmonyMethod(typeof(MissingIcons), nameof(PetAttrsSafe)));
         }
         catch (Exception e)
         {
@@ -194,25 +209,71 @@ static class MissingIcons
         try
         {
             string s = __0;
-            if (s == null || s.Length <= PET_ITEM.Length || !s.StartsWith(PET_ITEM, StringComparison.Ordinal)
-                || !int.TryParse(s.Substring(PET_ITEM.Length), out int lv) || lv <= 0)
+            if (s == null)
                 return;
             var levels = __instance._levels;
             if (levels == null || levels.ContainsKey(s))
                 return;
-            for (int i = Math.Min(lv - 1, 200); i >= 0; i--)
-                if (levels.ContainsKey(PET_ITEM + i))
-                {
-                    if (petItemShown++ < 3)
-                        Log?.LogInfo($"P.E.T. level item: {s} -> {PET_ITEM}{i}");
-                    __0 = PET_ITEM + i;
-                    return;
-                }
+            if (s.Length > PET_ITEM.Length && s.StartsWith(PET_ITEM, StringComparison.Ordinal)
+                && int.TryParse(s.Substring(PET_ITEM.Length), out int lv) && lv > 0)
+            {
+                for (int i = Math.Min(lv - 1, 200); i >= 0; i--)
+                    if (levels.ContainsKey(PET_ITEM + i))
+                    {
+                        if (petItemShown++ < 3)
+                            Log?.LogInfo($"P.E.T. level item: {s} -> {PET_ITEM}{i}");
+                        __0 = PET_ITEM + i;
+                        return;
+                    }
+                return;
+            }
+            // the shop's "3X" button (ClickToggle -> ReturnPetEquipmentAttributes(lootId + "3X"), 2026-12-21: G-KK1 3X threw a
+            // NullReferenceException and the window kept level 1's text): level 4 if the client has it, else the highest lower one
+            if (s.Length > 2 && s.EndsWith("3X", StringComparison.OrdinalIgnoreCase))
+            {
+                string b = s.Substring(0, s.Length - 2);
+                foreach (var c in new[] { b + "4", b + "3", b + "2", b + "1", b + "0" })
+                    if (levels.ContainsKey(c))
+                    {
+                        if (petItemShown++ < 6)
+                            Log?.LogInfo($"level item: {s} -> {c}");
+                        __0 = c;
+                        return;
+                    }
+                return;
+            }
+            // (2026-12-21) any other item with a level the client's data lacks (the P.E.T. gears' new 4th level "3X": G-KK1, G-TRA1 ...;
+            // the server's pet._gear_level4): the name is <lootId><level>; the highest lower level the client has stands in
+            for (int k = 1; k <= 2 && k < s.Length; k++)
+            {
+                if (!int.TryParse(s.Substring(s.Length - k), out int l) || l <= 0)
+                    continue;
+                string b = s.Substring(0, s.Length - k);
+                for (int i = Math.Min(l - 1, 99); i >= 0; i--)
+                    if (levels.ContainsKey(b + i))
+                    {
+                        if (petItemShown++ < 6)
+                            Log?.LogInfo($"level item: {s} -> {b}{i}");
+                        __0 = b + i;
+                        return;
+                    }
+            }
         }
         catch (Exception e)
         {
             Log?.LogWarning("P.E.T. level item: " + e.Message);
         }
+    }
+
+    static Exception PetAttrsSafe(Exception __exception, ref string __result)
+    {
+        if (__exception != null)
+        {
+            if (petItemShown++ < 6)
+                Log?.LogWarning("shop P.E.T. item text: " + __exception.GetType().Name + " (shown without its attributes)");
+            __result = "";
+        }
+        return null;
     }
 
     // ---- the plugin's own pictures (item_icons)

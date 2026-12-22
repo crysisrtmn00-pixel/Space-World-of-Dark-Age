@@ -71,13 +71,17 @@ def duration_text(sec):
 
 
 COST_NAMES = {           # the game's own names for ores and currencies in the panel's eight languages
-    'currency_uridium': dict(en='uridium', ru='уридий', tr='uridium', de='Uridium', es='uridio', fr='uridium', pl='uridium', pt='urídio'),
-    'currency_credits': dict(en='credits', ru='кредитов', tr='kredi', de='Credits', es='créditos', fr='crédits', pl='kredytów', pt='créditos'),
+    'currency_uridium': dict(en='uridium', ru='уридий', tr='uridium', de='Uridium', es='uridio', fr='uridium', pl='uridium', pt='urídio',
+    ro='uridium'),
+    'currency_credits': dict(en='credits', ru='кредитов', tr='kredi', de='Credits', es='créditos', fr='crédits', pl='kredytów', pt='créditos',
+    ro='credite'),
     'resource_ore_promerium': dict(en='Promerium', ru='Прометиум', tr='Promerium', de='Promerium', es='Promerio', fr='Promérium', pl='Promerium',
-                                   pt='Promério'),
-    'resource_ore_xenomit': dict(en='Xenomit', ru='Ксеномит', tr='Xenomit', de='Xenomit', es='Xenomit', fr='Xénomit', pl='Xenomit', pt='Xenomit'),
-    'resource_ore_seprom': dict(en='Seprom', ru='Сепром', tr='Seprom', de='Seprom', es='Seprom', fr='Seprom', pl='Seprom', pt='Seprom'),
-    'resource_ore_osmium': dict(en='Osmium', ru='Осмий', tr='Osmiyum', de='Osmium', es='Osmio', fr='Osmium', pl='Osm', pt='Ósmio'),
+                                   pt='Promério',
+                                   ro='Promeriu'),
+    'resource_ore_xenomit': dict(en='Xenomit', ru='Ксеномит', tr='Xenomit', de='Xenomit', es='Xenomit', fr='Xénomit', pl='Xenomit', pt='Xenomit',
+    ro='Xenomit'),
+    'resource_ore_seprom': dict(en='Seprom', ru='Сепром', tr='Seprom', de='Seprom', es='Seprom', fr='Seprom', pl='Seprom', pt='Seprom', ro='Seprom'),
+    'resource_ore_osmium': dict(en='Osmium', ru='Осмий', tr='Osmiyum', de='Osmium', es='Osmio', fr='Osmium', pl='Osm', pt='Ósmio', ro='Osmiu'),
 }
 
 
@@ -444,7 +448,9 @@ def view(p, lang, now=None, here=None):
         if lv < MAX_LEVEL:
             ns = stats(p, t, lv + 1)
             nxt = {'level': lv + 1, 'hitpoints': ns['hitpoints'], 'shield': ns['shield'], 'damage': ns['damage'], 'rate': ns['rate'],
-                   'cargo': ns['cargo'], 'research_needed': research_needed(t, lv + 1), 'cost': {'currency_uridium': row(lv)['upgrade']}}
+                   # with the cargo generators in its slots, as capacity() counts them (user screenshot 2026-12-21: "Отсек 350 000" with
+                   # five GEM-AC+ of 5,000,000 each looked like the generators did nothing)
+                   'cargo': ns['cargo'] + sum(GEMS[g]['capacity'] for g in n['slots'] if g in GEMS), 'research_needed': research_needed(t, lv + 1), 'cost': {'currency_uridium': row(lv)['upgrade']}}
         out_types.append({
             'type': t, 'name': info['name'], 'atlas': info['atlas'], 'resource': loc(info['resource'], lang), 'loot': info['loot'],
             'owned': bool(n['owned']), 'level': lv, 'max_level': MAX_LEVEL, 'active': bool(n['active']) and not n['destroyed'],

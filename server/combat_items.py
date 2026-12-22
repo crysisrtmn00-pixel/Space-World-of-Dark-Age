@@ -59,7 +59,8 @@ CPU_TEXT = {         # why a summoning CPU did nothing (alien_cpu; the client ha
                  'es': 'Las CPU alienígenas se están recargando: listas en {sec} s (un mismo tiempo de espera para todas).',
                  'fr': 'Les CPU aliens se rechargent : prêts dans {sec} s (un seul temps de recharge pour tous).',
                  'pl': 'Procesory obcych się ładują: gotowe za {sec} s (wspólny czas odnowienia dla wszystkich).',
-                 'pt': 'As CPUs alienígenas estão recarregando: prontas em {sec} s (uma recarga comum a todas).'},
+                 'pt': 'As CPUs alienígenas estão recarregando: prontas em {sec} s (uma recarga comum a todas).',
+                 'ro': 'CPU-urile extraterestre se reîncarcă: gata în {sec} s (o singură reîncărcare pentru toate).'},
     'maps': {'en': 'Summoning CPUs work on every map except X-1, X-2 and the PvP maps 4-1 to 4-4.',
              'ru': 'Процессоры вызова работают на всех картах, кроме X-1, X-2 и PvP-карт 4-1 – 4-4.',
              'tr': 'Çağırma CPU\'ları X-1, X-2 ve PvP haritaları 4-1 – 4-4 dışındaki tüm haritalarda çalışır.',
@@ -67,7 +68,8 @@ CPU_TEXT = {         # why a summoning CPU did nothing (alien_cpu; the client ha
              'es': 'Las CPU de invocación funcionan en todos los mapas salvo X-1, X-2 y los mapas PvP 4-1 a 4-4.',
              'fr': 'Les CPU d\'invocation fonctionnent sur toutes les cartes sauf X-1, X-2 et les cartes PvP 4-1 à 4-4.',
              'pl': 'Procesory przywołania działają na wszystkich mapach oprócz X-1, X-2 i map PvP 4-1 – 4-4.',
-             'pt': 'As CPUs de invocação funcionam em todos os mapas, exceto X-1, X-2 e os mapas PvP 4-1 a 4-4.'},
+             'pt': 'As CPUs de invocação funcionam em todos os mapas, exceto X-1, X-2 e os mapas PvP 4-1 a 4-4.',
+             'ro': 'CPU-urile de invocare funcționează pe toate hărțile, cu excepția X-1, X-2 și a hărților PvP 4-1 până la 4-4.'},
     'gate': {'en': 'Summoning CPUs do not work in Galaxy Gates and game modes.',
              'ru': 'Процессоры вызова не работают во Вратах и игровых режимах.',
              'tr': 'Çağırma CPU\'ları Galaksi Kapılarında ve oyun modlarında çalışmaz.',
@@ -75,11 +77,13 @@ CPU_TEXT = {         # why a summoning CPU did nothing (alien_cpu; the client ha
              'es': 'Las CPU de invocación no funcionan en las Puertas Galácticas ni en los modos de juego.',
              'fr': 'Les CPU d\'invocation ne fonctionnent pas dans les portails galactiques ni dans les modes de jeu.',
              'pl': 'Procesory przywołania nie działają w Bramach Galaktyki ani w trybach gry.',
-             'pt': 'As CPUs de invocação não funcionam nos Portais Galácticos nem nos modos de jogo.'},
+             'pt': 'As CPUs de invocação não funcionam nos Portais Galácticos nem nos modos de jogo.',
+             'ro': 'CPU-urile de invocare nu funcționează în Porțile galactice și în modurile de joc.'},
     'event': {'en': 'This CPU works only while its event is running.', 'ru': 'Этот процессор работает только во время своего события.',
               'tr': 'Bu CPU yalnızca etkinliği sürerken çalışır.', 'de': 'Diese CPU funktioniert nur während ihres Events.',
               'es': 'Esta CPU solo funciona mientras dura su evento.', 'fr': 'Ce CPU ne fonctionne que pendant son événement.',
-              'pl': 'Ten procesor działa tylko w trakcie swojego wydarzenia.', 'pt': 'Esta CPU só funciona enquanto o seu evento acontece.'}}
+              'pl': 'Ten procesor działa tylko w trakcie swojego wydarzenia.', 'pt': 'Esta CPU só funciona enquanto o seu evento acontece.',
+              'ro': 'Acest CPU funcționează doar cât timp evenimentul său este în desfășurare.'}}
 FORMATIONS = _E['formations']               # drone formation menu items: one shared wait between two changes (S['formation'])
 TOGGLE_DEFAULT = {'aim': False}             # spends Xenomit: does not turn on by itself; the others are on when fitted
 XENOMIT = 3
@@ -173,7 +177,8 @@ LAUNCHER_COOLDOWN = 3.0           # rocket launcher shot cooldown (sec)
 # reloading starts a second after the cooldown (recording 2026-10-27, HST-2 salvos: the cooldown ends at +3 s, loading starts a second later and
 # the first rocket a second after that, all 5 at +9.1 s on average; it used to load from +1 s, under the cooldown: user report 2026-11-07)
 RELOAD_GAP = 1.0
-LAUNCHER_HIT_DELAY = 1.9          # recording (2026-10-27, 94 salvos): the whole salvo lands as one hit 1.86-1.96 s after it (sec)
+LAUNCHER_HIT_DELAY = 1.0          # recording (2026-10-27, 94 salvos): the whole salvo landed as one hit 1.86-1.96 s after it; the plugin
+#                                   flies the salvo twice as fast since 2026-12-21 (HellstormSpeed.cs), so the hit lands at its arrival (sec)
 
 
 def timer_msg(group, ms, cooling=True):

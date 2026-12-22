@@ -135,6 +135,7 @@ internal static class Lang
             "fr" => ("j", "h", "min", "s"),
             "pl" => ("d", "godz", "min", "s"),
             "pt" => ("d", "h", "min", "s"),
+            "ro" => ("z", "h", "min", "s"),
             _ => ("d", "h", "m", "s"),
         };
     }

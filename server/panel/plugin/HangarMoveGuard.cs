@@ -22,7 +22,7 @@ public class HangarMoveGuard : MonoBehaviour
     public HangarMoveGuard(IntPtr p) : base(p) { }
 
     internal static BepInEx.Logging.ManualLogSource Log;
-    const float LIMIT = 20f;
+    const float LIMIT = 6f;                   // 2026-12-21 (user: "зависает при снятии двух лазеров с дрона"): the server answers a move within a frame or two
     float next, since = -1f;
     static int cleared;
 

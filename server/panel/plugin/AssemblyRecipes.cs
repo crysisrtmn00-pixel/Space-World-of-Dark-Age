@@ -46,6 +46,9 @@ public class AssemblyRecipes : MonoBehaviour
     // amounts above the client's 32-bit BuildPart.Ammount (user request 2026-11-28 "убери макс лимит в 2.14 лярда"): the client's recipe holds
     // int.MaxValue, the real amount per build is kept here for the need cell (CostCells); recipe -> material -> amount
     internal static readonly Dictionary<string, Dictionary<string, long>> Real = new(StringComparer.Ordinal);
+    // recipes whose first result is now another item than the client's own (2026-12-21: the Assembly window then shows the result's
+    // description, not the slot recipe's own one, AssemblyPicture.cs)
+    internal static readonly HashSet<string> OtherResult = new(StringComparer.Ordinal);
 
     // a material / result amount: the client's part (at most int.MaxValue) and the real one when bigger
     static int Amount(string recipe, string loot, JsonElement x)
@@ -201,6 +204,9 @@ public class AssemblyRecipes : MonoBehaviour
             GcSafe.SetField(a, nameof(RecipeAttributes.Result), new Il2CppSystem.Collections.Generic.List<BuildPart>());
         if (!Same(a.Result, w.Result))
         {
+            string was = a.Result.Count > 0 ? a.Result[0]?.LootID : null;
+            if (w.Result.Count > 0 && was != w.Result[0].loot)
+                OtherResult.Add(key);
             Fill(a.Result, w.Result);
             changed = true;
         }

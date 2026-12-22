@@ -41,6 +41,9 @@ COMBAT = DATA.load('npc.json')['combat']
 PET = ITEMS['pet']
 GEARS = PET['gears']
 PROTOCOLS = PET['protocols']
+
+if hasattr(DATA, 'gear_level4'):              # every leveled gear has its 3X (game_data.gear_level4; the world's lists too); a panel
+    DATA.gear_level4({'pet': PET})             # started before an update holds an older game_data (PLAY must not fail on that, 2026-12-21)
 HEAT = PET['heat']
 HEAT_ROWS = HEAT['levels']
 HEAT_MAX = HEAT_ROWS[-1]['threshold']
@@ -66,6 +69,7 @@ FRIENDLY_SACRIFICE = 14
 WORKING = {PASSIVE, GUARD, AUTO_LOOT, AUTO_RESOURCE, ENEMY_LOCATOR, RESOURCE_LOCATOR, TRADE_POD, REPAIR_PET, KAMIKAZE, COMBO_REPAIR,
            COMBO_GUARD, HEAT_RELEASE, HP_LINK, COMBAT_BEACON, HP_BEACON, MEGA_MINE, FRIENDLY_SACRIFICE}
 FIGHTING = {GUARD, KAMIKAZE, COMBO_GUARD, HP_LINK}
+OWN_TARGET_DISTANCE = 3000                 # the P.E.T. fights the ship's own target up to this far from the ship (pet.fight)
 # gears with cooldowns -> the name in the client's msg_pet_<name>-gear_cooldown_ready / _not_ready texts
 TIMED = {HP_LINK: 'hp-link', COMBAT_BEACON: 'combat-beacon', HP_BEACON: 'hp-beacon', MEGA_MINE: 'mega-mine'}
 BEACONS = (COMBAT_BEACON, HP_BEACON)
@@ -80,6 +84,7 @@ MINE_UID = [158600000]
 BEACON_ASSET = {HP_BEACON: 71, COMBAT_BEACON: 72}   # AssetTypeModule PET_HP_BEACON / PET_COMBAT_BEACON -> "pet_beacon" (green / red tower; live 2026-11-05)                  # ids of Mega Mine objects on the map (CBS assets 157000000, P.E.T.s 160000000)
 START_MAPS = ('1-1', '2-1', '3-1')       # G-KK1 is not selectable (client msg_pet_kamikaze-gear_not_on_start_maps)
 FUEL_ITEM = 'resource_pet-fuel'            # the store's fuel reserve (refill)
+REFILL_BELOW = 0.1                       # user report 2026-12-22: the reserve filled the tank every tick, the gauge never moved
 FUEL_WARN = 0.1                          # when fuel drops to 10% of the maximum, msg_pet_running_out_of_fuel (the ratio is an adaptation)
 FOLLOW_AHEAD = 1.0                       # while following, how many seconds behind the ship's future position to stay (follow)
 # the client's PetRequest.PetRequestType enum
@@ -127,13 +132,26 @@ def has_levels(loot):
 def level_prices(loot):
     """The levels' uridium prices (wiki, recording; 0 at protocols' level 4 = not sold in the shop) or None."""
     info = GEARS.get(loot) or PROTOCOLS.get(loot)
-    return info.get('price') if info else None
+    if not info:
+        return None
+    pr = list(info.get('price') or [])
+    # protocols' level 4 (0 in the recording = not sold in the shop) is sold since 2026-12-21 (user: "не могу купить 4 уровень"):
+    # AI-ECO1 keeps its own 105,000, the others the same ratio to their level 3 (x 7/3, to a thousand)
+    if loot in PROTOCOLS and len(pr) > 3 and not pr[3] and pr[2]:
+        pr[3] = int(round(pr[2] * 7 / 3 / 1000.0)) * 1000
+    return pr
 
 
-def level_need(lv):
-    """The P.E.T. level needed for a gear/protocol level (wiki: level 2 4, level 3 8, level 4 20)."""
+def level_need(lv, loot=None):
+    """The P.E.T. level needed for a gear/protocol level (wiki: level 2 4, level 3 8, level 4 20). Buying a protocol's level 4 in the shop
+    (loot given) needs P.E.T. level 30 (user 2026-12-21: "если пет 30 уровень")."""
+    if loot in PROTOCOLS and lv >= 4:
+        return PROTOCOL_L4_PET
     need = PET['item_level_req']
     return need[min(max(lv, 1), len(need)) - 1]
+
+
+PROTOCOL_L4_PET = 30
 
 
 def slot_for(loot):
@@ -1314,8 +1332,8 @@ class Pet:
             # fandom Extra: the cloak hides "your ship (including any drones or P.E.T.)"); the client takes 0|n|INV for the P.E.T. unit too
             self.cloak_sent = hidden
             self.send([legacy('0|n|INV|%d|%d' % (self.pid, 1 if hidden else 0))])
-        if self.d['fuel'] < PET['max_fuel']:
-            self.refill()                                            # the store's reserve tops the tank up (rewards won with a full tank)
+        if self.d['fuel'] < PET['max_fuel'] * REFILL_BELOW and self.refill():
+            self.send([self.fuel_msg()])                             # the store's reserve tops the tank up only when it runs low
         if self.d['fuel'] <= 0:
             self.deactivate(msg='msg_pet_out_of_fuel')
             return
@@ -1330,7 +1348,7 @@ class Pet:
             with self.p.lock:
                 self.d['fuel'] = max(0, before - used)
                 self.p.dirty = True
-            if 0 < self.d['fuel'] <= PET['max_fuel'] * FUEL_WARN < before:
+            if 0 < self.d['fuel'] <= PET['max_fuel'] * FUEL_WARN < before and not self.p.resource(FUEL_ITEM):
                 self.send([legacy('0|A|STM|msg_pet_running_out_of_fuel')])
             if self.d['fuel'] <= 0:
                 self.send([self.fuel_msg(), ('PetOutOfFuelCommand', {}), self.init_msg()])
@@ -1535,7 +1553,11 @@ class Pet:
         if n:
             uid = n.id
         pos = asset or (n.mover.pos(now) if n else None)
-        if not pos or math.hypot(pos[0] - hx, pos[1] - hy) > PET['combat_distance']:
+        # the ship's own target (user 2026-12-21: the P.E.T. flew to the Devourer and back and never showed a laser): the ship fires at it
+        # from about combat_distance, so the P.E.T. started and stopped every second; it keeps fighting the ship's target up to OWN_TARGET_DISTANCE
+        own = w.attacking and uid is not None and uid == w.target
+        reach = OWN_TARGET_DISTANCE if own else PET['combat_distance']
+        if not pos or math.hypot(pos[0] - hx, pos[1] - hy) > reach:
             if self.shooting:
                 self.stop_shooting()
             return False
@@ -1570,7 +1592,7 @@ class Pet:
                                                                    laserColor=ITEMS['laser_colors']['ammunition'].get(ammo, 0),
                                                                    isDiminishedBySkillShield=False, skilledLaser=False, visualType=0))])
         if random.random() < SET.chance('player_hit_chance', COMBAT['laser_hit_chance'] * (1 + self.proto('hit'))):
-            base = self.laser_damage(n, pvp=bool(asset))
+            base = self.laser_damage(n, pvp=bool(asset)) * (1 + self.p.lab_bonus(0))        # the ship's laser enrichment (lab) counts too
             base *= 1 + self.row()['damage'] + self.proto('laser') + (self.proto('alien') if n else 0)
             if self.d.get('gear') == HP_LINK:
                 base *= self.gear(HP_LINK).get('pet_damage', 1)
@@ -1586,6 +1608,8 @@ class Pet:
                 w.hit_npc(uid, dmg, 1, shield_only=bool(shield), attacker=self.pid)
         else:
             w.send([('AttackMissedCommand', dict(attackType=mod('AttackTypeModule', attackTypeValue=1), targetUserId=uid, skillColorId=0))])
+        if self.p.lab_bonus(0):
+            w.lab_spend(0, len(lasers))        # user report 2026-12-22: P.E.T. salvos used no enrichment; one charge per laser, misses too
         return True
 
     def stop_shooting(self):

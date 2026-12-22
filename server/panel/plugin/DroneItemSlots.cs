@@ -38,7 +38,9 @@ static class DroneItemSlots
     // went past the row's bottom, half hidden under the next drone's title bar): the row's background grows downwards by what the cells need,
     // its contents stay where they are, everything after it in the list moves down as much and the list grows, so the last row scrolls fully
     // into view. Once per row object (the client makes new rows when it rebuilds the tab).
-    static readonly HashSet<int> grown = new();
+    // row -> how much it was made taller: the client reuses row objects (user screenshot 2026-12-21: an Iris row after an Apis kept the
+    // Apis's height, an empty grey band over the next title), so a row that shows two cells again is put back
+    static readonly Dictionary<int, float> grown = new();
     static int grows;
 
     static void After(UINewHangar __0)
@@ -62,7 +64,7 @@ static class DroneItemSlots
     // the layout moves the rows after it and grows the list. Measured in the row's own space (the layout has not run yet in the postfix).
     static void Grow(RectTransform row)
     {
-        if (row == null || grown.Contains(row.GetInstanceID()))
+        if (row == null)
             return;
         var box = row.Find("item")?.TryCast<RectTransform>();
         var content = row.parent != null ? row.parent.TryCast<RectTransform>() : null;
@@ -79,12 +81,29 @@ static class DroneItemSlots
             float bottom = box.localPosition.y + (c.localPosition.y + c.rect.yMin * c.localScale.y) * box.localScale.y;
             low = Math.Min(low, bottom);
         }
+        int id = row.GetInstanceID();
+        if (grown.TryGetValue(id, out float was))
+        {
+            if (cells > 2)
+                return;                                            // still a 4-cell drone: stays as it is
+            grown.Remove(id);
+            Resize(row, content, -was);                            // two cells again: back to the client's own height
+            return;
+        }
         if (cells <= 2 || low == float.MaxValue)
             return;
-        grown.Add(row.GetInstanceID());
         float extra = row.rect.yMin - low + 8f;                    // what sticks out below the row, and a margin
         if (extra <= 0f)
             return;
+        grown[id] = extra;
+        Resize(row, content, extra);
+        if (grows++ < 4)
+            Log?.LogInfo($"drone item cells: {row.name} {row.rect.height - extra:0} -> {row.rect.height:0} tall (cells reach {low:0})");
+    }
+
+    // the row taller (extra > 0) or back (extra < 0)
+    static void Resize(RectTransform row, RectTransform content, float extra)
+    {
         // the row's contents keep their distance from its top (the layout keeps the top in place): a child anchored at height a of the row
         // moves with (1 - a) of the growth
         for (int i = 0; i < row.childCount; i++)
@@ -103,9 +122,6 @@ static class DroneItemSlots
         }
         row.sizeDelta += new Vector2(0f, extra);
         UnityEngine.UI.LayoutRebuilder.MarkLayoutForRebuild(content);
-        if (grows++ < 4)
-            Log?.LogInfo($"drone item cells: {row.name} {h:0} -> {h + extra:0} tall (cells reach {low:0}, row bottom {row.rect.yMin + extra:0}; " +
-                         $"layout controls height {(vl != null && vl.childControlHeight)}, spacing {(vl != null ? vl.spacing : 0f):0})");
     }
 
     static void Before(UINewHangar __0)
@@ -155,6 +171,9 @@ static class DroneItemSlots
                 continue;
             own++;
             first ??= c;
+            // (2026-12-21) a reused row: the cells this plugin added (3rd, 4th) show only when this drone has them
+            if (own > 2 && c.gameObject.activeSelf != (own <= want))
+                c.gameObject.SetActive(own <= want);
         }
         prepared++;
         if (first == null || own >= want)

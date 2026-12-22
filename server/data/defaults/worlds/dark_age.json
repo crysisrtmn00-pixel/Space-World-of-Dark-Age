@@ -28652,14 +28652,14 @@
       ],
       [
        "resource_booty-key-red",
-       50
+       20
       ]
      ],
      "chance": [
       {
        "item": "equipment_weapon_laser_lf-5",
        "count": 1,
-       "probability": 0.01
+       "probability": 0.03
       },
       {
        "item": "drone_designs_hermes",
@@ -34503,12 +34503,7 @@
     160605,
     176705,
     194419,
-    213909,
-    235353,
-    258947,
-    284906,
-    313467,
-    344891
+    213909
    ]
   },
   "ship_abilities.json": {
@@ -45406,7 +45401,7 @@
    "/recipes/recipe_blueprint-drive-igd-p": {
     "usage": "ALWAYS_USABLE",
     "visibility": "ALWAYS_VISIBLE",
-    "max_count": null,
+    "max_count": 9,
     "scale": 1.0,
     "stackable": true,
     "duration_sec": 5,
@@ -45460,7 +45455,7 @@
    "/recipes/recipe_blueprint-booty-key-silver": {
     "usage": "ALWAYS_USABLE",
     "visibility": "ALWAYS_VISIBLE",
-    "max_count": null,
+    "max_count": 999,
     "scale": 1.0,
     "stackable": true,
     "duration_sec": 5,
@@ -46476,7 +46471,22 @@
     "recorded": 197
    },
    "/recipes/recipe_blueprint-rsb75-blacklight": {
-    "$delete": true
+    "usage": "ALWAYS_USABLE",
+    "visibility": "ALWAYS_VISIBLE",
+    "max_count": 999,
+    "scale": 1.0,
+    "stackable": true,
+    "duration_sec": 5,
+    "level": 0,
+    "parts": {
+     "equipment_weapon_laser_lf-4-pd": 1
+    },
+    "result": {
+     "equipment_weapon_laser_lf-4": 1
+    },
+    "recorded": 199,
+    "ammo_max": true,
+    "added": true
    },
    "/recipes/recipe_blueprint-ship-solaris-plus": {
     "usage": "USABLE_ONCE",
@@ -46507,7 +46517,7 @@
     "level": 0,
     "parts": {
      "resource_collectable_ether-shard": 100,
-     "currency_uridium": 50000
+     "currency_uridium": 500000
     },
     "result": {
      "equipment_weapon_laser_lf-5-mf": 1
@@ -46928,19 +46938,21 @@
     }
    },
    "/recipes/recipe_blueprint-gop-cc-c-10k": {
-    "usage": "USABLE_LIMIT_PER_SCHEDULE",
+    "usage": "ALWAYS_USABLE",
     "visibility": "ON_SCHEDULE",
-    "max_count": 5,
+    "max_count": 999,
     "scale": 1.0,
     "stackable": true,
     "duration_sec": 5,
     "level": 0,
     "parts": {
-     "ammunition_laser_ucb-100": 25000
+     "equipment_weapon_laser_lf-4-hp": 1
     },
     "result": {
-     "ammunition_laser_spacecup_group-c": 10000
-    }
+     "equipment_weapon_laser_lf-4": 1
+    },
+    "added": true,
+    "shown": true
    },
    "/recipes/recipe_blueprint-lottery-capsule": {
     "usage": "ALWAYS_USABLE",
@@ -47078,7 +47090,22 @@
     }
    },
    "/recipes/recipe_blueprint-rsb-75": {
-    "$delete": true
+    "usage": "ALWAYS_USABLE",
+    "visibility": "ON_SCHEDULE",
+    "max_count": 5,
+    "scale": 1.0,
+    "stackable": true,
+    "duration_sec": 5,
+    "level": 0,
+    "parts": {
+     "resource_collectable_neon-prism": 2000
+    },
+    "result": {
+     "equipment_lens_gl-omega": 1
+    },
+    "ammo_max": true,
+    "added": true,
+    "shown": true
    },
    "/recipes/recipe_blueprint-sandstorm-chimera": {
     "usage": "USABLE_ONCE",
@@ -47387,20 +47414,22 @@
     "shown": true
    },
    "/recipes/recipe_blueprint-flower-token-scrapium": {
-    "usage": "ALWAYS_USABLE",
     "visibility": "ON_SCHEDULE",
-    "max_count": null,
+    "level": 0,
+    "usage": "ALWAYS_USABLE",
+    "max_count": 999,
     "scale": 1.0,
     "stackable": true,
     "duration_sec": 5,
-    "level": 0,
     "parts": {
      "resource_collectable_flower-token": 100
     },
     "result": {
      "resource_collectable_scrapium": 10
     },
-    "shown": true
+    "added": true,
+    "shown": true,
+    "ammo_max": true
    },
    "/recipes/recipe_blueprint-flower-token-npc-nuke": {
     "usage": "ALWAYS_USABLE",
@@ -47435,7 +47464,22 @@
     "shown": true
    },
    "/recipes/recipe_blueprint-flower-token-k-300m": {
-    "$delete": true
+    "visibility": "ON_SCHEDULE",
+    "level": 0,
+    "usage": "ALWAYS_USABLE",
+    "max_count": 999,
+    "scale": 1.0,
+    "stackable": true,
+    "duration_sec": 5,
+    "parts": {
+     "ammunition_rocketlauncher_ubr-100": 20000
+    },
+    "result": {
+     "ammunition_rocketlauncher_bdr1212": 2500
+    },
+    "added": true,
+    "shown": true,
+    "ammo_max": true
    },
    "/recipes/recipe_blueprint-flower-token-frozen-labyrinth-key": {
     "usage": "USABLE_ONCE",
@@ -48698,7 +48742,7 @@
    "/recipes/recipe_blueprint-chromin-rcb140": {
     "usage": "ALWAYS_USABLE",
     "visibility": "ON_SCHEDULE",
-    "max_count": null,
+    "max_count": 999,
     "scale": 1.0,
     "stackable": true,
     "duration_sec": 5,
@@ -49000,10 +49044,39 @@
     }
    },
    "/recipes/recipe_blueprint-emaa-20-10k-once": {
-    "$delete": true
+    "usage": "ALWAYS_USABLE",
+    "visibility": "ON_SCHEDULE",
+    "max_count": 999,
+    "scale": 1.0,
+    "stackable": true,
+    "duration_sec": 5,
+    "level": 0,
+    "parts": {
+     "equipment_weapon_laser_lf-3": 100
+    },
+    "result": {
+     "equipment_weapon_laser_lf-4": 1
+    },
+    "added": true,
+    "shown": true
    },
    "/recipes/recipe_blueprint-emaa-20-10k-repeat": {
-    "$delete": true
+    "usage": "ALWAYS_USABLE",
+    "visibility": "ON_SCHEDULE",
+    "max_count": 999,
+    "scale": 1.0,
+    "stackable": true,
+    "duration_sec": 5,
+    "level": 0,
+    "parts": {
+     "equipment_weapon_laser_lf-4": 10
+    },
+    "result": {
+     "equipment_weapon_laser_lf-5": 1
+    },
+    "ammo_max": true,
+    "added": true,
+    "shown": true
    },
    "/recipes/recipe_blueprint-goliath-plus-amor": {
     "usage": "USABLE_ONCE",
@@ -49158,7 +49231,21 @@
     }
    },
    "/recipes/recipe_blueprint-job-100-10k-valentine": {
-    "$delete": true
+    "usage": "ALWAYS_USABLE",
+    "visibility": "ON_SCHEDULE",
+    "max_count": 999,
+    "scale": 1.0,
+    "stackable": true,
+    "duration_sec": 5,
+    "level": 0,
+    "parts": {
+     "ammunition_rocket_plt-3030": 10000
+    },
+    "result": {
+     "ammunition_rocket_bdr-1211": 2500
+    },
+    "added": true,
+    "shown": true
    },
    "/recipes/recipe_blueprint-npc-nuke-empyrian": {
     "usage": "ALWAYS_USABLE",
@@ -49255,7 +49342,22 @@
     }
    },
    "/recipes/recipe_blueprint-rsb-75-1-worldboss": {
-    "$delete": true
+    "usage": "ALWAYS_USABLE",
+    "visibility": "ON_SCHEDULE",
+    "max_count": 999,
+    "scale": 1.0,
+    "stackable": true,
+    "duration_sec": 5,
+    "level": 0,
+    "parts": {
+     "equipment_weapon_laser_lf-4-md": 1
+    },
+    "result": {
+     "equipment_weapon_laser_lf-4": 1
+    },
+    "ammo_max": true,
+    "added": true,
+    "shown": true
    },
    "/recipes/recipe_blueprint-solaris-amor": {
     "usage": "USABLE_ONCE",
@@ -49391,7 +49493,22 @@
     "$delete": true
    },
    "/recipes/recipe_blueprint-mcb-50": {
-    "$delete": true
+    "usage": "ALWAYS_USABLE",
+    "visibility": "ON_SCHEDULE",
+    "max_count": 999,
+    "scale": 1.0,
+    "stackable": true,
+    "duration_sec": 5,
+    "level": 0,
+    "parts": {
+     "ammunition_rocket_bdr-1211": 10000
+    },
+    "result": {
+     "ammunition_specialammo_k-300m": 2500
+    },
+    "recorded": 48,
+    "ammo_max": true,
+    "added": true
    },
    "/recipes/recipe_blueprint-wiz-x-empyrian-l": {
     "$delete": true
@@ -49434,10 +49551,40 @@
     "shown": true
    },
    "/recipes/recipe_blueprint-emaa-20-3500-laser": {
-    "$delete": true
+    "usage": "ALWAYS_USABLE",
+    "visibility": "ON_SCHEDULE",
+    "max_count": 999,
+    "scale": 1.0,
+    "stackable": true,
+    "duration_sec": 5,
+    "level": 0,
+    "parts": {
+     "equipment_weapon_laser_lf-5": 4
+    },
+    "result": {
+     "equipment_weapon_laser_lf-5-al": 1
+    },
+    "ammo_max": true,
+    "added": true,
+    "shown": true
    },
    "/recipes/recipe_blueprint-emaa-20-3500-laser-pet": {
-    "$delete": true
+    "usage": "ALWAYS_USABLE",
+    "visibility": "ON_SCHEDULE",
+    "max_count": 999,
+    "scale": 1.0,
+    "stackable": true,
+    "duration_sec": 5,
+    "level": 0,
+    "parts": {
+     "equipment_weapon_laser_lf-5-al": 5
+    },
+    "result": {
+     "equipment_weapon_laser_lf-5-mf": 1
+    },
+    "ammo_max": true,
+    "added": true,
+    "shown": true
    },
    "/recipes/recipe_blueprint-ubr-100": {
     "usage": "ALWAYS_USABLE",
@@ -49458,19 +49605,77 @@
     "recorded": 146
    },
    "/recipes/recipe_blueprint-rsb75-40k": {
-    "$delete": true
+    "usage": "ALWAYS_USABLE",
+    "visibility": "ON_SCHEDULE",
+    "max_count": 999,
+    "scale": 1.0,
+    "stackable": true,
+    "duration_sec": 5,
+    "level": 0,
+    "parts": {
+     "equipment_weapon_laser_lf-4-unstable": 1
+    },
+    "result": {
+     "equipment_weapon_laser_lf-4": 1
+    },
+    "added": true,
+    "shown": true
    },
    "/recipes/recipe_blueprint-extra-energy-atlas-s": {
-    "$delete": true
+    "usage": "ALWAYS_USABLE",
+    "visibility": "ON_SCHEDULE",
+    "max_count": 20,
+    "scale": 1.0,
+    "stackable": true,
+    "duration_sec": 5,
+    "level": 0,
+    "parts": {
+     "resource_logfile": 10000000
+    },
+    "result": {
+     "equipment_generator_shield_ugs-hp01": 1
+    },
+    "added": true,
+    "shown": true
    },
    "/recipes/recipe_blueprint-hstrm-01-empyrian": {
-    "$delete": true
+    "usage": "ALWAYS_USABLE",
+    "visibility": "ON_SCHEDULE",
+    "max_count": 999,
+    "scale": 1.0,
+    "stackable": true,
+    "duration_sec": 5,
+    "level": 0,
+    "parts": {
+     "ammunition_rocket_plt-2021": 10000
+    },
+    "result": {
+     "ammunition_rocket_plt-3030": 2500
+    },
+    "ammo_max": true,
+    "added": true,
+    "shown": true
    },
    "/recipes/recipe_blueprint-ucb-100-5k-valentine": {
     "$delete": true
    },
    "/recipes/recipe_blueprint-ubr-100-50-worldboss": {
-    "$delete": true
+    "usage": "ALWAYS_USABLE",
+    "visibility": "ON_SCHEDULE",
+    "max_count": 999,
+    "scale": 1.0,
+    "stackable": true,
+    "duration_sec": 5,
+    "level": 0,
+    "parts": {
+     "equipment_generator_shield_sg3n-b03": 200
+    },
+    "result": {
+     "equipment_generator_shield_ugs-hp01": 1
+    },
+    "ammo_max": true,
+    "added": true,
+    "shown": true
    },
    "/recipes/recipe_recipe-test27": {
     "usage": "ALWAYS_USABLE",
@@ -49760,26 +49965,27 @@
     "visibility": "ON_SCHEDULE",
     "level": 0,
     "usage": "ALWAYS_USABLE",
-    "max_count": null,
+    "max_count": 999,
     "scale": 1.0,
     "stackable": true,
     "duration_sec": 5,
     "parts": {
      "resource_collectable_scrapium": 120,
-     "resource_collectable_mucosum": 5,
+     "resource_collectable_mucosum": 50,
      "resource_collectable_boltrum": 1
     },
     "result": {
      "ammunition_laser_job-100": 1000
     },
     "added": true,
-    "shown": true
+    "shown": true,
+    "ammo_max": true
    },
    "/recipes/recipe_recipe-test2": {
     "visibility": "ON_SCHEDULE",
     "level": 0,
     "usage": "ALWAYS_USABLE",
-    "max_count": null,
+    "max_count": 999,
     "scale": 1.0,
     "stackable": true,
     "duration_sec": 5,
@@ -49789,10 +49995,11 @@
      "resource_collectable_boltrum": 4
     },
     "result": {
-     "ammunition_slug_ths-d01": 1000
+     "ammunition_slug_ths-d01": 10
     },
     "added": true,
-    "shown": true
+    "shown": true,
+    "ammo_max": true
    },
    "/recipes/recipe_recipe-test12": {
     "visibility": "ON_SCHEDULE",
@@ -49912,12 +50119,12 @@
     "visibility": "ON_SCHEDULE",
     "level": 0,
     "usage": "ALWAYS_USABLE",
-    "max_count": null,
+    "max_count": 999,
     "scale": 1.0,
     "stackable": true,
     "duration_sec": 5,
     "parts": {
-     "resource_collectable_boltrum": 12,
+     "resource_collectable_boltrum": 120,
      "resource_collectable_scrapium": 33,
      "resource_collectable_prismatium": 40
     },
@@ -49925,7 +50132,8 @@
      "ammunition_rocketlauncher_obr-100": 100
     },
     "added": true,
-    "shown": true
+    "shown": true,
+    "ammo_max": true
    },
    "/recipes/recipe_recipe-test26": {
     "visibility": "ON_SCHEDULE",
@@ -50024,6 +50232,122 @@
    },
    "/recipes/recipe_recipe-test20": {
     "$delete": true
+   },
+   "/recipes/recipe_blueprint-flower-token-dd-m1": {
+    "visibility": "ON_SCHEDULE",
+    "level": 0,
+    "usage": "ALWAYS_USABLE",
+    "max_count": 999,
+    "scale": 1.0,
+    "stackable": true,
+    "duration_sec": 5,
+    "parts": {
+     "resource_collectable_scrapium": 50,
+     "resource_collectable_mucosum": 20,
+     "resource_collectable_boltrum": 10
+    },
+    "result": {
+     "ammunition_laser_vb-142": 1000
+    },
+    "added": true,
+    "shown": true,
+    "ammo_max": true
+   },
+   "/recipes/recipe_blueprint-flower-token-h-mt": {
+    "visibility": "ON_SCHEDULE",
+    "level": 0,
+    "usage": "ALWAYS_USABLE",
+    "max_count": 999,
+    "scale": 1.0,
+    "stackable": true,
+    "duration_sec": 5,
+    "parts": {
+     "resource_collectable_boltrum": 30,
+     "resource_collectable_scrapium": 82,
+     "resource_collectable_prismatium": 10
+    },
+    "result": {
+     "ammunition_rocket_plt-2021": 100
+    },
+    "added": true,
+    "shown": true,
+    "ammo_max": true
+   },
+   "/recipes/recipe_blueprint-flower-token-h-nca": {
+    "visibility": "ON_SCHEDULE",
+    "level": 0,
+    "usage": "ALWAYS_USABLE",
+    "max_count": 999,
+    "scale": 1.0,
+    "stackable": true,
+    "duration_sec": 5,
+    "parts": {
+     "resource_collectable_boltrum": 40,
+     "resource_collectable_scrapium": 100,
+     "resource_collectable_prismatium": 10
+    },
+    "result": {
+     "ammunition_rocket_plt-3030": 100
+    },
+    "added": true,
+    "shown": true,
+    "ammo_max": true
+   },
+   "/recipes/recipe_blueprint-flower-token-h-hp": {
+    "visibility": "ON_SCHEDULE",
+    "level": 0,
+    "usage": "ALWAYS_USABLE",
+    "max_count": 999,
+    "scale": 1.0,
+    "stackable": true,
+    "duration_sec": 5,
+    "parts": {
+     "resource_collectable_boltrum": 70,
+     "resource_collectable_scrapium": 70,
+     "resource_collectable_prismatium": 10
+    },
+    "result": {
+     "ammunition_rocket_bdr-1211": 100
+    },
+    "added": true,
+    "shown": true,
+    "ammo_max": true
+   },
+   "/recipes/recipe_blueprint-flower-token-jump-vouchers": {
+    "visibility": "ON_SCHEDULE",
+    "level": 0,
+    "usage": "ALWAYS_USABLE",
+    "max_count": 999,
+    "scale": 1.0,
+    "stackable": true,
+    "duration_sec": 5,
+    "parts": {
+     "resource_collectable_boltrum": 22,
+     "resource_collectable_scrapium": 60,
+     "resource_collectable_prismatium": 25
+    },
+    "result": {
+     "ammunition_rocketlauncher_pir-100": 100
+    },
+    "added": true,
+    "shown": true,
+    "ammo_max": true
+   },
+   "/recipes/recipe_blueprint-green-booty-key-20": {
+    "usage": "ALWAYS_USABLE",
+    "visibility": "ON_SCHEDULE",
+    "max_count": 999,
+    "scale": 1.0,
+    "stackable": false,
+    "duration_sec": 5,
+    "level": 0,
+    "parts": {
+     "resource_collectable_proxium": 15
+    },
+    "result": {
+     "resource_booty-key": 20,
+     "resource_collectable_duothrin": 1
+    }
    }
   },
   "upgrade_levels.json": {
@@ -50316,6 +50640,6 @@
    ]
   }
  },
- "update": "2026-12-21 00:08:46",
+ "update": "2026-12-21 22:20:12",
  "version": 1
 }

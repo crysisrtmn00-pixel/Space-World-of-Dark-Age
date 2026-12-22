@@ -3,6 +3,8 @@
 Journal lines are kept as an English template with {0} placeholders and its values, so the panel shows them in its own language (pilot.js
 PIL_NOTES lists every template); the server log gets the English text."""
 import time
+
+import loot as LOOT
 from collections import deque
 
 KEYS = ('kills', 'boxes', 'deaths', 'revives', 'jumps', 'ep', 'honor', 'credits', 'uridium', 'spent_credits', 'spent_uridium', 'sales', 'gates',
@@ -58,6 +60,8 @@ class Stats:
             self.add('kills')
         elif kind in ('bonus', 'cargo'):
             self.add('boxes')
+        elif kind == 'box' and kw.get('tip') in LOOT.BOXES and not kw.get('pet'):
+            self.add('boxes')                       # keyed boxes (pirate, Black Light ...): their only event (2026-12-21: 10,000 red chests showed 0)
         elif kind == 'gain':
             for k in ('ep', 'honor', 'credits', 'uridium'):
                 v = kw.get(k) or 0

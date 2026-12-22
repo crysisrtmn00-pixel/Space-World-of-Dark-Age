@@ -118,6 +118,26 @@ MODULE_TYPE_IDS = {'DAMAGE': 1, 'HP': 2, 'SHIELD': 3, 'SPECIAL': 4}       # Ship
 # 10 module slots; the label gets this command in space only: a rank change's in-place rebuild (world.badge_refresh) and a module or
 # ship change (apply_stats). The label never shows more than six marks either way.
 CLIENT_MODULE_MARKS = 6
+# the hangar tooltip's characteristics (Shop.item_stats), {0} = the value
+ITEM_STAT_TEXT = {
+    'damage': {'en': 'Damage: {0}', 'ru': 'Урон: {0}', 'tr': 'Hasar: {0}', 'de': 'Schaden: {0}', 'es': 'Daño: {0}', 'fr': 'Dégâts : {0}',
+               'pl': 'Obrażenia: {0}', 'pt': 'Dano: {0}', 'ro': 'Daune: {0}'},
+    'pvp_damage': {'en': 'Damage to players: {0}', 'ru': 'Урон по игрокам: {0}', 'tr': 'Oyunculara hasar: {0}', 'de': 'Schaden an Spielern: {0}',
+                   'es': 'Daño a jugadores: {0}', 'fr': 'Dégâts aux joueurs : {0}', 'pl': 'Obrażenia graczom: {0}', 'pt': 'Dano a jogadores: {0}',
+                   'ro': 'Daune asupra jucătorilor: {0}'},
+    'shield': {'en': 'Shield: {0}', 'ru': 'Щит: {0}', 'tr': 'Kalkan: {0}', 'de': 'Schild: {0}', 'es': 'Escudo: {0}', 'fr': 'Bouclier : {0}',
+               'pl': 'Osłona: {0}', 'pt': 'Escudo: {0}', 'ro': 'Scut: {0}'},
+    'absorb': {'en': 'Absorption: {0}', 'ru': 'Поглощение: {0}', 'tr': 'Emilim: {0}', 'de': 'Absorption: {0}', 'es': 'Absorción: {0}',
+               'fr': 'Absorption : {0}', 'pl': 'Absorpcja: {0}', 'pt': 'Absorção: {0}', 'ro': 'Absorbție: {0}'},
+    'speed': {'en': 'Speed: +{0}', 'ru': 'Скорость: +{0}', 'tr': 'Hız: +{0}', 'de': 'Geschwindigkeit: +{0}', 'es': 'Velocidad: +{0}',
+              'fr': 'Vitesse : +{0}', 'pl': 'Prędkość: +{0}', 'pt': 'Velocidade: +{0}', 'ro': 'Viteză: +{0}'},
+    'repair_min': {'en': 'Repair: {0} HP/min', 'ru': 'Ремонт: {0} HP/мин', 'tr': 'Onarım: {0} HP/dk', 'de': 'Reparatur: {0} HP/Min',
+                   'es': 'Reparación: {0} HP/min', 'fr': 'Réparation : {0} PV/min', 'pl': 'Naprawa: {0} HP/min', 'pt': 'Reparo: {0} HP/min',
+                   'ro': 'Reparare: {0} HP/min'},
+    'repair_full': {'en': 'Full repair: {0} s', 'ru': 'Полный ремонт: {0} с', 'tr': 'Tam onarım: {0} sn', 'de': 'Volle Reparatur: {0} s',
+                    'es': 'Reparación completa: {0} s', 'fr': 'Réparation complète : {0} s', 'pl': 'Pełna naprawa: {0} s',
+                    'pt': 'Reparo completo: {0} s', 'ro': 'Reparare completă: {0} s'},
+}
 ORES = {int(t): loot for t, loot in ITEMS['ores']['kinds'].items()}     # OreType -> item (hangar inventory)
 DRONES = ITEMS['drones']
 FORMS = ITEMS['formations']
@@ -791,7 +811,44 @@ class Shop:
         elif UPG.max_level(loot) and str(iid) in self.p.d['items']:
             it['level'] = UPG.item_level(self.p, iid)               # upgrade level (0 = 1 in the client)
             it['UpgradeLevel'] = UPG.badge(loot, it['level'])       # level badge in the inventory and slots
+        stats = self.item_stats(iid, loot)
+        if stats:                                                   # the tooltip's characteristics (plugin HangarItemInfo.cs)
+            it['extAttributes'] = list(it.get('extAttributes') or []) + [mod('TupleTwoModule', param0='ooStats', param1=stats)]
         return it
+
+    def item_stats(self, iid, loot):
+        """The item's characteristics for the hangar tooltip, one line each in the client's language (user screenshot 2026-12-21: the
+        Умертвитель LF-5 tooltip showed no damage, "название и характеристики"): the world's values with the item's upgrade level, as the
+        game counts them (lasers: damage, against players; shield generators: shield, absorption; speed generators; repair robots)."""
+        import texts as TX
+        lv = UPG.item_level(self.p, iid) if str(iid) in self.p.d['items'] else 0
+        say = lambda k, v: TX.pick(ITEM_STAT_TEXT[k], self.lang).format(v)
+        num = lambda v: '{:,}'.format(int(round(v)))
+        out = []
+        la = ITEMS.get('lasers', {}).get(loot)
+        if isinstance(la, dict) and la.get('damage'):
+            out.append(say('damage', num(la['damage'] * UPG.factor(loot, lv, UPG.LASER))))
+            if la.get('pvp_damage'):
+                out.append(say('pvp_damage', num(la['pvp_damage'] * UPG.factor(loot, lv, UPG.LASER))))
+        sh = ITEMS.get('shield_generators', {}).get(loot)
+        if isinstance(sh, dict) and sh.get('shield'):
+            out.append(say('shield', num(sh['shield'] * UPG.factor(loot, lv, UPG.SHIELD))))
+            if sh.get('absorb') is not None:
+                out.append(say('absorb', '%d%%' % round(sh['absorb'] * 100)))
+        sp = ITEMS.get('speed_generators', {}).get(loot)
+        if isinstance(sp, dict) and sp.get('speed'):
+            out.append(say('speed', num(sp['speed'])))
+        pg = PETM.GEARS.get(loot) or PETM.PROTOCOLS.get(loot)
+        if isinstance(pg, dict) and str(iid) in self.p.d['items']:       # P.E.T. gear / protocol at its level, the world's values (pet_stats)
+            import pet_stats as PS
+            out += PS.lines(pg, self.p.item_level(iid) or 1, self.lang)
+        rb = ITEMS.get('repair_robots', {}).get(loot)
+        if isinstance(rb, dict):
+            if rb.get('hp_per_minute'):
+                out.append(say('repair_min', num(rb['hp_per_minute'])))
+            if rb.get('full_repair_sec'):
+                out.append(say('repair_full', num(rb['full_repair_sec'])))
+        return '\n'.join(out)
 
     def pack(self, items):
         return ('InventoryItemPack', {'items': items})
@@ -1049,15 +1106,19 @@ class Shop:
                 grades = [str(n) for n in range(1, min(len(prices), 3) + 1)]
                 if len(prices) > 3 and prices[3] and it['lootId'] in PETM.GEARS:
                     grades.append('3X')
-                top = min(len(grades), max(n for n in range(1, len(prices) + 1) if lv >= PETM.level_need(n)))
+                elif len(prices) > 3 and prices[3] and it['lootId'] in PETM.PROTOCOLS:
+                    grades.append('4')                     # protocols' level 4 in the shop (2026-12-21, pet.level_prices)
+                top = min(len(grades), max(n for n in range(1, len(prices) + 1) if lv >= PETM.level_need(n, it['lootId'])))
                 it.update(maxAmount=top, maxlevel=top, levelGrades='[%s]' % ','.join(grades))
             if prices and it.get('LevelDataList'):
                 # the level button's price and text (ClickToggle: LevelDataList[level]) are the same as what is bought: the ones in the save stayed, on G-HR1
                 # 15,000 / 32,000 showed while 32,000 / 55,000 was charged; the panel's multiplier is here too
                 rows = it['LevelDataList'] = [dict(r) for r in it['LevelDataList']]
+                while len(rows) < len(prices):              # a level the recording has no row for (the gears' new 3X, pet._gear_level4)
+                    rows.append(dict(rows[-1]))
                 for r, u0, u in zip(rows, prices, it['price']):
                     if u0:                                 # 0: not sold in the shop (the row in the save stays); u can be 0 with the multiplier (free)
-                        r.update(price=int(u), cost='{:,} U.'.format(int(u)))
+                        r.update(price=int(u), cost='{:,} U.'.format(int(u)), currency='real', isElite=1)
             if it['lootId'] == PETM.HULL and it.get('LevelDataList'):
                 # G-HP1 is a copy of G-REP1 (ek_magaza template): the detail panel and confirmation window read from LevelDataList, in the copy G-REP1's
                 # prices stayed (2,500 U. was shown and 25,000 U. charged, live 2026-10-24): in each row the upgrade's price
@@ -1267,9 +1328,9 @@ class Shop:
             # purchase this P.E.T. Gear level from the shop")
             self.log('   no purchase: %s level %d (not sold in the shop)' % (loot, level))
             return [] if quick else [self.buy_cmd(loot, category, buy_category, 0, error=stack_msg('pet_gear_shop_level_limit'))]
-        elif level > 1 and (not self.pet.owned or self.pet.d['level'] < PETM.level_need(level)):
+        elif level > 1 and (not self.pet.owned or self.pet.d['level'] < PETM.level_need(level, loot)):
             # wiki: P.E.T. level 4 for a level 2 gear/protocol, 8 for level 3, 20 for level 4 (client: pet_gear_shop_level_limit)
-            self.log('   no purchase: %s level %d (P.E.T. level %d required)' % (loot, level, PETM.level_need(level)))
+            self.log('   no purchase: %s level %d (P.E.T. level %d required)' % (loot, level, PETM.level_need(level, loot)))
             return [] if quick else [self.buy_cmd(loot, category, buy_category, 0, error=stack_msg('pet_gear_shop_level_limit'))]
         if self.package_done(loot) and loot in self.p.d.get('unique_packages', []):     # a unique package once (panel: paket_siniri;
             # if its contents already exist the rules below give the game's own error: items_shop_error_ship_contains_ship ...). The client's

@@ -9,6 +9,7 @@
    "fr": "Vague de froid",
    "pl": "Mroźna fala",
    "pt": "Onda de frio",
+   "ro": "Val de frig",
    "key": "q2_condition_FINISH_GALAXY_GATE_COLDWAVE_EASY"
   },
   "Gauntlet of Plutus": {
@@ -19,6 +20,7 @@
    "fr": "Gantelet de Plutus",
    "pl": "Rękawica Plutusa",
    "pt": "Portal do Plutus",
+   "ro": "Încercarea lui Plutus",
    "key": "title_plutus"
   },
   "Plutus' Trove of Riches": {
@@ -29,6 +31,7 @@
    "fr": "Salle au trésor de Plutus",
    "pl": "Skarbiec Plutusa",
    "pt": "Covil dos Tesouros do Plutus",
+   "ro": "Comoara lui Plutus",
    "key": "title_plutus_trove"
   },
   "Tiered Arena": {
@@ -39,6 +42,7 @@
    "fr": "Arène à plusieurs niveaux",
    "pl": "Arena Poziomowa",
    "pt": "Tiered Arena",
+   "ro": "Arena pe niveluri",
    "key": "title_tieredArena"
   },
   "Trial of Terrors": {
@@ -49,6 +53,7 @@
    "fr": "Épreuve de la terreur",
    "pl": "Próba grozy",
    "pt": "Portal do Terror",
+   "ro": "Proba terorii",
    "key": "title_Halloween2016"
   },
   "Permafrost Fissure": {
@@ -59,6 +64,7 @@
    "fr": "Fissure Permafrost",
    "pl": "Szczelina Wiecznej Zmarzliny",
    "pt": "Fissura Permafrost",
+   "ro": "Fisura Permafrost",
    "key": "title_permafrost_fissure"
   },
   "Quarantine Zone": {
@@ -69,6 +75,7 @@
    "fr": "Zone de quarantaine",
    "pl": "Strefa kwarantanny",
    "pt": "Zona de Quarentena",
+   "ro": "Zona de carantină",
    "key": "title_quarantine_zone"
   },
   "Compromising Invasion": {
@@ -79,6 +86,7 @@
    "fr": "Invasion compromettante",
    "pl": "Inwazja",
    "pt": "Invasão Comprometedora",
+   "ro": "Invazie compromițătoare",
    "key": "quest_title_122106"
   },
   "Devolarium Attack": {
@@ -89,6 +97,7 @@
    "fr": "Attaque de Devolariums",
    "pl": "Atak Devolarium",
    "pt": "Ataque Devolarium",
+   "ro": "Atacul Devolarium",
    "key": "title_devolarium_attack"
   },
   "Custom Tournament": {
@@ -99,6 +108,7 @@
    "fr": "Tournoi personnalisé",
    "pl": "Turniej niestandardowy",
    "pt": "Torneio Personalizado",
+   "ro": "Turneu personalizat",
    "key": "title_custom_tournament"
   },
   "Eternal Blacklight": {
@@ -109,6 +119,7 @@
    "fr": "Portail Black Light éternel",
    "pl": "Wrota Wieczności Black Light",
    "pt": "Gate Eterno Black Light",
+   "ro": "Black Light eternă",
    "key": "ship_boost_event_blacklight_maps"
   },
   "Astral Ascension": {
@@ -119,6 +130,7 @@
    "fr": "Ascension astrale",
    "pl": "Gwiezdne Wzniesienie",
    "pt": "Ascensão Astral",
+   "ro": "Ascensiune astrală",
    "key": "title_astral_ascension"
   },
   "Treacherous Domain": {
@@ -129,6 +141,7 @@
    "fr": "Domaine trompeur",
    "pl": "Zdradzieckie królestwo",
    "pt": "Domínio Traiçoeiro",
+   "ro": "Domeniul trădător",
    "key": "title_WorldBoss"
   },
   "Kristallon Apotheosis": {
@@ -139,6 +152,7 @@
    "fr": "Apothéose Kristallon",
    "pl": "Ubóstwienie Krystallonów",
    "pt": "Apoteose Kristallon",
+   "ro": "Apoteoza Kristallon",
    "key": "title_kristallon_apotheosis"
   },
   "Command Hall": {
@@ -149,6 +163,7 @@
    "fr": "Centre de commandement",
    "pl": "Sala dowodzenia",
    "pt": "Centro de Comando",
+   "ro": "Sala de comandă",
    "key": "title_command_hall"
   },
   "Frozen Labyrinth": {
@@ -159,6 +174,7 @@
    "fr": "Labyrinthe de glace",
    "pl": "Zamarznięty Labirynt",
    "pt": "Labirinto Gélido",
+   "ro": "Labirintul înghețat",
    "key": "title_frozen_labyrinth"
   },
   "Eternal Gate": {
@@ -169,6 +185,7 @@
    "fr": "Portail éternel",
    "pl": "Wrota Wieczności",
    "pt": "Gate Eterno",
+   "ro": "Poarta eternă",
    "key": "title_eternal_gate"
   },
   "Vortex of Greed": {
@@ -179,6 +196,7 @@
    "fr": "Vortex de cupidité",
    "pl": "Wir Chciwości",
    "pt": "Vórtice da Ganância",
+   "ro": "Vârtejul lăcomiei",
    "key": "label_strikeandexit"
   },
   "Escort VRU": {
@@ -189,6 +207,7 @@
    "fr": "Escorte VRU",
    "pl": "Eskorta VRU",
    "pt": "Escolta VRU",
+   "ro": "Escortă VRU",
    "key": "title_escort_vru"
   },
   "Escort MMO": {
@@ -199,6 +218,7 @@
    "fr": "Escorte MMO",
    "pl": "Eskorta MMO",
    "pt": "Escolta MMO",
+   "ro": "Escortă MMO",
    "key": "title_escort_mmo"
   },
   "Escort EIC": {
@@ -209,6 +229,7 @@
    "fr": "Escorte EIC",
    "pl": "Eskorta EIC",
    "pt": "Escolta EIC",
+   "ro": "Escortă EIC",
    "key": "title_escort_eic"
   },
   "Experiment Zone": {
@@ -219,6 +240,7 @@
    "fr": "Zone d'expérimentation",
    "pl": "Strefa eksperymentalna",
    "pt": "Zona Experimental",
+   "ro": "Zona de experimente",
    "key": "title_experiment_zone"
   },
   "Demaner Escort": {
@@ -229,6 +251,7 @@
    "fr": "Escorte Demaner",
    "pl": "Eskorta Demaner",
    "pt": "Escolta Demaner",
+   "ro": "Escorta Demaner",
    "source": "plugin_texts.json"
   },
   "Pirate Raid": {
@@ -239,6 +262,7 @@
    "fr": "Raid pirate",
    "pl": "Napad piratów",
    "pt": "Ataque pirata",
+   "ro": "Raid pirat",
    "source": "plugin_texts.json"
   },
   "Hermes Gate": {
@@ -249,6 +273,7 @@
    "fr": "Portail Hermès",
    "pl": "Brama Hermes",
    "pt": "Portal Hermes",
+   "ro": "Poarta Hermes",
    "source": "plugin_texts.json"
   },
   "Birthday Gate": {
@@ -259,6 +284,7 @@
    "fr": "Portail d'anniversaire",
    "pl": "Brama urodzinowa",
    "pt": "Portão de aniversário",
+   "ro": "Poarta aniversară",
    "source": "own"
   },
   "MMO Invasion": {
@@ -269,6 +295,7 @@
    "fr": "Invasion MMO",
    "pl": "Inwazja MMO",
    "pt": "Invasão MMO",
+   "ro": "Invazie MMO",
    "key": "title_invasion"
   },
   "EIC Invasion": {
@@ -279,6 +306,7 @@
    "fr": "Invasion EIC",
    "pl": "Inwazja EIC",
    "pt": "Invasão EIC",
+   "ro": "Invazie EIC",
    "key": "title_invasion"
   },
   "VRU Invasion": {
@@ -289,6 +317,7 @@
    "fr": "Invasion VRU",
    "pl": "Inwazja VRU",
    "pt": "Invasão VRU",
+   "ro": "Invazie VRU",
    "key": "title_invasion"
   }
  },
@@ -308,6 +337,7 @@
    "fr": "Vague de froid (Facile)",
    "pl": "Mroźna fala (poziom łatwy)",
    "pt": "Onda de frio (fácil)",
+   "ro": "Val de frig (Ușor)",
    "key": "q2_condition_FINISH_GALAXY_GATE_COLDWAVE_EASY"
   },
   "The Breach (Hard)": {
@@ -318,6 +348,7 @@
    "fr": "Vague de froid (Difficile)",
    "pl": "Mroźna fala (poziom trudny)",
    "pt": "Onda de frio (difícil)",
+   "ro": "Val de frig (Greu)",
    "key": "q2_condition_FINISH_GALAXY_GATE_COLDWAVE_HARD"
   },
   "Tiered Arena (Low)": {
@@ -328,6 +359,7 @@
    "fr": "Arène à plusieurs niveaux (bas)",
    "pl": "Arena Poziomowa (nisko)",
    "pt": "Tiered Arena (inferior)",
+   "ro": "Arena pe niveluri (Jos)",
    "key": "title_tieredArena_low"
   },
   "Tiered Arena (High)": {
@@ -338,6 +370,7 @@
    "fr": "Arène à plusieurs niveaux (haut)",
    "pl": "Arena Poziomowa (wysoko)",
    "pt": "Tiered Arena (superior)",
+   "ro": "Arena pe niveluri (Sus)",
    "key": "title_tieredArena_high"
   }
  },
@@ -350,6 +383,7 @@
    "fr": "Facile",
    "pl": "Łatwy",
    "pt": "Fácil",
+   "ro": "Ușor",
    "key": "trinitytrials_difficulty1"
   },
   "normal": {
@@ -360,6 +394,7 @@
    "fr": "Normal",
    "pl": "Normalny",
    "pt": "Normal",
+   "ro": "Normal",
    "key": "trinitytrials_difficulty2"
   },
   "hard": {
@@ -370,6 +405,7 @@
    "fr": "Difficile",
    "pl": "Trudny",
    "pt": "Difícil",
+   "ro": "Greu",
    "key": "trinitytrials_difficulty3"
   }
  },
@@ -381,7 +417,8 @@
    "es": "Ola frío",
    "fr": "Froid",
    "pl": "Mróz",
-   "pt": "Frio"
+   "pt": "Frio",
+   "ro": "Frig"
   },
   "Gauntlet of Plutus": {
    "ru": "Plutus",
@@ -390,7 +427,8 @@
    "es": "Plutus",
    "fr": "Plutus",
    "pl": "Plutus",
-   "pt": "Plutus"
+   "pt": "Plutus",
+   "ro": "Plutus"
   },
   "Plutus' Trove of Riches": {
    "ru": "Тайник",
@@ -399,7 +437,8 @@
    "es": "Riquezas",
    "fr": "Trésor",
    "pl": "Skarbiec",
-   "pt": "Tesouros"
+   "pt": "Tesouros",
+   "ro": "Comoara"
   },
   "Tiered Arena": {
    "ru": "Арена",
@@ -408,7 +447,8 @@
    "es": "Arena",
    "fr": "Arène",
    "pl": "Arena",
-   "pt": "Arena"
+   "pt": "Arena",
+   "ro": "Arena"
   },
   "Trial of Terrors": {
    "ru": "Ужасы",
@@ -417,7 +457,8 @@
    "es": "Terrores",
    "fr": "Terreur",
    "pl": "Groza",
-   "pt": "Terror"
+   "pt": "Terror",
+   "ro": "Teroare"
   },
   "Permafrost Fissure": {
    "ru": "Трещина",
@@ -426,7 +467,8 @@
    "es": "Fisura",
    "fr": "Permafrost",
    "pl": "Szczelina",
-   "pt": "Permafrost"
+   "pt": "Permafrost",
+   "ro": "Permafrost"
   },
   "Quarantine Zone": {
    "ru": "Карантин",
@@ -435,7 +477,8 @@
    "es": "Cuarentena",
    "fr": "Quarantaine",
    "pl": "Kwarantanna",
-   "pt": "Quarentena"
+   "pt": "Quarentena",
+   "ro": "Carantină"
   },
   "Compromising Invasion": {
    "ru": "П. вторжение",
@@ -444,7 +487,8 @@
    "es": "I. comprom.",
    "fr": "Inv. compr.",
    "pl": "Inwazja",
-   "pt": "Inv. Compr."
+   "pt": "Inv. Compr.",
+   "ro": "Inv. compr."
   },
   "Devolarium Attack": {
    "ru": "Деволариумы",
@@ -453,7 +497,8 @@
    "es": "Devolarium",
    "fr": "Devolariums",
    "pl": "Devolarium",
-   "pt": "Devolarium"
+   "pt": "Devolarium",
+   "ro": "Devolarium"
   },
   "Custom Tournament": {
    "ru": "Свой турнир",
@@ -462,7 +507,8 @@
    "es": "Torneo",
    "fr": "Tournoi",
    "pl": "Turniej",
-   "pt": "Torneio"
+   "pt": "Torneio",
+   "ro": "Turneu"
   },
   "Eternal Blacklight": {
    "ru": "Black Light",
@@ -471,7 +517,8 @@
    "es": "Black Light",
    "fr": "Black Light",
    "pl": "Black Light",
-   "pt": "Black Light"
+   "pt": "Black Light",
+   "ro": "Black Light"
   },
   "Astral Ascension": {
    "ru": "Астрал",
@@ -480,7 +527,8 @@
    "es": "Astral",
    "fr": "Astral",
    "pl": "Wzniesienie",
-   "pt": "Astral"
+   "pt": "Astral",
+   "ro": "Astral"
   },
   "Treacherous Domain": {
    "ru": "Коварство",
@@ -489,7 +537,8 @@
    "es": "Dominio",
    "fr": "Domaine",
    "pl": "Królestwo",
-   "pt": "Domínio"
+   "pt": "Domínio",
+   "ro": "Domeniu"
   },
   "Kristallon Apotheosis": {
    "ru": "Апофеоз",
@@ -498,7 +547,8 @@
    "es": "Apoteosis",
    "fr": "Apothéose",
    "pl": "Ubóstwienie",
-   "pt": "Apoteose"
+   "pt": "Apoteose",
+   "ro": "Apoteoză"
   },
   "Command Hall": {
    "ru": "Команд. зал",
@@ -507,7 +557,8 @@
    "es": "Salón mando",
    "fr": "Centre cmd.",
    "pl": "Sala dowodz.",
-   "pt": "Comando"
+   "pt": "Comando",
+   "ro": "Comandă"
   },
   "Frozen Labyrinth": {
    "ru": "Лабиринт",
@@ -516,7 +567,8 @@
    "es": "Laberinto",
    "fr": "Labyrinthe",
    "pl": "Labirynt",
-   "pt": "Labirinto"
+   "pt": "Labirinto",
+   "ro": "Labirint"
   },
   "Eternal Gate": {
    "ru": "Вечность",
@@ -525,7 +577,8 @@
    "es": "P. eterna",
    "fr": "P. éternel",
    "pl": "Wieczność",
-   "pt": "Gate Eterno"
+   "pt": "Gate Eterno",
+   "ro": "P. eternă"
   },
   "Vortex of Greed": {
    "ru": "Пучина",
@@ -534,7 +587,8 @@
    "es": "Codicia",
    "fr": "Cupidité",
    "pl": "Chciwość",
-   "pt": "Ganância"
+   "pt": "Ganância",
+   "ro": "Lăcomie"
   },
   "Escort VRU": {
    "ru": "Конв. VRU",
@@ -543,7 +597,8 @@
    "es": "Esc. VRU",
    "fr": "Esc. VRU",
    "pl": "Esk. VRU",
-   "pt": "Esc. VRU"
+   "pt": "Esc. VRU",
+   "ro": "Esc. VRU"
   },
   "Escort MMO": {
    "ru": "Конв. MMO",
@@ -552,7 +607,8 @@
    "es": "Esc. MMO",
    "fr": "Esc. MMO",
    "pl": "Esk. MMO",
-   "pt": "Esc. MMO"
+   "pt": "Esc. MMO",
+   "ro": "Esc. MMO"
   },
   "Escort EIC": {
    "ru": "Конв. EIC",
@@ -561,7 +617,8 @@
    "es": "Esc. EIC",
    "fr": "Esc. EIC",
    "pl": "Esk. EIC",
-   "pt": "Esc. EIC"
+   "pt": "Esc. EIC",
+   "ro": "Esc. EIC"
   },
   "Experiment Zone": {
    "ru": "Эксп.",
@@ -570,7 +627,8 @@
    "es": "Z. exp.",
    "fr": "Z. exp.",
    "pl": "Eksp.",
-   "pt": "Z. Exp."
+   "pt": "Z. Exp.",
+   "ro": "Z. exp."
   },
   "Demaner Escort": {
    "ru": "Demaner",
@@ -579,7 +637,8 @@
    "es": "Demaner",
    "fr": "Demaner",
    "pl": "Demaner",
-   "pt": "Demaner"
+   "pt": "Demaner",
+   "ro": "Demaner"
   },
   "Pirate Raid": {
    "ru": "Пират. налёт",
@@ -588,7 +647,8 @@
    "es": "Piratas",
    "fr": "Raid pirate",
    "pl": "Napad pir.",
-   "pt": "Ataque pir."
+   "pt": "Ataque pir.",
+   "ro": "Raid pirat"
   },
   "Hermes Gate": {
    "ru": "GG Hermes",
@@ -597,7 +657,8 @@
    "es": "GG Hermes",
    "fr": "GG Hermes",
    "pl": "GG Hermes",
-   "pt": "GG Hermes"
+   "pt": "GG Hermes",
+   "ro": "GG Hermes"
   },
   "Birthday Gate": {
    "ru": "День рожд.",
@@ -606,7 +667,8 @@
    "es": "Cumpleaños",
    "fr": "Anniversaire",
    "pl": "Urodziny",
-   "pt": "Aniversário"
+   "pt": "Aniversário",
+   "ro": "Aniversară"
   },
   "MMO Invasion": {
    "ru": "Интерв. MMO",
@@ -615,7 +677,8 @@
    "es": "Invasión MMO",
    "fr": "Invasion MMO",
    "pl": "Inwazja MMO",
-   "pt": "Invasão MMO"
+   "pt": "Invasão MMO",
+   "ro": "Invazie MMO"
   },
   "EIC Invasion": {
    "ru": "Интерв. EIC",
@@ -624,7 +687,8 @@
    "es": "Invasión EIC",
    "fr": "Invasion EIC",
    "pl": "Inwazja EIC",
-   "pt": "Invasão EIC"
+   "pt": "Invasão EIC",
+   "ro": "Invazie EIC"
   },
   "VRU Invasion": {
    "ru": "Интерв. VRU",
@@ -633,7 +697,8 @@
    "es": "Invasión VRU",
    "fr": "Invasion VRU",
    "pl": "Inwazja VRU",
-   "pt": "Invasão VRU"
+   "pt": "Invasão VRU",
+   "ro": "Invazie VRU"
   }
  },
  "letters": {
@@ -684,6 +749,13 @@
    "normal": "N",
    "hard": "D",
    "low": "I",
+   "high": "S"
+  },
+  "ro": {
+   "easy": "U",
+   "normal": "N",
+   "hard": "G",
+   "low": "J",
    "high": "S"
   }
  }

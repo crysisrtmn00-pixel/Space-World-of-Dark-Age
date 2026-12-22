@@ -13,7 +13,8 @@
     "es": "Xenomit",
     "fr": "Xénomit",
     "pl": "Xenomit",
-    "pt": "Xenomit"
+    "pt": "Xenomit",
+    "ro": "Xenomit"
    },
    "pilot_level": 23,
    "order": {
@@ -40,7 +41,8 @@
     "es": "Seprom",
     "fr": "Seprom",
     "pl": "Seprom",
-    "pt": "Seprom"
+    "pt": "Seprom",
+    "ro": "Seprom"
    },
    "pilot_level": 24,
    "order": {
@@ -67,7 +69,8 @@
     "es": "Osmio",
     "fr": "Osmium",
     "pl": "Osm",
-    "pt": "Ósmio"
+    "pt": "Ósmio",
+    "ro": "Osmiu"
    },
    "pilot_level": 25,
    "order": {
@@ -410,7 +413,8 @@
     "es": "Reactor general",
     "fr": "Réacteur général",
     "pl": "Reaktor ogólnie",
-    "pt": "Reator geral"
+    "pt": "Reator geral",
+    "ro": "Reactor general"
    },
    "description": {
     "en": "Opens the next reactor levels.",
@@ -420,7 +424,8 @@
     "es": "Desbloquea los siguientes niveles de reactor.",
     "fr": "Débloque les niveaux de réacteur suivants.",
     "pl": "Odblokowuje kolejne poziomy reaktorów.",
-    "pt": "Libera os próximos níveis de reator."
+    "pt": "Libera os próximos níveis de reator.",
+    "ro": "Deblochează nivelurile următoare ale reactoarelor."
    },
    "icon": "reactor_overall_item.png",
    "max": 10,
@@ -536,7 +541,8 @@
     "es": "Daño del reactor",
     "fr": "Dégâts du réacteur",
     "pl": "Obrażenia reaktora",
-    "pt": "Dano do reator"
+    "pt": "Dano do reator",
+    "ro": "Daune reactor"
    },
    "description": {
     "en": "Your reactors' damage.",
@@ -546,7 +552,8 @@
     "es": "El daño de tus reactores.",
     "fr": "Les dégâts de tes réacteurs.",
     "pl": "Obrażenia twoich reaktorów.",
-    "pt": "O dano dos seus reatores."
+    "pt": "O dano dos seus reatores.",
+    "ro": "Daunele reactoarelor tale."
    },
    "icon": "reactor_damage_item.png",
    "max": 40,
@@ -922,7 +929,8 @@
     "es": "Vida del reactor",
     "fr": "Points de vie du réacteur",
     "pl": "Punkty życia reaktora",
-    "pt": "Pontos de vida do reator"
+    "pt": "Pontos de vida do reator",
+    "ro": "Puncte de viață reactor"
    },
    "description": {
     "en": "Your reactors' hitpoints.",
@@ -932,7 +940,8 @@
     "es": "Los puntos de vida de tus reactores.",
     "fr": "Les points de vie de tes réacteurs.",
     "pl": "Punkty życia twoich reaktorów.",
-    "pt": "Os pontos de vida dos seus reatores."
+    "pt": "Os pontos de vida dos seus reatores.",
+    "ro": "Punctele de viață ale reactoarelor tale."
    },
    "icon": "reactor_hitpoints_item.png",
    "max": 40,
@@ -1308,7 +1317,8 @@
     "es": "Escudos del reactor",
     "fr": "Boucliers du réacteur",
     "pl": "Tarcze reaktora",
-    "pt": "Escudos do reator"
+    "pt": "Escudos do reator",
+    "ro": "Scuturi reactor"
    },
    "description": {
     "en": "Your reactors' shields.",
@@ -1318,7 +1328,8 @@
     "es": "Los escudos de tus reactores.",
     "fr": "Les boucliers de tes réacteurs.",
     "pl": "Tarcze twoich reaktorów.",
-    "pt": "Os escudos dos seus reatores."
+    "pt": "Os escudos dos seus reatores.",
+    "ro": "Scuturile reactoarelor tale."
    },
    "icon": "reactor_shields_item.png",
    "max": 40,
@@ -1694,7 +1705,8 @@
     "es": "Escudos de nave contra reactores",
     "fr": "Boucliers de vaisseau anti-réacteur",
     "pl": "Tarcze statku przed reaktorami",
-    "pt": "Escudos da nave contra reatores"
+    "pt": "Escudos da nave contra reatores",
+    "ro": "Scuturi navă contra reactoarelor"
    },
    "description": {
     "en": "Less damage to your ship from reactors.",
@@ -1704,7 +1716,8 @@
     "es": "Menos daño a tu nave por los reactores.",
     "fr": "Moins de dégâts à ton vaisseau par les réacteurs.",
     "pl": "Mniej obrażeń twojego statku od reaktorów.",
-    "pt": "Menos dano à sua nave pelos reatores."
+    "pt": "Menos dano à sua nave pelos reatores.",
+    "ro": "Daune mai mici primite de nava ta de la reactoare."
    },
    "icon": "reactor_LESSdamage_item.png",
    "max": 40,
@@ -2080,7 +2093,8 @@
     "es": "Daño a reactores",
     "fr": "Dégâts aux réacteurs",
     "pl": "Obrażenia reaktorom",
-    "pt": "Dano a reatores"
+    "pt": "Dano a reatores",
+    "ro": "Daune asupra reactoarelor"
    },
    "description": {
     "en": "More damage from your ship to reactors.",
@@ -2090,7 +2104,8 @@
     "es": "Más daño de tu nave a los reactores.",
     "fr": "Plus de dégâts de ton vaisseau aux réacteurs.",
     "pl": "Więcej obrażeń twojego statku dla reaktorów.",
-    "pt": "Mais dano da sua nave aos reatores."
+    "pt": "Mais dano da sua nave aos reatores.",
+    "ro": "Daune mai mari provocate de nava ta reactoarelor."
    },
    "icon": "moreDamageToReactors.png",
    "max": 30,
@@ -3087,6 +3102,87 @@
    "msg_kill": "Você destruiu %s.",
    "msg_already_owned": "Você já tem este reator.",
    "msg_busy_order": "Já está a caminho."
+  },
+  "ro": {
+   "title": "Reactoare",
+   "tab_reactors": "Reactoare",
+   "tab_research": "Cercetare",
+   "tab_shop": "Magazin",
+   "tab_log": "Jurnal",
+   "level": "Nivel",
+   "hitpoints": "Puncte de viață",
+   "shield": "Scut",
+   "damage": "Daune",
+   "rate": "Producție / min",
+   "cargo": "Cală",
+   "stored": "Stocat",
+   "next_level": "Nivelul următor",
+   "max_level": "Nivel maxim",
+   "cargo_generators": "Generatoare de cală",
+   "empty_slot": "gol",
+   "not_owned": "Nedeținut",
+   "owned": "Deținut",
+   "state_active": "Plasat: %s",
+   "state_idle": "În hangar",
+   "state_destroyed": "Distrus",
+   "place": "Plasează aici",
+   "collect": "Colectează",
+   "repair": "Repară",
+   "upgrade": "Îmbunătățește",
+   "remove": "Scoate",
+   "install": "Instalează",
+   "order": "Comandă",
+   "buy": "Cumpără acum",
+   "sell": "Vinde",
+   "start": "Cercetează",
+   "running": "În desfășurare",
+   "delivery": "Livrare %s",
+   "in_delivery": "Pe drum: %s",
+   "ready_in": "gata în %s",
+   "cost": "Cost",
+   "research_needed": "Necesită „Reactor general” %d",
+   "pilot_level": "Nivel pilot %d",
+   "bonus": "Bonus",
+   "in_stock": "În stoc: %d",
+   "log_empty": "Niciun reactor nu a fost distrus.",
+   "log_line": "%s ți-a distrus %s (%s %s pierdute)",
+   "yes": "Da",
+   "no": "Nu",
+   "msg_placed": "%s plasat pe %s.",
+   "msg_moved": "%s mutat pe %s.",
+   "msg_map": "Reactoarele nu pot fi plasate pe această hartă.",
+   "msg_zone": "Reactoarele nu pot fi plasate într-o zonă sigură.",
+   "msg_cooldown": "Așteaptă %d s.",
+   "msg_destroyed": "Reactorul este distrus: repară-l mai întâi.",
+   "msg_not_owned": "Nu deții acest reactor.",
+   "msg_collected": "%s: %s %s colectat.",
+   "msg_cargo_full": "Cala ta este plină.",
+   "msg_nothing": "Încă nu ai nimic de colectat.",
+   "msg_not_placed": "Reactorul nu este plasat pe această hartă.",
+   "msg_not_space": "Doar în spațiu.",
+   "msg_not_enough": "Nu ajunge: %s.",
+   "msg_level": "Ai nevoie de nivelul de pilot %d.",
+   "msg_ordered": "%s comandat: gata în %s.",
+   "msg_bought": "%s cumpărat.",
+   "msg_delivered": "%s livrat.",
+   "msg_upgraded": "%s îmbunătățit la nivelul %d.",
+   "msg_repaired": "%s reparat: plasează-l din nou.",
+   "msg_research_started": "Cercetare %s nivelul %d: gata în %s.",
+   "msg_research_done": "Cercetarea %s nivelul %d s-a terminat.",
+   "msg_research_busy": "O altă cercetare este în desfășurare.",
+   "msg_research_max": "Nivelul maxim a fost atins.",
+   "msg_research_needed": "Necesită cercetarea „Reactor general” nivelul %d.",
+   "msg_max_level": "Reactorul este la nivelul maxim.",
+   "msg_not_destroyed": "Reactorul nu este distrus.",
+   "msg_slot_full": "Toate sloturile de cală sunt ocupate.",
+   "msg_no_gem": "Nu ai un astfel de generator de cală.",
+   "msg_installed": "%s instalat în %s.",
+   "msg_removed": "%s scos din %s.",
+   "msg_sold": "%s vândut pentru %s credite.",
+   "msg_lost": "%s ți-a distrus %s (%s %s pierdute).",
+   "msg_kill": "Ai distrus %s.",
+   "msg_already_owned": "Deții deja acest reactor.",
+   "msg_busy_order": "Deja pe drum."
   }
  }
 }

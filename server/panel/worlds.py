@@ -3062,6 +3062,24 @@ def write_item_slots(client, did):
     return len(m)
 
 
+PET_STATS_FILE = os.path.join('BepInEx', 'openorbit', 'pet_stats.json')
+
+
+def write_pet_stats(client, did):
+    """PLAY: the P.E.T. gears' and protocols' characteristics per level in every language with the world's values (user 2026-12-21: "в описании
+    механизмов не видно моих изменений"; the plugin's PetStats.cs puts them in the shop's level text) -> how many items."""
+    if not client or not os.path.isdir(os.path.join(client, 'BepInEx')):
+        return 0
+    import pet_stats as PS
+    it = world_data(did, 'items.json') if did and did != STANDARD and var(did) else copy.deepcopy(raw('items.json'))
+    if hasattr(DATA, 'gear_level4'):              # a panel started before an update holds an older game_data
+        DATA.gear_level4(it)
+    pet = it.get('pet') or {}
+    m = PS.table(pet.get('gears'), pet.get('protocols'))
+    _write_file(os.path.join(client, PET_STATS_FILE), m)
+    return len(m)
+
+
 # ---- the item descriptions with the world's slots (user request 2026-11-28: "если я поменяю и добавлю лазеры караблю то в описаннии будет
 # мое количество а не стандарт ... также с петов и дронами"; the shop's ship panel showed the client's own numbers, e.g. Hammerclaw Plus
 # lasers 12 / generators 14 while the server gives 14 / 16 and this world 18 / 18)

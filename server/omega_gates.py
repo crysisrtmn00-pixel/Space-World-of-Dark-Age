@@ -58,6 +58,7 @@ OMEGA_BACK = {
     'fr': 'Omega : le vaisseau retourne dans {name} ({n} vies restantes).',
     'pl': 'Omega: statek wraca do bramy {name} (pozostało żyć: {n}).',
     'pt': 'Omega: a nave volta para {name} (restam {n} vidas).',
+    'ro': 'Omega: nava se întoarce în {name} ({n} vieți rămase).',
 }
 OMEGA_ENTER = {
     'en': 'Omega: the ship enters {name}.',
@@ -68,6 +69,7 @@ OMEGA_ENTER = {
     'fr': 'Omega : le vaisseau entre dans {name}.',
     'pl': 'Omega: statek wlatuje do bramy {name}.',
     'pt': 'Omega: a nave entra em {name}.',
+    'ro': 'Omega: nava intră în {name}.',
 }
 OMEGA_LOST = {
     'en': 'Omega: {name} has no lives left, so the ship stays at the base.',
@@ -78,6 +80,7 @@ OMEGA_LOST = {
     'fr': 'Omega : {name} n’a plus de vies, le vaisseau reste à la base.',
     'pl': 'Omega: brama {name} nie ma już żyć, statek zostaje w bazie.',
     'pt': 'Omega: {name} não tem mais vidas, então a nave fica na base.',
+    'ro': 'Omega: {name} nu mai are vieți, așa că nava rămâne la bază.',
 }
 OMEGA_NO_PORTAL = {
     'en': "Omega: {name}'s portal is not on this map. Fly to it and switch Omega on there.",
@@ -88,6 +91,7 @@ OMEGA_NO_PORTAL = {
     'fr': "Omega : le portail de {name} n'est pas sur cette carte. Vole jusqu'à lui et active Omega là-bas.",
     'pl': 'Omega: portalu bramy {name} nie ma na tej mapie. Leć do niego i tam włącz Omegę.',
     'pt': 'Omega: o portal de {name} não está neste mapa. Voe até ele e ligue o Omega lá.',
+    'ro': 'Omega: portalul pentru {name} nu este pe această hartă. Zboară până la el și pornește Omega acolo.',
 }
 
 

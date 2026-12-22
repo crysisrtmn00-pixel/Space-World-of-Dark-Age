@@ -571,7 +571,14 @@
 - **Auto-lock off key** (21 December): a key (Ё / ` by default) turns auto-lock off in game and Q turns it on again (and locks the nearest target), with an on-screen message; with auto-lock off the ship no longer picks a new target by itself after a kill.
 - **Boxes in the Auto Mode's Mining tab** (21 December): the Mining tab has its own "Boxes and patrol" card, and both tabs can choose which keyed box types (pirate, Black Light, Astral ...) are taken.
 - **Galaxy Gates: every reward in the World Editor** (21 December): a gate's item rewards (Hermes' red trophy keys and credits), its box resources and its extra energy are listed and editable.
-- **Ammunition built up to 999 at once** (21 December): every ammunition recipe without its own limit can be built up to 999 times in one go.
+- **Everything built up to 999 at once** (21 December): every Assembly recipe that can be built any time (ammunition and all the others) builds up to 999 at once, unless the world set another limit for it.
+- **World Editor: sorting in Assembly** (21 December): the recipe list sorts by the game's order, name, type of the result (ammunition by kind, then equipment, ships ...), build time or number of materials.
+- **Romanian language** (21 December): the panel (pick "Română" on the Panel page), the texts this build adds inside the game, the server's messages and the translated quests are also in Romanian; a game client set to Romanian gets them.
+- **Hangar: characteristics and a short description in the tooltip** (21 December): pointing at an item in the hangar shows, under its name, its characteristics with its upgrade level and the world's values (lasers: damage, damage to players; shield generators: shield, absorption; speed generators; repair robots) and a short description, in the game's language.
+- **P.E.T. protocols: level 4 in the shop** (21 December): every AI protocol now has a 4th level button in the shop (for a P.E.T. of level 30 or higher): AI-ECO1 105,000 U., the others in the same ratio to their level 3 (25,000 -> 58,000, 45,000 -> 105,000, 50,000 -> 117,000).
+- **P.E.T. gears: level 4 (3X) for every gear with levels** (21 December): G-TRA1, G-REP1, G-KK1, G-FS1, CSR-02, CGM-02 and G-HR1 got the 3X tier the others had (P.E.T. level 20): price level 3 x 4/3, each value one more step the way it went from level 2 to 3 (e.g. G-KK1 100,000 damage, 15 s cooldown, 67,000 U.). The World Editor shows and edits the 3X value of every gear too (a world's own 3-level values get their 3X the same way), and the shop's level text and the hangar tooltip show the world's values of P.E.T. gears and protocols at the chosen level instead of the client's built-in numbers.
+- **Shop: quantity for P.E.T. gears and protocols** (21 December): a "- N +" row under the level buttons buys up to 1,000 of the chosen level at once (Shift: by 10); the price shows the total.
+- **Hellstorm salvo twice as fast** (21 December): the rocket launcher's rockets fly to the target in half the time on the screen (single rockets unchanged), and the salvo's damage lands when they arrive (1.0 s instead of 1.9 s).
 
 ## Bug fixes
 
@@ -666,6 +673,8 @@
 
 ### Server
 
+- **P.E.T. uses the laser enrichment** (22 December): P.E.T. salvos now take the lab's laser enrichment like your own lasers, both its damage bonus and one charge per P.E.T. laser per salvo (misses too).
+- **P.E.T. fuel gauge moves** (22 December): the fuel reserve in your storage refilled the tank every moment, so the tank always looked full. Now the tank goes down as the P.E.T. works and takes fuel from the reserve only when it falls below 10%. The low-fuel warning shows only when the reserve is empty.
 - **Premium**:
   - A daily premium won at auction went to storage instead of activating.
   - Premium won during a session was not shown until the next login.
@@ -793,3 +802,17 @@
 - **Long 1 000-energy spins on the server** (21 December): a spin of a gate with many parts took up to 2 seconds; it now takes a few milliseconds.
 - **Bots that could not be clicked** (21 December): a ship whose pooled game object had once served a P.E.T. kept the P.E.T.'s mark, so a click on it was swallowed (about one bot in three in a crowd); the mark is now removed before every click.
 - **Auto Mode left keyed boxes alone** (21 December): with no ore or target and patrol off, the ship stood still while the ticked boxes (red pirate chests ...) lay beyond the box radius; it now goes for them anywhere on the map, the radius only limits detours from other work.
+- **Auto Mode: opened keyed boxes counted, keys running out shown** (21 December): the session's Boxes counter skipped keyed boxes (it showed 0 after 10,000 red chests); they are counted now. When the keys of a ticked box type run out, the journal says so once instead of the ship standing idle without a word.
+- **Assembly: the right picture and the 999 limit for every ammunition** (21 December): the big picture of an ammunition recipe whose item has no video of its own (ELS, GSP, THS, AUS and COS ammunition) kept showing the item looked at before (a crate, a rocket); it shows the item's own picture now. CC-01, ICE-01, TB-01 and the Frozen Claw rocket, white squares in the list, have pictures. An ammunition recipe changed in the World Editor without a limit showed "0/0" and built one at a time; it gets 999 like the others.
+- **Bots: a big pack opens quickly** (21 December): "Open" on a pack of thousands of bots seemed to do nothing: the pack's record (47 MB for 2,999 bots) was read three times, 9-14 seconds with no sign of loading. It is read once now (1-3 seconds), the bot packs page shows at once, and a loading sign appears right after the click.
+- **Assembly: the right description, long names fit** (21 December): an added ammunition recipe showed the text of the recipe it was written over ("Gives 10 plasmids." under 1000x infection laser ammunition); it shows the ammunition's own description now. A long title such as "250000x Infection laser ammunition (x8)" ran past the frame; it shrinks to fit.
+- **The client's version line hidden** (21 December): "DarkOrbit:1.1.121" and the time line beside it ("20:27 21 Dec") in the bottom right corner of the connection screen are no longer shown.
+- **Reactors: the bay counts the cargo generators** (21 December): the card shows the bay with the generators in its slots, and the next level's bay includes them too (it showed only the level's own 350,000 under five GEM-AC+).
+- **Bots: the roster of a big pack no longer freezes the panel** (21 December): the list draws 100 bots at a time with a button for more, and the search waits for a pause in typing.
+- **Ship upgrade modules: no limit per type** (21 December): any number of modules of the same type (damage, HP, shield, special) can be fitted, and each one counts ("Only one module of each type" is gone).
+- **Panel: a world's own map by its name** (21 December): the save card and the header showed "503" for Dark Age's Infernal; they show the map's name now.
+- **Shop: the 3X level of a P.E.T. gear** (21 December): clicking 3X threw an error in the client and the window kept level 1's name and text; it shows the level now.
+- **Hangar, Drones tab** (21 December): a row reused after a 4-slot drone (Apis, Zeus) keeps no empty band and no extra cells, and a hangar move whose loading picture hangs is cleared after 6 seconds instead of 20.
+- **P.E.T. fights the ship's target from afar** (21 December): when the ship fired at an alien from about 1,000 away (a big boss such as the Devourer), the P.E.T. flew to it and back every second and its lasers never showed; it now keeps fighting the ship's own target up to 3,000 away from the ship.
+- **Rockets fired by hand as fast as in Auto Mode** (21 December): a rocket press that reached the server a little before the reload ended was dropped, so by hand the next rocket waited a whole reload more; such a press is now fired the moment the rocket is ready.
+- **Group window: the invitation mode button switches** (21 December): the client sends the mode it shows, so the button stayed on; a click now switches between "only the leader invites" and "everyone invites".

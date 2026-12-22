@@ -96,6 +96,10 @@ def apply(data, patches, file=''):
             n += 1
         except (KeyError, IndexError, ValueError, TypeError):
             _SKIPPED.append((file, route))
+    if file == 'recipes.json' and n:
+        ammo_limits(data)
+    if file == 'items.json' and n:
+        gear_level4(data)
     return n
 
 
@@ -114,6 +118,32 @@ def raw(file):
             _SKIPPED.append((file, 'client items: %s' % e))
     if file == 'recipes.json':
         add_recipes(d)
+    if file == 'items.json':
+        gear_level4(d)
+    return d
+
+
+def gear_level4(d):
+    """Every P.E.T. gear with shop levels has a 4th one, the shop's "3X" (user 2026-12-21: "не у всех механизмах пет 4 уровень", then
+    "нету 4 уровня редактирование": also in the World Editor, and a world's own 3-level lists): its price is level 3's x 4/3 (to a thousand,
+    as G-AL1 37,500 -> 50,000) and each value list goes one more step the way it went from level 2 to 3 (a cooldown at least half of level
+    3's, a share at most 95%). Lists that already have 4 values stay."""
+    gears = ((d.get('pet') or {}).get('gears') or {}) if isinstance(d, dict) else {}
+    for g in gears.values():
+        pr = g.get('price') if isinstance(g, dict) else None
+        if not isinstance(pr, list) or len(pr) < 3 or not pr[2]:
+            continue
+        if len(pr) == 3:
+            g['price'] = pr + [int(round(pr[2] * 4 / 3 / 1000.0)) * 1000]
+        for k, v in list(g.items()):
+            if k == 'price' or not isinstance(v, list) or len(v) != 3 or not all(isinstance(x, (int, float)) and not isinstance(x, bool) for x in v):
+                continue
+            nxt = v[2] + (v[2] - v[1])
+            if v[2] < v[1]:                                     # going down (cooldowns)
+                nxt = max(v[2] * 0.5, nxt)
+            elif all(0 < x < 1 for x in v):                     # shares
+                nxt = min(0.95, nxt)
+            g[k] = v + [round(nxt, 4) if isinstance(v[2], float) or not float(nxt).is_integer() else int(nxt)]
     return d
 
 
@@ -135,12 +165,22 @@ def add_recipes(d):
         if k in rs and isinstance(r, dict):
             base = rs[k]
             rs[k] = dict({x: base[x] for x in ('visibility', 'level') if x in base}, **r, added=True, shown=True)
-    # every ammunition recipe builds up to AMMO_MAX at once (user 2026-12-21 "поставь на все боеприпасы в сборке" 999 in "Most in one build"): a recipe
-    # without its own limit whose results are all ammunition and that may be built any time; marked 'ammo_max' so the plugin gets it too
+    ammo_limits(d)
+    return d
+
+
+def ammo_limits(d):
+    """Every recipe builds up to AMMO_MAX at once (user 2026-12-21 "поставь на все боеприпасы в сборке" 999 in "Most in one build", then
+    "макс на все 999" for all recipes): a recipe without its own limit that may be built any time; marked 'ammo_max' so the plugin gets it too.
+    Also after a world's patches (apply; user screenshot 2026-12-21: ELS-B03, changed in the World Editor without a limit, showed 0/0 and the
+    server let one be built at a time)."""
+    rs = d.get('recipes') or {}
+    own = _client_max()
     for k, r in rs.items():
         res = r.get('result') if isinstance(r, dict) else None
-        if (res and all(str(x).startswith('ammunition_') for x in res) and r.get('usage', 'ALWAYS_USABLE') == 'ALWAYS_USABLE'
-                and not r.get('max_count')):
+        # (2026-12-21, user screenshot of the Scrapium recipe: "макс на все 999") every recipe, not only ammunition, also one whose
+        # limit is the client's own (1 ...); a limit the world set to another number stays
+        if res and r.get('usage', 'ALWAYS_USABLE') == 'ALWAYS_USABLE' and (not r.get('max_count') or r.get('max_count') == own.get(k)):
             r['max_count'] = AMMO_MAX
             r['stackable'] = True
             r['ammo_max'] = True
@@ -148,6 +188,19 @@ def add_recipes(d):
 
 
 AMMO_MAX = 999
+_CLIENT_MAX = None
+
+
+def _client_max():
+    """{recipe: the client's own max_count} from data/recipes.json as it is (before our recipes and limits)."""
+    global _CLIENT_MAX
+    if _CLIENT_MAX is None:
+        try:
+            with open(os.path.join(DATA, 'recipes.json'), encoding='utf8') as fh:
+                _CLIENT_MAX = {k: r.get('max_count') for k, r in (json.load(fh).get('recipes') or {}).items() if isinstance(r, dict)}
+        except (OSError, ValueError):
+            _CLIENT_MAX = {}
+    return _CLIENT_MAX
 
 
 def load(file, patches=None):

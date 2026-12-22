@@ -164,8 +164,13 @@ def kind(loot):
 def type_taken(p, iid, current):
     """Is another module of this module's type fitted on the ship: official FAQ ("New Ship Upgrade Modules FAQ"): a module once per ship,
     one module of each type (HP, Damage, Shield, Special) (user report 2026-10-25: more than one of the same type could be fitted)."""
+    if ONE_PER_TYPE is False:                      # user 2026-12-21 (in-game error screenshot: "убери лимит"): no limit
+        return False
     k = kind(p.d['items'].get(str(iid)))
     return bool(k) and any(i != iid and kind(p.d['items'].get(str(i))) == k for i in current)
+
+
+ONE_PER_TYPE = False                               # True: the official rule, one module of each type per ship
 
 
 def mods(p, ship_loot, iids, level=None):
@@ -174,7 +179,7 @@ def mods(p, ship_loot, iids, level=None):
     for iid in iids:
         loot = p.d['items'].get(str(iid))
         info = M.get(loot or '')
-        if not info or info['type'] in seen:
+        if not info or (ONE_PER_TYPE and info['type'] in seen):     # without the limit every fitted module counts
             continue
         seen.add(info['type'])
         if 'unstable' in info:

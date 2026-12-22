@@ -199,15 +199,17 @@ def currencies(paid):
 # ---- display names (the clan window, the panel's clan page)
 NAMES = {
     'currency_credits': {'en': 'Credits', 'ru': 'Кредиты', 'tr': 'Kredi', 'de': 'Credits', 'es': 'Créditos', 'fr': 'Crédits', 'pl': 'Kredyty',
-                         'pt': 'Créditos'},
+                         'pt': 'Créditos',
+                         'ro': 'Credite'},
     'currency_uridium': {'en': 'Uridium', 'ru': 'Уридиум', 'tr': 'Uridium', 'de': 'Uridium', 'es': 'Uridium', 'fr': 'Uridium', 'pl': 'Uridium',
-                         'pt': 'Uridium'},
+                         'pt': 'Uridium',
+                         'ro': 'Uridium'},
     'currency_experience': {'en': 'Experience points', 'ru': 'Опыт', 'tr': 'Tecrübe puanı', 'de': 'Erfahrungspunkte', 'es': 'Puntos de experiencia',
-                            'fr': "Points d'expérience", 'pl': 'Punkty doświadczenia', 'pt': 'Pontos de experiência'},
+                            'fr': "Points d'expérience", 'pl': 'Punkty doświadczenia', 'pt': 'Pontos de experiência', 'ro': 'Puncte de experiență'},
     'currency_honour': {'en': 'Honor points', 'ru': 'Очки чести', 'tr': 'Onur puanı', 'de': 'Ehrenpunkte', 'es': 'Puntos de honor',
-                        'fr': "Points d'honneur", 'pl': 'Punkty honoru', 'pt': 'Pontos de honra'},
+                        'fr': "Points d'honneur", 'pl': 'Punkty honoru', 'pt': 'Pontos de honra', 'ro': 'Puncte de onoare'},
     EURO: {'en': 'Euro (jackpot)', 'ru': 'Евро (джекпот)', 'tr': 'Euro (jackpot)', 'de': 'Euro (Jackpot)', 'es': 'Euro (bote)', 'fr': 'Euro (jackpot)',
-           'pl': 'Euro (jackpot)', 'pt': 'Euro (jackpot)'},
+           'pl': 'Euro (jackpot)', 'pt': 'Euro (jackpot)', 'ro': 'Euro (jackpot)'},
     SHIP_RANDOM: {'en': 'A ship you do not own yet (Vanquisher, Sovereign or Peacemaker)',
                   'ru': 'Корабль, которого у вас ещё нет (Vanquisher, Sovereign или Peacemaker)',
                   'tr': 'Henüz sahip olmadığınız bir gemi (Vanquisher, Sovereign veya Peacemaker)',
@@ -215,7 +217,8 @@ NAMES = {
                   'es': 'Una nave que aún no tienes (Vanquisher, Sovereign o Peacemaker)',
                   'fr': 'Un vaisseau que vous ne possédez pas encore (Vanquisher, Sovereign ou Peacemaker)',
                   'pl': 'Statek, którego jeszcze nie masz (Vanquisher, Sovereign lub Peacemaker)',
-                  'pt': 'Uma nave que você ainda não tem (Vanquisher, Sovereign ou Peacemaker)'},
+                  'pt': 'Uma nave que você ainda não tem (Vanquisher, Sovereign ou Peacemaker)',
+                  'ro': 'O navă pe care nu o ai încă (Vanquisher, Sovereign sau Peacemaker)'},
 }
 ICON = {SHIP_RANDOM: PIRATE_SHIPS[0], EURO: JACKPOT}
 _CLIENT_NAMES = {}
@@ -254,7 +257,7 @@ def _readable(i):
 
 def name(i, lang='en', item_names=None):
     lang = str(lang or '')[:2].lower()                # the client's language may come as 'ru_RU' (texts.code)
-    lang = lang if lang in ('en', 'ru', 'tr', 'de', 'es', 'fr', 'pl', 'pt') else 'en'
+    lang = lang if lang in ('en', 'ru', 'tr', 'de', 'es', 'fr', 'pl', 'pt', 'ro') else 'en'
     if i in NAMES:
         return NAMES[i].get(lang) or NAMES[i]['en']
     names_ = _client_names(lang) if item_names is None else item_names

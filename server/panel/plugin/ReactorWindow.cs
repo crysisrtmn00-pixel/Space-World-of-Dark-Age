@@ -825,7 +825,8 @@ public class ReactorWindow : MonoBehaviour
                 TextAlignmentOptions.MidlineLeft);
             y += 20;
             // cargo generators: a filled slot is taken out on a click, an empty one gets the biggest generator in stock
-            Txt(card, 10, y, w - 20, 16, T("cargo_generators"), 11.5f, MUTED, TextAlignmentOptions.MidlineLeft);
+            // with the bay they make (the level's base plus the generators; 2026-12-21, the user saw no effect of five GEM-AC+)
+            Txt(card, 10, y, w - 20, 16, $"{T("cargo_generators")}   ·   {T("cargo")} {Num(D(it, "capacity"))}", 11.5f, MUTED, TextAlignmentOptions.MidlineLeft);
             y += 18;
             var slots = A(it, "slots");
             int ns = Math.Max(1, slots.Count);                    // the world may give more or fewer than 5 (World Editor: Reactors > Rules)

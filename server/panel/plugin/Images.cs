@@ -27,7 +27,7 @@ public class ImageDump : MonoBehaviour
 
     // GalaxyGate: the gate pictures of the Galaxy Gates window (gate_<uid>), the World Editor's picture of a gate with no portal picture (Kuiper)
     static readonly string[] ATLASES = { "Items", "hanger", "Shop", "UI", "CommonUI", "Misc", "Boosters", "FeatureMenu", "GalaxyGate" };
-    static readonly string[] LANGUAGES = { "tr", "en", "de", "es", "fr", "pl", "pt", "ru" };     // the panel's languages (panel/lang.py)
+    static readonly string[] LANGUAGES = { "tr", "en", "de", "es", "fr", "pl", "pt", "ro", "ru" };     // the panel's languages (panel/lang.py)
 
     internal static BepInEx.Logging.ManualLogSource Log;
     static string folder, version;
@@ -60,7 +60,7 @@ public class ImageDump : MonoBehaviour
     {
         folder = Path.Combine(Paths.BepInExRootPath, "openorbit", "images");
         var fi = new FileInfo(Path.Combine(Application.streamingAssetsPath, "aa", "BuildTarget", "atlas_assets_all.bundle"));
-        version = fi.Length + "-" + fi.LastWriteTimeUtc.Ticks + "-" + string.Join(",", ATLASES) + "-metin1-ikon1";   // also when the atlas list or the dump format changes
+        version = fi.Length + "-" + fi.LastWriteTimeUtc.Ticks + "-" + string.Join(",", ATLASES) + "-metin2-ikon1";   // also when the atlas list, the dump format or the languages change (metin2: Romanian, 2026-12-21)
         string d = Path.Combine(folder, "dizin.json");
         if (File.Exists(d) && File.ReadAllText(d).Contains("\"surum\": \"" + version + "\""))
         {

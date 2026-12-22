@@ -75,6 +75,12 @@ TEXTS = {
            'no_ticket': 'Você não tem bilhetes deste tipo.', 'ticket_bad': 'Bilhete inválido.', 'not_enough': 'Moedas de Spaceball insuficientes.',
            'qty': 'Quantidade inválida.', 'owned': 'Já possui.', 'unknown': 'Item desconhecido.', 'bought': 'Compra realizada.',
            'received': 'Você recebeu {amount} {item}.', 'uridium': '{n} de urídio (a nave já é sua)'},
+    'ro': {'ticket': 'Ai primit {n} x {name} (Generatorul H.I.T.A.C. din Centrul de evenimente).',
+           'coin': 'Ai primit {n} monede Spaceball (Magazinul fanilor Spaceball din Centrul de evenimente).',
+           'hitac': 'H.I.T.A.C. distrus: {boxes} cutii cu bilete! Următorul dă x{mult}.',
+           'no_ticket': 'Nu ai bilete de acest tip.', 'ticket_bad': 'Bilet nevalid.', 'not_enough': 'Nu ai destule monede Spaceball.',
+           'qty': 'Cantitate nevalidă.', 'owned': 'Deja deținut.', 'unknown': 'Obiect necunoscut.', 'bought': 'Cumpărare reușită.',
+           'received': 'Ai primit {amount} {item}.', 'uridium': '{n} Uridium (nava este deja a ta)'},
 }
 
 

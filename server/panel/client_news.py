@@ -23,7 +23,7 @@ Only reads the client folders; never starts the game or its servers.
 """
 import bisect, glob, gzip, json, os, re, struct, threading, time, zlib
 
-LANGS = ('en', 'ru', 'tr', 'de', 'es', 'fr', 'pl', 'pt')          # the panel's languages (lang.py)
+LANGS = ('en', 'ru', 'tr', 'de', 'es', 'fr', 'pl', 'pt', 'ro')          # the panel's languages (lang.py)
 FORMAT = 1                                                         # fingerprint / summary layout: a new number makes them again
 DATA = 'DarkOrbit_Data'
 AA = os.path.join(DATA, 'StreamingAssets', 'aa')

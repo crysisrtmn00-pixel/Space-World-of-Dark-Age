@@ -340,6 +340,7 @@ def rand_hash():
 # if the same map is returned to within this time it continues where it left off (so that boxes and gate energy cannot be
 # gathered by going back and forth through a portal). Galaxy Gate maps are not saved (galaxy_gates.py keeps its own state).
 ROCKET_ALLOWANCE = 0.25               # the allowance given to the client in the rocket cooldown (s)
+ROCKET_QUEUE = 1.5                    # a rocket press up to this early is fired when the rocket is ready (World.rocket)
 # auto-lock chain after a kill (chain_go): the client answers the dead target's ShipDestroyedCommand with its own AttackAbortLaserRequest
 # (~1 ms later in the live check of 2026-12-19); the chain starts on it, or CHAIN_WAIT s after the kill if none came. A late one within
 # CHAIN_EAT s of the kill (after the step started the chain) is that end, not the pilot's Ctrl.
@@ -2216,7 +2217,8 @@ class World:
                             'es': ('Fijado automático: activado', 'Fijado automático: desactivado'),
                             'fr': ('Verrouillage auto : activé', 'Verrouillage auto : désactivé'),
                             'pl': ('Autonamierzanie: wł.', 'Autonamierzanie: wył.'),
-                            'pt': ('Travamento automático: ligado', 'Travamento automático: desligado')}
+                            'pt': ('Travamento automático: ligado', 'Travamento automático: desligado'),
+                            'ro': ('Țintire automată: activată', 'Țintire automată: dezactivată')}
 
     def autolock_tick(self, now):
         """The Game Setting autolock_on switched (the plugin's key or the panel): said on screen (not on entering the map); switched off, a
@@ -2382,6 +2384,18 @@ class World:
             special = CIT.special(rocket)          # the special rocket has its own cooldown (combat_items.py)
             # cooldown allowance: since the client starts its counter when the message arrives, a request can arrive just before the cooldown ends (live trial:
             # a rocket arriving at 3.89 s in a 4 s cooldown was silently ignored)
+            if not special and now < self.rocket_ready - ROCKET_ALLOWANCE and 0 < self.rocket_ready - now <= ROCKET_QUEUE \
+                    and not getattr(self, 'rocket_queued', False) and n and n.alive:
+                # a press that comes a little early (the client's own timer ends before the server's: it starts on the message's arrival,
+                # and mods such as a 3D Ring lengthen the server's) is kept and fired the moment the rocket is ready, not dropped (user
+                # 2026-12-21: "через автоматический режим стреляет ракетами быстро а если играть руками то стреляет медленно": a dropped press
+                # waited a whole cooldown more; Auto Mode fires on the server at rocket_ready)
+                self.rocket_queued = True
+                def go(f=dict(f)):
+                    self.rocket_queued = False
+                    self.rocket(f)
+                self.later(self.rocket_ready - now + 0.01, go)
+                return
             if (not special and now < self.rocket_ready - ROCKET_ALLOWANCE) or (not asset and (not n or not n.alive or n.d.get('friendly'))) \
                     or self.hero_dead or self.jumping:
                 return
@@ -2488,7 +2502,8 @@ class World:
             self.collect_wish = None
             self.take_box(h)
 
-    TARGET_TEXT = {'ru': 'Щит', 'tr': 'Kalkan', 'en': 'Shield', 'de': 'Schild', 'es': 'Escudo', 'fr': 'Bouclier', 'pl': 'Tarcza', 'pt': 'Escudo'}
+    TARGET_TEXT = {'ru': 'Щит', 'tr': 'Kalkan', 'en': 'Shield', 'de': 'Schild', 'es': 'Escudo', 'fr': 'Bouclier', 'pl': 'Tarcza', 'pt': 'Escudo',
+    'ro': 'Scut'}
     # the line said when the panel setting target_info is switched (I in the game, the plugin's TargetInfoKey.cs; player request 2026-12-08)
     TARGET_SWITCH_TEXT = {'ru': ('Показ прочности и щита цели включён (I)', 'Показ прочности и щита цели выключен (I)'),
                           'tr': ('Hedefin HP ve kalkan gösterimi açık (I)', 'Hedefin HP ve kalkan gösterimi kapalı (I)'),
@@ -2497,7 +2512,8 @@ class World:
                           'es': ('HP y escudo del objetivo visibles (I)', 'HP y escudo del objetivo ocultos (I)'),
                           'fr': ('HP et bouclier de la cible affichés (I)', 'HP et bouclier de la cible masqués (I)'),
                           'pl': ('HP i tarcza celu widoczne (I)', 'HP i tarcza celu ukryte (I)'),
-                          'pt': ('HP e escudo do alvo visíveis (I)', 'HP e escudo do alvo ocultos (I)')}
+                          'pt': ('HP e escudo do alvo visíveis (I)', 'HP e escudo do alvo ocultos (I)'),
+                          'ro': ('HP și scutul țintei afișate (I)', 'HP și scutul țintei ascunse (I)')}
 
     def target_info_tick(self, now):
         """The selected alien's or bot's HP and shield in the on-screen message line (user request 2026-11-13: in numbers, where the vacuum's
@@ -2554,7 +2570,8 @@ class World:
                    'es': ('Aspirador de cajas de bonificación activado (radio %d)', 'Aspirador de cajas de bonificación desactivado'),
                    'fr': ('Aspirateur de boîtes bonus activé (rayon %d)', 'Aspirateur de boîtes bonus désactivé'),
                    'pl': ('Odkurzacz bonusowych skrzynek włączony (promień %d)', 'Odkurzacz bonusowych skrzynek wyłączony'),
-                   'pt': ('Aspirador de caixas de bônus ligado (raio %d)', 'Aspirador de caixas de bônus desligado')}
+                   'pt': ('Aspirador de caixas de bônus ligado (raio %d)', 'Aspirador de caixas de bônus desligado'),
+                   'ro': ('Aspirator de cutii bonus activat (rază %d)', 'Aspirator de cutii bonus dezactivat')}
 
     def vacuum_tick(self, now):
         """Box vacuum (panel setting box_vacuum, toggled in the game with Z / X by the client plugin: user request 2026-11-12): twice a second

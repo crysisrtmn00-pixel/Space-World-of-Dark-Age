@@ -2693,9 +2693,23 @@ const weRecipeTime = s => { s = +s || 0; if (!s) return T('Instantly');
   const d = Math.floor(s / 86400), hh = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60), x = s % 60;
   return [d && d + ' ' + T('d'), hh && hh + ' ' + T('h'), m && m + ' ' + T('min'), x && x + ' ' + T('s')].filter(Boolean).join(' '); };
 
+// the recipe list's order (user screenshot 2026-12-21: "нужна сортировка"): the game's own order, the result's name, its kind (ammunition
+// by kind, then equipment, ships ... each by name), the build time, the number of materials
+const WE_RECIPE_SORTS = [['game', N('Game order')], ['name', N('Name (A–Z)')], ['type', N('Type')], ['time', N('Build time')], ['parts', N('Number of materials')]];
+function weRecipeSort(list, how, title) {
+  if (!how || how === 'game') return list;
+  const name = x => title(x).toLowerCase();
+  const kind = x => { const l = Object.keys(x.result)[0] || x.key; const p = l.split('_'); return p.length > 2 ? p[0] + '_' + p[1] : p[0]; };
+  const by = { name: (a, b) => name(a).localeCompare(name(b)),
+    type: (a, b) => kind(a).localeCompare(kind(b)) || name(a).localeCompare(name(b)),
+    time: (a, b) => (a.duration_sec || 0) - (b.duration_sec || 0) || name(a).localeCompare(name(b)),
+    parts: (a, b) => Object.keys(a.parts).length - Object.keys(b.parts).length || name(a).localeCompare(name(b)) }[how];
+  return by ? list.slice().sort(by) : list;
+}
 async function weAssembly(area, b) {
   const r = await act(() => api('/api/world/section?section=assembly&world=' + encodeURIComponent(DE.did))); if (!r || DE.section !== 'assembly') return;
   const f = DE.sec.assembly || (DE.sec.assembly = { q: '', tab: 'list', selected: null, limit: 150 });
+  if (!f.sort) f.sort = 'game';
   const same = (a, c) => JSON.stringify(a) === JSON.stringify(c);
   const title = x => itemName(Object.keys(x.result)[0] || x.key);
   const tabOf = x => x.deleted ? 'hidden' : x.where === 'list' ? 'list' : x.where === 'hidden' ? 'hidden' : 'other';
@@ -2707,7 +2721,7 @@ async function weAssembly(area, b) {
   const renderTabs = () => fill(tabs, WE_RECIPE_TABS.map(([k, name]) => h('button', { class: f.tab === k ? 'on info' : '',
     onclick: () => { f.tab = k; f.limit = 150; renderList(); renderTabs(); } }, T(name), h('span', { class: 'muted small' }, ' ' + r.recipes.filter(x => (k === 'changed' ? x.changed : tabOf(x) === k)).length))));
   const renderList = () => {
-    const list = r.recipes.filter(x => inTab(x) && matches(x));
+    const list = weRecipeSort(r.recipes.filter(x => inTab(x) && matches(x)), f.sort, title);
     fill(entries, list.slice(0, f.limit).map(x => h('button', { type: 'button', class: 'de-npc' + (f.selected === x.key ? ' on' : '') + (x.changed ? ' changed' : ''),
       title: x.key, onclick: () => { f.selected = x.key; renderList(); renderDetail(); } }, gameIcon(Object.keys(x.result)[0] || x.key, 36, null, 'box'),
       h('div', { class: 'we-npc-name' }, h('b', null, title(x)), h('div', { class: 'small muted' }, sub(x))))),
@@ -2813,7 +2827,10 @@ async function weAssembly(area, b) {
   fill(area, h('div', { class: 'card' }, weTitle(b, h('input', { class: 'input', style: { width: '220px' }, placeholder: T('Search by name or ID…'), value: f.q,
     oninput: e => { f.q = e.target.value; f.limit = 150; clearTimeout(f.t); f.t = setTimeout(() => { renderList(); renderTabs(); }, 250); } }),
     btn(T('New recipe'), newRecipe, 'sm primary', 'plus', { title: T('Any item of the game as the result: ships, drones, designs, weapons, ammunition, resources, boxes…') }),
-    h('span', { class: 'small muted' }, T('Free recipe ids: {0}', r.free_slots || 0))),
+    h('span', { class: 'small muted' }, T('Free recipe ids: {0}', r.free_slots || 0)),
+    h('span', { class: 'small muted' }, T('Sort')),
+    h('select', { class: 'input', style: { width: '190px' }, onchange: e => { f.sort = e.target.value; f.limit = 150; renderList(); } },
+      WE_RECIPE_SORTS.map(([k, name]) => h('option', { value: k, selected: f.sort === k }, T(name))))),
     tabs, h('div', { class: 'we-two-col narrow-list', style: { marginTop: '10px' } }, entries, detail)));
   if (!DE.items) { const it = await act(() => api('/api/world/items')); if (it) DE.items = it.items; }
   refresh();

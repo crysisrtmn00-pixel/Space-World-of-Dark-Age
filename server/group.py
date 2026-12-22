@@ -276,6 +276,10 @@ def handle(k, name, f, now=None):
         elif name == 'InvitationModeRequest':
             g = group_of(k.uid)
             mode = int((f.get('mode') or {}).get('mode', MODE_LEADER))
+            # the 1.1.121 client sends the mode it shows, not the new one (gs.log 2026-12-21: six clicks, mode=0 each time; user "не могу снять"):
+            # the same mode again is a click on the button, it switches
+            if g is not None and mode == g.mod:
+                mode = MODE_EVERYONE if g.mod == MODE_LEADER else MODE_LEADER
             if g is not None and g.leader == k.uid and mode in (MODE_LEADER, MODE_EVERYONE):
                 g.mod = mode
                 for x in g.members:

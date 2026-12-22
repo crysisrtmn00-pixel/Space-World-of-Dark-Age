@@ -60,7 +60,7 @@ const PIL_STOP = {
 const PIL_NOTES = [N('Started in {0} mode.'), N('Stopped.'), N('Stopped: {0}'), N('Stopping: {0} Flying to the base first.'), N('{0} mode chosen.'),
   N('{0} mode: {1} Switching to {2}.'), N('Repaired: back to work.'), N('Low HP ({0} %): going to a safe zone.'),
   N('No safe zone on this map: flying away from the aliens.'), N('Wave cleared: going to the next wave portal.'),
-  N('{0} took no damage for {1} s: left alone for a while.'), N('Could not take a box: skipped.'), N('Cargo full but no station within reach.'),
+  N('{0} took no damage for {1} s: left alone for a while.'), N('Could not take a box: skipped.'), N('No keys left for {0}: those boxes are skipped.'), N('Cargo full but no station within reach.'),
   N('Cargo sold: {0} credits.'), N('Could not buy {0} (budget or money).'), N('Bought {0} {1} for {2} credits.'), N('Bought {0} {1} for {2} uridium.'),
   N('{0}: life bought ({1} U).'), N('{0} completed: playing it again.'), N('{0}: {1}/{2} parts, the gate cannot be prepared.'), N('{0} prepared.'),
   N('Entering the {0}.'), N('Enemy pilot nearby: {0}.'), N('Leaving the map for {0}.'), N('Enemy pilot nearby but no safe zone on this map: carrying on.'),

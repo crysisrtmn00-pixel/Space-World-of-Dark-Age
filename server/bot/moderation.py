@@ -22,7 +22,8 @@ CHANNELS = ('global', 'company')
 _NOT_INSULT = re.compile(r'(?<!\w)(bots?|ez|cop|malo|ruim|nul)(?!\w)', re.I)
 NOTICE = {'tr': 'Susturuldun: {0} dk kaldı.', 'en': 'You are muted: {0} min left.', 'de': 'Du bist stummgeschaltet: noch {0} Min.',
             'es': 'Estás silenciado: quedan {0} min.', 'fr': 'Tu es muet : encore {0} min.', 'pl': 'Jesteś wyciszony: zostało {0} min.',
-            'pt': 'Você está silenciado: faltam {0} min.', 'ru': 'Вы заглушены: осталось {0} мин.'}
+            'pt': 'Você está silenciado: faltam {0} min.',
+            'ro': 'Ești redus la tăcere: mai ai {0} min.', 'ru': 'Вы заглушены: осталось {0} мин.'}
 
 
 def is_open(y):

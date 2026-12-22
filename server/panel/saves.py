@@ -135,6 +135,18 @@ def _map_name(mid):
         return str(mid)
 
 
+def _map_label(mid, world):
+    """The map's name for the save card (user screenshot 2026-12-21: "503" in the header and "Карта 503" for the world's own map Infernal):
+    the save's world's own map names, then the game's, in the panel's language."""
+    try:
+        import map_links as H
+        import bots as BT
+        import lang as LG
+        return H.label(mid, BT.map_names(world), LG.current()) or str(mid)
+    except Exception:
+        return _map_name(mid)
+
+
 def level_bounds(level, table=None):
     """The EP threshold of the level and the next one (progress bar; None for next at the last level). table: the save's world's thresholds."""
     level_for(0)
@@ -149,7 +161,7 @@ def profile_summary(d):
     return {'ship_appearance': g.get('typeId'), 'level_base': base, 'next_level': next_, 'drone_count': len(d.get('drones') or []),
             'pet': (d.get('pet') or {}).get('name'), 'premium': bool(pl.get('premium')),'pilot': pl.get('userName') or '?', 'company': COMPANIES.get(pl.get('factionId'), '?'), 'company_id': pl.get('factionId'),
             'level': pl.get('level', 1), 'ep': pl.get('ep', 0), 'honor': pl.get('honourPoints', 0), 'credits': pl.get('credits', 0),
-            'uridium': pl.get('uridium', 0), 'ship': ship_name(g.get('typeId')), 'map': _map_name(k.get('mapId', 0)),
+            'uridium': pl.get('uridium', 0), 'ship': ship_name(g.get('typeId')), 'map': _map_name(k.get('mapId', 0)), 'map_id': k.get('mapId', 0),
             'play_sec': int(d.get('play_sec') or 0), 'created': d.get('created'),
             'hp': g.get('hitPoints'), 'max_hp': g.get('hitMax'),
             'clan': pl.get('clanTag') or '', 'ship_count': len(d.get('ships') or {}) or 1}
@@ -291,6 +303,8 @@ class Saves:
             self._cache[p] = c = (st.st_mtime_ns, s)
         m = self.meta(slot)
         out = dict(c[1])
+        if not out.get('corrupt') and out.get('map_id') is not None:    # the map's name as the game shows it (a world's own map: 503 "Infernal")
+            out['map'] = _map_label(out['map_id'], m.get('world'))
         lv = self._world_levels(slot)
         if lv and not out.get('corrupt'):                 # the progress bar with the thresholds the game uses for this save
             out['level_base'], out['next_level'] = level_bounds(out['level'], lv)

@@ -183,6 +183,36 @@ public class Plugin : BasePlugin
             AssemblyRecipes.Read();
             AddComponent<AssemblyRecipes>();
         });
+        Apply("the Assembly window's big picture for results without a video (AssemblyPicture.cs)", () =>
+        {
+            AssemblyPicture.Log = Log;
+            AssemblyPicture.Apply(h);
+        });
+        Apply("the Hellstorm salvo flies twice as fast (HellstormSpeed.cs)", () =>
+        {
+            HellstormSpeed.Log = Log;
+            HellstormSpeed.Apply(h);
+        });
+        Apply("the shop's P.E.T. gear / protocol text with the world's values (PetStats.cs)", () =>
+        {
+            PetStats.Log = Log;
+            PetStats.Apply(h);
+        });
+        Apply("a quantity for the shop's P.E.T. gears and protocols (ShopLevelAmount.cs)", () =>
+        {
+            ShopLevelAmount.Log = Log;
+            ShopLevelAmount.Apply(h);
+        });
+        Apply("the hangar tooltip with the item's description (HangarItemInfo.cs)", () =>
+        {
+            HangarItemInfo.Log = Log;
+            HangarItemInfo.Apply(h);
+        });
+        Apply("the client's version line hidden (VersionLabel.cs)", () =>
+        {
+            VersionLabel.Log = Log;
+            AddComponent<VersionLabel>();
+        });
         Apply("görsel dökümü", () =>
         {
             ImageDump.Log = Log;
